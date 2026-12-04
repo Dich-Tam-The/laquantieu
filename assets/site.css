@@ -645,3 +645,46 @@ a.vit{display:block}
   .cta:active{background:#6B5442}
   .ghost-btn:active,.views button:active,.g3d-nav button:active{background:rgba(255,237,215,.12)}
 }
+
+/* ==========================================================
+   ÁNH SÁNG PHÒNG TRƯNG BÀY — nắng xiên nhẹ từ ô cửa cao bên trái,
+   ba lớp (quầng ấm rộng, hai vệt sáng hẹp, bụi lơ lửng) để có chiều sâu;
+   mỗi tủ có đèn rọi từ nóc. Chỉ là nền, không che nội dung.
+   ========================================================== */
+.catalogue{position:relative;isolation:isolate;overflow:hidden}
+.catalogue>.wrap{position:relative;z-index:1}
+.catalogue .shafts{position:absolute;inset:0;z-index:0;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
+/* Lớp xa: quầng ấm rộng ở góc trên trái */
+.catalogue .shafts::before{content:"";position:absolute;left:-20%;top:-30%;width:90%;height:110%;
+  background:radial-gradient(closest-side,rgba(226,103,31,.11),rgba(226,103,31,.04) 55%,transparent);filter:blur(20px)}
+/* Lớp gần: hai vệt nắng xiên, mờ dần xuống dưới */
+.catalogue .shafts i{position:absolute;top:-25%;height:150%;transform-origin:top center;rotate:-24deg;filter:blur(18px);
+  background:linear-gradient(180deg,rgba(255,226,190,.14),rgba(255,226,190,.055) 45%,transparent 85%)}
+.catalogue .shafts i:nth-child(1){left:10%;width:clamp(120px,14vw,220px)}
+.catalogue .shafts i:nth-child(2){left:27%;width:clamp(50px,5vw,90px);opacity:.7}
+.catalogue .shafts i:nth-child(3){left:38%;width:clamp(160px,18vw,280px);opacity:.45;filter:blur(30px)}
+/* Bụi trong vệt nắng: chấm rất nhỏ, rất mờ */
+.catalogue .shafts b{position:absolute;left:8%;top:0;width:40%;height:70%;opacity:.5;
+  background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,237,215,.5),transparent),radial-gradient(1px 1px at 36% 42%,rgba(255,237,215,.35),transparent),
+    radial-gradient(1.5px 1.5px at 58% 26%,rgba(255,237,215,.3),transparent),radial-gradient(1px 1px at 72% 64%,rgba(255,237,215,.4),transparent),
+    radial-gradient(1px 1px at 24% 70%,rgba(255,237,215,.3),transparent),radial-gradient(1.5px 1.5px at 46% 84%,rgba(255,237,215,.25),transparent)}
+.motion .catalogue .shafts i{animation:shaft 16s ease-in-out infinite}
+.motion .catalogue .shafts i:nth-child(2){animation-duration:21s;animation-delay:-6s}
+.motion .catalogue .shafts i:nth-child(3){animation-duration:26s;animation-delay:-12s}
+.motion .catalogue .shafts b{animation:dust 40s linear infinite}
+@keyframes shaft{50%{opacity:.55;translate:2vw 0}}
+@keyframes dust{50%{translate:1.5vw 3vh;opacity:.25}}
+
+/* Đèn rọi từ nóc tủ: vùng sáng ấm phía trên, tắt dần xuống đáy */
+.entry .vit::before,.zero .vit::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(70% 55% at 50% 0,rgba(255,226,190,.10),rgba(255,226,190,.025) 60%,transparent),
+    linear-gradient(180deg,rgba(255,226,190,.05),transparent 2px);transition:opacity 400ms var(--m-ease)}
+@media (hover:hover) and (pointer:fine){
+  .entry .vit::before{opacity:.7}
+  .entry:hover .vit::before,.entry:focus-visible .vit::before{opacity:1;transition-duration:600ms}
+}
+@media (prefers-reduced-motion:reduce){.catalogue .shafts i,.catalogue .shafts b{animation:none!important}}
+@media print{.catalogue .shafts{display:none}}
+/* Nhảy tới một phần thì không để thanh đầu trang (dính trên cùng) che tiêu đề */
+@media(max-width:820px){main section[id]{scroll-margin-top:72px}}
