@@ -227,10 +227,6 @@ function renderDetail(n){
     <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
     <div class="sheet">
       <header class="dossier head">
-        <div class="id">
-          <div><p class="label">Số hiệu</p><div class="glyph num">${NO(d)}</div></div>
-          <span class="seal lg" aria-hidden="true">${NO(d)}</span>
-        </div>
         <p class="kind">${esc(label(d))}</p>
         <h1>${esc(name)}</h1>
       </header>
@@ -404,6 +400,7 @@ function route(){
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  navInView();
   if(view==='v-detail'){renderDetail(+m[1]);window.scrollTo(0,0)}
   else if(view==='v-the-tanh'){renderThe();window.scrollTo(0,0)}
   else if(view==='v-ke'){renderKe();window.scrollTo(0,0)}
@@ -431,6 +428,12 @@ $('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)}
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
 window.addEventListener('hashchange',route);
+// Thanh điều hướng trên điện thoại cuộn ngang: luôn đưa mục đang mở vào khung nhìn, làm mờ mép còn mục bị che
+const NAV=document.querySelector('.nav');
+function navEdges(){const o=NAV.scrollWidth-NAV.clientWidth;NAV.classList.toggle('more-l',o>2&&NAV.scrollLeft>2);NAV.classList.toggle('more-r',o>2&&NAV.scrollLeft<o-2)}
+function navInView(){const a=NAV.querySelector('[aria-current=page]');if(a&&NAV.scrollWidth>NAV.clientWidth){const r=a.getBoundingClientRect(),n=NAV.getBoundingClientRect();if(r.left<n.left+24||r.right>n.right-24)NAV.scrollLeft+=(r.left+r.right)/2-(n.left+n.right)/2}navEdges()}
+NAV.addEventListener('scroll',navEdges,{passive:true});window.addEventListener('resize',navInView);
+window.addEventListener('load',navInView);if(document.fonts)document.fonts.ready.then(navInView);
 
 /* ---------- Đồng bộ Google Sheets ---------- */
 async function live(){

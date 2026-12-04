@@ -45,6 +45,11 @@ Không dùng gradient, glow, đổ bóng, bo góc.
 | Thể tánh & chức năng | Danh sách định nghĩa, ngăn bằng đường mảnh. Chỉ hiện trường có dữ liệu; các trường còn thiếu gom vào một dòng “Hồ sơ đang được bổ sung” |
 | Phòng đọc kệ | Nền ivory, căn giữa, ngắt khổ theo dòng trống trong Sheet. Video “Thầy đọc kệ” nằm trong phòng này. Không có kệ và video thì không có phòng đọc |
 | Chuyển động | Chỉ đổi màu chữ và viền khi tương tác (≤ 200ms). Tôn trọng `prefers-reduced-motion` |
+| Hồ sơ pháp khí | Đầu hồ sơ chỉ ghi “Pháp khí số 003” rồi đến danh xưng. Không lặp lại khối “Số hiệu” cỡ lớn |
+| Vùng bấm | Mọi nút, liên kết điều hướng, bộ lọc cao tối thiểu 44px (kể cả trong không gian 3D) |
+| Điều hướng trên điện thoại | Một hàng cuộn ngang; mục đang mở luôn được đưa vào khung nhìn, mép còn mục bị che thì mờ dần |
+| Không gian 3D | Pháp khí đang chọn: trụ sáng nhất, nhấc lên và có vòng xanh khoáng trên sàn (không chỉ đổi màu). Khi đã chọn, lời dẫn và gợi ý ẩn đi, tiêu đề và công cụ nằm trên nền phẳng. Trên điện thoại, tiêu đề và công cụ nằm trên cảnh 3D, không chồng lên |
+| Kệ trên điện thoại | Cỡ chữ 19.5px; dòng dài tự ngắt cân đối (`text-wrap: balance`), không để một chữ lẻ xuống dòng |
 
 ## 5. Cấu trúc trang
 
