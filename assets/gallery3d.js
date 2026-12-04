@@ -23,6 +23,8 @@ const C = {
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
+// Nhịp chuyển động: kéo xong thì phòng còn trôi chậm rồi dừng (quán tính); cuộn thì lại gần / lùi xa từ từ
+const DAMP = 0.035, SPIN = 0.3, ZOOM_RATE = 3;
 const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const pad = n => String(n).padStart(3, '0');
@@ -57,9 +59,9 @@ export function mount(root, items, opts = {}) {
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
-    enableDamping: !reduce, dampingFactor: 0.05, enablePan: false, minDistance: 2.6, maxDistance: 26,
+    enableDamping: !reduce, dampingFactor: DAMP, enablePan: false, minDistance: 2.6, maxDistance: 26,
     minPolarAngle: THREE.MathUtils.degToRad(12), maxPolarAngle: THREE.MathUtils.degToRad(84),
-    rotateSpeed: 0.55, zoomSpeed: 0.7, autoRotateSpeed: 0.3
+    rotateSpeed: 0.42, zoomSpeed: 0.7, autoRotateSpeed: 0
   });
   controls.target.set(0, 0.7, 0);
 
@@ -242,9 +244,9 @@ export function mount(root, items, opts = {}) {
     const a = sph(fc), b = sph(to.cam);
     let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
     const span = Math.abs(dth) * Math.max(a.radius, b.radius) + fc.distanceTo(to.cam);
-    const dur = Math.min(2600, Math.max(1100, 700 + span * 85));
+    const dur = Math.min(3400, Math.max(1500, 900 + span * 110));
     anim = { t0: performance.now(), dur, ft, a, dth, b, to };
-    controls.autoRotate = false;
+    controls.autoRotate = false; spin = 0; zoomTo = 0;
   }
   const S = new THREE.Spherical(), V = new THREE.Vector3();
   function stepCamera(now) {
@@ -343,7 +345,28 @@ export function mount(root, items, opts = {}) {
     placeTag(); dirty = true;
     if (move) fly(closeup(i));
   }
-  function wake() { idleAt = performance.now(); controls.autoRotate = false; anim = null; }
+  function wake() { idleAt = performance.now(); controls.autoRotate = false; spin = 0; anim = null; }
+
+  // Cuộn chuột: không nhảy theo từng nấc mà trôi dần tới khoảng cách đích.
+  // Bắt sự kiện ở phần tử cha (pha bắt) để thao tác thu phóng bằng hai ngón trên màn cảm ứng vẫn do OrbitControls lo.
+  let zoomTo = 0, spin = 0;
+  const Z = new THREE.Vector3();
+  canvas.parentElement.addEventListener('wheel', e => {
+    if (e.target !== canvas) return;
+    e.preventDefault(); e.stopPropagation();
+    idleAt = performance.now(); controls.autoRotate = false; spin = 0; anim = null;
+    const dy = THREE.MathUtils.clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160);
+    const r = zoomTo || camera.position.distanceTo(controls.target);
+    zoomTo = THREE.MathUtils.clamp(r * Math.exp(dy * 0.0011), controls.minDistance, controls.maxDistance);
+  }, { passive: false, capture: true });
+  function stepZoom(dt) {
+    if (!zoomTo) return;
+    Z.copy(camera.position).sub(controls.target);
+    const r = Z.length(), nr = reduce ? zoomTo : r + (zoomTo - r) * (1 - Math.exp(-dt * ZOOM_RATE));
+    camera.position.copy(controls.target).add(Z.setLength(nr));
+    if (Math.abs(zoomTo - nr) < 0.002) zoomTo = 0;
+    dirty = true; placeTag();
+  }
 
   let down = null;
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; wake(); });
@@ -353,7 +376,6 @@ export function mount(root, items, opts = {}) {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     const i = pick(e); if (i >= 0) select(i); down = null;
   });
-  canvas.addEventListener('wheel', wake, { passive: true });
   canvas.addEventListener('keydown', e => {
     wake();
     const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -395,8 +417,14 @@ export function mount(root, items, opts = {}) {
     const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now;
     stepCamera(now);
     stepRods(now, dt);
-    // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng xoay rất chậm
-    if (!reduce && !anim && sel < 0 && !controls.autoRotate && now - idleAt > IDLE_MS) controls.autoRotate = true;
+    stepZoom(dt);
+    // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng bắt đầu xoay, tăng tốc dần trong vài giây
+    const want = !reduce && !anim && sel < 0 && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
+    spin += (want - spin) * (1 - Math.exp(-dt * 0.7));
+    if (spin < 1e-3 && !want) spin = 0;
+    controls.autoRotateSpeed = spin; controls.autoRotate = spin > 0;
+    // Quán tính giống nhau trên màn 60 Hz hay 120 Hz
+    controls.dampingFactor = 1 - Math.pow(1 - DAMP, dt * 60);
     if (controls.update(dt)) dirty = true;
     if (dirty) { renderer.render(scene, camera); dirty = false; }
   }
