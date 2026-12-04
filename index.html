@@ -237,7 +237,7 @@ function route(){
 function initialHash(){
   if(location.hash)return;
   const p=location.pathname.match(/\/c\/(\d+)/),q=new URLSearchParams(location.search).get('c'),n=p?p[1]:q;
-  if(n)history.replaceState(null,'','/#cay-'+pad(+n));
+  if(n){const base=location.pathname.replace(/\/c\/\d+\/?$/,'/').replace(/[^/]*$/,'');history.replaceState(null,'',base+'#cay-'+pad(+n))}
 }
 document.querySelector('.chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
 $('q').addEventListener('input',e=>{query=e.target.value;renderList()});
