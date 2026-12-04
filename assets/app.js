@@ -125,11 +125,14 @@ function renderHall(){
   if(!z){el.hidden=true;return}
   const stanza=z.ke.split(/\n\s*\n/)[0]||'';
   el.hidden=false;
+  // Màn hình trưng bày riêng: danh xưng bên trái, hiện vật ở giữa (chưa có ảnh thì chỉ hiện số 0), lời bên phải
   el.innerHTML=`<div class="wrap">
-    <a class="vit" href="#${hid(0)}" aria-label="${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:820px) 100vw, 40vw')}</a>
-    <div>
+    <div class="z-l">
       <p class="eyebrow">Pháp khí số 0 · Shaku Hachi</p>
-      <h2 id="t-zero" class="title-l">${esc(dname(z))}</h2>
+      <h2 id="t-zero">${esc(dname(z))}</h2>
+    </div>
+    <a class="vit" href="#${hid(0)}" aria-label="${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:900px) 100vw, 30vw',true,true)}</a>
+    <div class="z-r">
       ${z.the?`<p class="lede">${esc(z.the)}</p>`:''}
       ${stanza?`<p class="stanza">${esc(stanza.split('\n').map(s=>s.trim()).join('\n'))}</p>`:''}
       <a class="go" href="#${hid(0)}">Xem hồ sơ pháp khí</a>
@@ -408,7 +411,7 @@ function route(){
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
-    if(h==='#danh-muc'||h==='#zero'){const t=$(h.slice(1));if(t)t.scrollIntoView()}
+    if(h==='#danh-muc'||h==='#zero'){const t=$(h.slice(1));if(t)t.scrollIntoView({behavior:current==='v-home'&&!REDUCE?'smooth':'auto'})}
     else if(current&&current!=='v-home')window.scrollTo(0,homeScroll);
     else if(!h)window.scrollTo(0,0);
   }
@@ -427,7 +430,22 @@ document.querySelector('[data-find]').addEventListener('click',e=>{e.preventDefa
 $('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)});
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
-window.addEventListener('hashchange',route);
+// Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':({'#the-tanh':'v-the-tanh','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
+window.addEventListener('hashchange',()=>{
+  if(!REDUCE&&document.startViewTransition&&current&&viewOf(location.hash)!==current)document.startViewTransition(route);
+  else route();
+});
+// Cuộn: đầu trang hiện đường kẻ; ở sảnh, chữ trôi lên chậm hơn trang và mờ dần, vệt sáng trôi ngược lại
+const MAST=document.querySelector('.mast'),HALL=document.querySelector('.hall');let tick=false;
+function onScroll(){
+  tick=false;const y=window.scrollY;MAST.classList.toggle('scrolled',y>8);
+  if(REDUCE||current!=='v-home')return;
+  const h=HALL.offsetHeight||1,k=Math.min(1,y/h);
+  HALL.style.setProperty('--py',(y*.32).toFixed(1)+'px');HALL.style.setProperty('--po',(1-k*1.15).toFixed(3));
+}
+window.addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});
 // Thanh điều hướng trên điện thoại cuộn ngang: luôn đưa mục đang mở vào khung nhìn, làm mờ mép còn mục bị che
 const NAV=document.querySelector('.nav');
 function navEdges(){const o=NAV.scrollWidth-NAV.clientWidth;NAV.classList.toggle('more-l',o>2&&NAV.scrollLeft>2);NAV.classList.toggle('more-r',o>2&&NAV.scrollLeft<o-2)}

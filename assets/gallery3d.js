@@ -18,8 +18,8 @@ import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 
 const C = {
-  bg: '#202629', floor: '#252C2F', line: '#3B4447', rod: '#A9AEA9', rodDim: '#4A5253',
-  hover: '#CDD1CD', pick: '#F4F5F2', mark: '#84968F', plinth: '#30383A', label: '#C3C7C2'
+  bg: '#100904', floor: '#170E07', line: '#40372E', rod: '#B9A993', rodDim: '#3E3125',
+  hover: '#E3D3BD', pick: '#FFEDD7', mark: '#E2671F', plinth: '#26190F', label: '#BCAD9C'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
@@ -51,8 +51,9 @@ export function mount(root, items, opts = {}) {
   scene.background = new THREE.Color(C.bg);
   scene.fog = new THREE.Fog(C.bg, 16, 34);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight('#DDE3E0', '#1A1F21', 1.15));
-  const key = new THREE.DirectionalLight('#FFFFFF', 1.5); key.position.set(4, 10, 7); scene.add(key);
+  scene.add(new THREE.HemisphereLight('#FFE6C9', '#140B05', 1.05));
+  const key = new THREE.DirectionalLight('#FFF1DE', 1.45); key.position.set(4, 10, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight('#E2671F', 0.55); rim.position.set(-6, 3, -8); scene.add(rim);  // viền ấm phía sau như ánh đèn phòng tối
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
@@ -142,7 +143,7 @@ export function mount(root, items, opts = {}) {
     const rodGeo = new THREE.CylinderGeometry(1, 1, 1, 12); rodGeo.translate(0, 0.5, 0);
     rods = new THREE.InstancedMesh(rodGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 }), n);
     rods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: '#30383A', roughness: 1 }), n);
+    bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 1 }), n);
     proxies = new THREE.InstancedMesh(rodGeo, new THREE.MeshBasicMaterial({ visible: false }), n);
     cur = []; tgt = [];
     list.forEach((d, i) => {
