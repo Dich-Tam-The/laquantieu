@@ -321,13 +321,44 @@ function renderArchive(){
   setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
 
+
+/* ---------- Không gian trưng bày 3D ----------
+   Thư viện 3D chỉ được tải khi người xem mở trang này (assets/gallery3d.js). */
+let g3d=null,g3dLoading=false;
+const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||''}));
+function renderGallery(){
+  const el=$('v-3d');
+  el.style.setProperty('--mh',document.querySelector('.mast').offsetHeight+'px');
+  if(!el.firstElementChild){
+    const rings=Math.ceil(FLUTES().reduce((a,d)=>Math.max(a,d.n),0)/50),R=['I','II','III','IV','V','VI'];
+    el.innerHTML=`<div class="g3d">
+      <canvas tabindex="0" role="img" aria-label="Không gian trưng bày 3D: pháp khí số 0 ở trung tâm, các cây tiêu đứng trên ${rings} vòng. Phím mũi tên để chọn pháp khí, Enter để mở hồ sơ."></canvas>
+      <div class="g3d-tag" aria-hidden="true" hidden></div>
+      <header class="g3d-head"><p class="eyebrow">Không gian 3D</p><h1 class="title-m">Phòng trưng bày</h1>
+        <p class="g3d-note">Mỗi trụ đứng đánh dấu vị trí của một pháp khí. Mô hình 3D của từng pháp khí sẽ lần lượt thay vào.</p></header>
+      <div class="g3d-tools">
+        <div class="g3d-halls" role="group" aria-label="Chọn gian"><button type="button" data-ring="-1" aria-pressed="true">Toàn bộ</button><button type="button" data-ring="-2" aria-pressed="false">Số 0</button>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}</div>
+        <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Đến số hoặc tên…" aria-label="Tìm pháp khí trong không gian 3D" autocomplete="off"></label>
+      </div>
+      <aside class="g3d-card" aria-live="polite" hidden></aside>
+      <p class="g3d-hint"><span class="h-l">Kéo để xoay · cuộn hoặc chụm để phóng to · chọn một trụ để xem</span><span class="h-s">Kéo để xoay · chạm một trụ để xem</span></p>
+      <div class="g3d-fail" hidden><p>Thiết bị này chưa hiển thị được không gian 3D.</p><a class="go" href="#danh-muc">Xem danh mục pháp khí</a></div>
+    </div>`;
+  }
+  setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  if(g3d){g3d.show();return}
+  if(g3dLoading)return;g3dLoading=true;
+  import('./gallery3d.js').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+    .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
+}
+
 /* ---------- Metadata ---------- */
 const DEF_DESC=document.querySelector('meta[name=description]').content,DEF_TITLE=document.title;
 function setMeta(t,desc){document.title=t;document.querySelector('meta[name=description]').content=desc||DEF_DESC}
 
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
-const VIEWS=['v-home','v-detail','v-the-tanh','v-ke','v-luu-tru'];
+const VIEWS=['v-home','v-detail','v-the-tanh','v-ke','v-luu-tru','v-3d'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
@@ -367,6 +398,7 @@ function route(){
   else if(h==='#the-tanh'){view='v-the-tanh';nav='the-tanh'}
   else if(h==='#ke'){view='v-ke';nav='ke'}
   else if(h==='#luu-tru'){view='v-luu-tru';nav='luu-tru'}
+  else if(h==='#khong-gian-3d'){view='v-3d';nav='3d'}
   else if(h==='#danh-muc')nav='catalogue';
   if(current==='v-home'&&view!=='v-home')homeScroll=window.scrollY;
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
@@ -376,12 +408,14 @@ function route(){
   else if(view==='v-the-tanh'){renderThe();window.scrollTo(0,0)}
   else if(view==='v-ke'){renderKe();window.scrollTo(0,0)}
   else if(view==='v-luu-tru'){renderArchive();window.scrollTo(0,0)}
+  else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
     if(h==='#danh-muc'||h==='#zero'){const t=$(h.slice(1));if(t)t.scrollIntoView()}
     else if(current&&current!=='v-home')window.scrollTo(0,homeScroll);
     else if(!h)window.scrollTo(0,0);
   }
+  if(view!=='v-3d'&&g3d)g3d.hide();
   markLoaded();
   current=view;
 }
@@ -408,7 +442,7 @@ async function live(){
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
       .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
-    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet'}
+    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
   }catch(e){document.documentElement.dataset.source='snapshot'}
   resolvePending();
 }
