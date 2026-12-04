@@ -1,2 +1,4 @@
-/c/*  /index.html  200
-/hien-vat/*  /index.html  200
+# Netlify: đường dẫn đẹp chuyển về trang chính, trang tự mở đúng hồ sơ pháp khí
+/phap-khi/:n  /?p=:n  301
+/hien-vat/:n  /?p=:n  301
+/c/:n         /?c=:n  301

@@ -3,281 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>150 Cây Tiêu & 01 Shaku Hachi</title>
+<title>150 Cây Tiêu &amp; 01 Shaku Hachi · Bộ sưu tập pháp khí của Thầy Trịnh Thắng</title>
+<meta name="description" content="Bộ sưu tập pháp khí của Thầy Trịnh Thắng: 150 cây tiêu đánh số từ 1 đến 150 và một cây Shaku Hachi mang số 0. Mỗi pháp khí có số hiệu, danh xưng, thể tánh và bài kệ riêng.">
+<meta name="theme-color" content="#171B1A">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="150 Cây Tiêu & 01 Shaku Hachi">
+<meta property="og:description" content="Bộ sưu tập pháp khí của Thầy Trịnh Thắng: 150 cây tiêu và một cây Shaku Hachi.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23171B1A'/%3E%3Cline x1='4' y1='16' x2='28' y2='16' stroke='%23A99570'/%3E%3Ccircle cx='18' cy='16' r='1.6' fill='%23A99570'/%3E%3Ccircle cx='22' cy='16' r='1.6' fill='%23A99570'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE: trang nghiêm, tĩnh lặng như một phòng trưng bày lúc đêm
-   IDEA: bảo tàng tiêu — mỗi cây là một pháp khí nằm trên bệ, được một vầng sáng "thở" chiếu vào
-   PICTURE: ống tiêu trúc nằm ngang trên bệ tối, vòng sáng vàng phồng xẹp theo nhịp thở
-   COLOUR and TYPE: một bảng màu trầm cho cả hai chế độ — nâu đất trầm, ánh vàng hơi thở, đỏ hạt tiêu chín; Cormorant Garamond + Be Vietnam Pro
-   LAYOUT: sảnh vào có vòng thở, phòng trưng bày dạng lưới chia theo bộ, trang pháp khí gồm bệ trưng bày + phiếu pháp khí + bài kệ */
-:root{color-scheme:dark;--bg:#1a120e;--bg2:#21170f;--panel:#251a13;--ink:#efe3cc;--soft:#b29f88;--line:#3b2a1f;--gold:#d6ae74;--seal:#b8402a}
-@keyframes breathe{0%{transform:scale(.7);opacity:.55}40%{transform:scale(1.06);opacity:1}55%{transform:scale(1.06);opacity:1}100%{transform:scale(.7);opacity:.55}}
-@keyframes wave{0%{transform:scale(.6);opacity:0}45%{opacity:.45}100%{transform:scale(1.5);opacity:0}}
-@keyframes lineIn{from{opacity:0;transform:translateY(6px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
-a{color:inherit}button,input,select{font:inherit}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Collection","name":"150 Cây Tiêu & 01 Shaku Hachi","inLanguage":"vi","description":"Bộ sưu tập pháp khí của Thầy Trịnh Thắng, gồm 150 cây tiêu (số 1–150) và một cây Shaku Hachi (số 0).","creator":{"@type":"Person","name":"Trịnh Thắng"}}
+</script>
 </head>
 <body>
+<a class="skip" href="#main">Bỏ qua điều hướng</a>
 
-<style>
-.hero{background:radial-gradient(ellipse at 50% 38%,#33221a 0%,var(--bg) 62%);text-align:center;padding-bottom:20px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:start}
-.top a{text-decoration:none;font-family:"Cormorant Garamond",serif;font-size:20px;color:var(--gold)}
-#sync{font-size:13px;color:#8f7c68}
-.breath{position:relative;height:clamp(230px,38vw,380px);display:grid;place-items:center;isolation:isolate}
-.breath>*{grid-area:1/1}
-.orb{width:clamp(170px,28vw,290px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fbe9c2 0%,#e3b97f 22%,rgba(214,174,116,.4) 48%,rgba(214,174,116,0) 70%);animation:breathe 10s ease-in-out infinite}
-.wv{width:clamp(170px,28vw,290px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(214,174,116,.45);animation:wave 10s ease-out infinite}
-.wv.b{animation-delay:3.3s}.wv.c{animation-delay:6.6s}
-.flute{width:min(720px,92%);height:auto;z-index:1;filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
-.cue{position:absolute;bottom:0;left:0;right:0;height:26px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:19px;color:#d2bf9c}
-.cue span{position:absolute;inset:0;opacity:0}
-.cue .i{animation:cueIn 10s infinite}.cue .o{animation:cueOut 10s infinite}
-@keyframes cueIn{0%,40%{opacity:.9}48%,100%{opacity:0}}@keyframes cueOut{0%,50%{opacity:0}58%,95%{opacity:.9}100%{opacity:0}}
-.hero .kicker{font-size:14px;color:var(--gold);margin:18px 0 8px}
-.hero h1{font-size:clamp(44px,7.5vw,76px)}
-.hero p.lead{margin:12px auto 0;color:#cdbfa7;max-width:56ch}
-.plaque{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:26px auto 0;max-width:720px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.plaque div{padding:14px 8px}
-@media(max-width:600px){.plaque{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.plaque b{display:block;font-family:"Cormorant Garamond",serif;font-size:34px;font-weight:600;color:var(--gold);line-height:1.1}
-.plaque span{font-size:13px;color:var(--soft)}
-body.det .breath,body.det .hero .intro{display:none}
-</style>
-<header class="hero band">
+<header class="mast">
   <div class="wrap">
-    <div class="top"><a href="#" aria-label="Về sảnh chính">150 + 1</a><span id="sync"></span></div>
-    <div class="breath" aria-hidden="true">
-      <div class="wv"></div><div class="wv b"></div><div class="wv c"></div>
-      <div class="orb"></div>
-      <svg class="flute" viewBox="0 0 720 40"><defs><linearGradient id="bam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cf95"/><stop offset=".45" stop-color="#b98f4f"/><stop offset="1" stop-color="#6e5126"/></linearGradient></defs>
-        <rect x="4" y="6" width="712" height="26" rx="13" fill="url(#bam)"/><rect x="10" y="9" width="700" height="5" rx="2.5" fill="#f6e6b8" opacity=".55"/>
-        <g fill="#5b4220" opacity=".7"><rect x="180" y="6" width="4" height="26"/><rect x="360" y="6" width="4" height="26"/><rect x="540" y="6" width="4" height="26"/></g>
-        <g fill="#24180a"><ellipse cx="70" cy="19" rx="9" ry="5"/><ellipse cx="400" cy="19" rx="6" ry="4"/><ellipse cx="438" cy="19" rx="6" ry="4"/><ellipse cx="476" cy="19" rx="6" ry="4"/><ellipse cx="580" cy="19" rx="6" ry="4"/><ellipse cx="618" cy="19" rx="6" ry="4"/><ellipse cx="656" cy="19" rx="6" ry="4"/></g>
-        <rect x="690" y="3" width="14" height="32" rx="3" fill="#a83a24"/></svg>
-      <div class="cue"><span class="i">hít vào…</span><span class="o">thở ra…</span></div>
-    </div>
-    <div class="intro">
-      <p class="kicker">Bộ sưu tập tiêu của Thầy</p>
-      <h1>150 Cây Tiêu <span style="white-space:nowrap">&amp; 01 Shaku Hachi</span></h1>
-      <p class="lead">Mỗi cây tiêu là một pháp khí, mang một thể tánh, một bài kệ và một tiếng thở riêng. Bộ sưu tập được bổ sung dần theo từng bài kệ và video Thầy đọc.</p>
-      <div class="plaque" id="stats"></div>
-    </div>
+    <a class="mark" href="#" aria-label="150 Cây Tiêu và 01 Shaku Hachi: về trang đầu"><b>150 + 1</b><span>Bộ sưu tập pháp khí · Thầy Trịnh Thắng</span></a>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="#" data-nav="home">Bộ sưu tập</a>
+      <a href="#danh-muc" data-nav="catalogue">Pháp khí</a>
+      <a href="#the-tanh" data-nav="the-tanh">Thể tánh</a>
+      <a href="#ke" data-nav="ke">Kệ</a>
+    </nav>
   </div>
 </header>
 
-<style>
-.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-bottom:14px}
-@media(max-width:700px){.tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tools input{grid-column:1/-1}}
-.tools input,.tools select{font-size:16px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
-.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-size:15px}
-.chip[aria-pressed=true]{background:var(--gold);color:#22160f;border-color:var(--gold)}
-.room{margin-bottom:44px}
-.room h2{font-size:clamp(28px,4vw,38px);color:var(--gold);display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:18px}
-.room h2 small{font-family:"Be Vietnam Pro",sans-serif;font-size:13px;color:var(--soft);font-weight:400}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
-.card{display:flex;flex-direction:column;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:border-color .2s,transform .2s}
-.card:hover{border-color:#6b4e3a;transform:translateY(-2px)}
-.plinth{height:130px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,rgba(214,174,116,.22) 0%,rgba(214,174,116,0) 62%),#130d09;position:relative}
-.plinth svg{width:82%;height:auto;filter:drop-shadow(0 8px 8px rgba(0,0,0,.55))}
-.plinth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.label{padding:14px 16px 16px;border-top:1px solid var(--line);display:grid;gap:4px;flex:1}
-.no{font-size:12px;color:var(--seal);font-weight:600;letter-spacing:.03em}
-.card h3{font-size:24px}
-.the{font-size:14px;color:var(--soft);margin:0}
-.dots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.dot{font-size:11.5px;padding:2px 8px;border-radius:3px;border:1px solid var(--line);color:#8a7663}
-.dot.on{color:var(--ink);border-color:#7a5a44;background:#3a2419}
-.empty{color:var(--soft);padding:30px 0}
-</style>
-<main id="list" class="band" style="padding-top:12px"><div class="wrap">
-  <div class="tools">
-    <input id="q" type="search" placeholder="Tìm theo tên, thể tánh, ứng dụng…" aria-label="Tìm cây tiêu">
-    <select id="fBo" aria-label="Lọc theo bộ" hidden></select>
-    <select id="fNhom" aria-label="Lọc theo chức năng" hidden></select>
+<main id="main">
+
+  <!-- I. THE COLLECTION: sảnh -->
+  <div id="v-home">
+    <section class="hall" aria-labelledby="t-hall">
+      <div class="wrap">
+        <p class="eyebrow">Bộ sưu tập pháp khí của Thầy Trịnh Thắng</p>
+        <h1 id="t-hall" class="display">150 Cây Tiêu<br><em>&amp; 01 Shaku Hachi</em></h1>
+        <p class="lede">Một trăm năm mươi cây tiêu, đánh số từ 1 đến 150, và một cây Shaku Hachi mang số 0. Mỗi pháp khí được lưu giữ với số hiệu, danh xưng và hồ sơ riêng.</p>
+        <div class="line-mark" aria-hidden="true"><i style="left:8%"></i><i style="left:52%"></i><i style="left:58%"></i><i style="left:64%"></i><i style="left:76%"></i><i style="left:82%"></i><i style="left:88%"></i></div>
+        <div class="ledger" id="ledger"></div>
+      </div>
+    </section>
+
+    <!-- Pháp khí số 0 -->
+    <section class="zero" id="zero" aria-labelledby="t-zero" hidden></section>
+
+    <!-- II. Danh mục pháp khí -->
+    <section class="catalogue" id="danh-muc" aria-labelledby="t-cat">
+      <div class="wrap">
+        <div class="cat-head">
+          <div>
+            <p class="eyebrow">Pháp khí</p>
+            <h2 id="t-cat" class="title-l" style="margin-top:16px">Một trăm năm mươi cây tiêu</h2>
+            <p class="meta">Số hiệu từ 001 đến 150</p>
+          </div>
+        </div>
+        <div class="tools">
+          <label class="search"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
+            <input id="q" type="search" placeholder="Tìm số hiệu, tên, thể tánh…" aria-label="Tìm pháp khí" autocomplete="off"></label>
+          <div class="selects">
+            <select id="fBo" aria-label="Lọc theo bộ" hidden></select>
+            <select id="fNhom" aria-label="Lọc theo nhóm chức năng" hidden></select>
+          </div>
+        </div>
+        <div class="filterbar">
+          <div class="chips" id="chips" role="group" aria-label="Lọc theo tư liệu"></div>
+          <div class="views" role="group" aria-label="Cách hiển thị">
+            <button class="chip" data-view="grid" aria-pressed="true" aria-label="Dạng lưới" title="Dạng lưới"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="5" height="5"/><rect x="8.5" y=".5" width="5" height="5"/><rect x=".5" y="8.5" width="5" height="5"/><rect x="8.5" y="8.5" width="5" height="5"/></svg></button>
+            <button class="chip" data-view="list" aria-pressed="false" aria-label="Dạng danh sách" title="Dạng danh sách"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M0 2.5h14M0 7h14M0 11.5h14"/></svg></button>
+          </div>
+        </div>
+        <p class="meta count" id="count" aria-live="polite"></p>
+        <div id="rooms"></div>
+      </div>
+    </section>
   </div>
-  <div class="chips">
-    <button class="chip" data-f="all" aria-pressed="true">Tất cả</button>
-    <button class="chip" data-f="ke" aria-pressed="false">Đã có kệ</button>
-    <button class="chip" data-f="video" aria-pressed="false">Có video</button>
-    <button class="chip" data-f="v360" aria-pressed="false">Có 360°</button>
+
+  <!-- V. Hồ sơ pháp khí -->
+  <article id="v-detail" hidden></article>
+
+  <!-- III. Thể tánh -->
+  <section id="v-the-tanh" hidden></section>
+
+  <!-- IV. Kệ -->
+  <section id="v-ke" hidden></section>
+
+  <noscript><div class="wrap" style="padding:64px 0"><p class="lede">Trang cần JavaScript để hiển thị danh mục pháp khí.</p></div></noscript>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><b>150 + 1</b><p class="meta" style="margin-top:12px">Bộ sưu tập pháp khí của Thầy Trịnh Thắng</p></div>
+    <p class="meta" id="sync">Dữ liệu từ bảng tính “Tiêu Sách”.</p>
   </div>
-  <div id="rooms"></div>
-</div></main>
+</footer>
 
-<style>
-#detail{display:none}
-.ex{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
-@media(max-width:820px){.ex{grid-template-columns:minmax(0,1fr)}}
-.stage{width:100%;height:clamp(300px,48vw,600px);background:radial-gradient(ellipse at 50% 55%,#2e1f16 0%,#0f0a07 70%);border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative;display:grid;place-items:center;color:#ddcbb0}
-.stage iframe,.stage img,.stage model-viewer{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#0f0a07}
-.ph{display:grid;place-items:center;gap:14px;width:100%;padding:20px;text-align:center}
-.ph .mini{display:grid;place-items:center;width:100%}.ph .mini>*{grid-area:1/1}
-.ph .orb{width:min(220px,44vw)}.ph svg{width:min(480px,84%);height:auto;z-index:1;filter:drop-shadow(0 10px 10px rgba(0,0,0,.5))}
-.ph p{margin:0;max-width:42ch;color:#c8b396;font-size:15px}
-.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.thumbs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:10px}
-.thumbs button{flex:none;width:72px;height:72px;border-radius:4px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;scroll-snap-align:start;background:var(--panel)}
-.thumbs button[aria-pressed=true]{border-color:var(--gold)}.thumbs img{width:100%;height:100%;object-fit:cover}
-.card2{background:#efe3cc;color:#2a1d14;border-radius:4px;padding:24px 22px;box-shadow:0 18px 40px rgba(0,0,0,.35);position:relative}
-.card2 .no{font-size:13px;color:#a8321f}
-.card2 h2{font-size:clamp(32px,4.4vw,44px);margin:4px 0 16px;color:#22160f;padding-right:64px}
-.seal{position:absolute;top:20px;right:20px;width:54px;height:54px;border:2px solid #a8321f;color:#a8321f;border-radius:6px;display:grid;place-items:center;font-family:"Cormorant Garamond",serif;font-weight:600;font-size:20px;transform:rotate(-4deg)}
-.card2 dl{margin:0;display:grid;gap:12px}
-.card2 dt{font-size:12px;color:#7a6650;font-weight:600}
-.card2 dd{margin:0;font-size:15.5px;white-space:pre-line}
-.card2 dd.pend{color:#9a8670;font-style:italic}
-.wall{max-width:760px;margin:clamp(36px,6vw,70px) auto 0;text-align:center;position:relative;isolation:isolate}
-.wall::before{content:"";position:absolute;z-index:-1;top:-30px;left:50%;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:radial-gradient(circle,rgba(214,174,116,.2) 0%,transparent 68%);animation:breathe 10s ease-in-out infinite}
-.wall .k{font-size:13px;color:var(--gold);margin:0 0 14px}
-.verse{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(22px,2.8vw,27px);line-height:1.55}
-.ln{display:block;animation:lineIn 1.4s ease-out both}.ln.gap{height:.9em}
-.nav{display:flex;justify-content:space-between;gap:10px;margin-top:clamp(36px,6vw,64px);flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px}
-.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:15px}
-.ext{display:inline-flex;min-height:44px;align-items:center;padding:0 18px;border-radius:999px;background:var(--gold);color:#22160f;text-decoration:none;font-weight:500}
-</style>
-<article id="detail" class="band" style="padding-top:8px"><div class="wrap" id="dwrap"></div></article>
-
-<style>footer{border-top:1px solid var(--line);color:var(--soft);font-size:13px}</style>
-<footer class="band"><div class="wrap">Bộ sưu tập lấy dữ liệu trực tiếp từ bảng tính “Tiêu Sách”. Cập nhật bảng tính là trang tự thay đổi.</div></footer>
-
-<script>
-{
-const SHEET_ID='1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I';
-const SHEET_NAME='Sheet1';
-const SNAPSHOT=[[1, "Tiếu Lâm Phong Mã Tiêu", "Rong chơi đại lạc - đại lạc rong rơi", "Rong chơi đại lạc\nĐại lạc rong rơi \nNgút ngàn xanh thăm thẳm\nCó vó ngựa vang trời\nMuôn trùng cười hỉ hả\nCó ta ở Ta Bà", "khích lệ tinh thần", "", "", "", "", "", "", ""], [2, "Bản Nguyệt Tiêu", "linh vọng hội nguồn", "Này ai ở đâu xa \nTiếng trăng gọi hội nguồn\nAi hồi tâm chuyển hướng\nTrăng ngần ngần ngân xa \nAi hồi tâm chuyển hướng\nTrăng ngần ngần trong ta", "", "", "", "", "", "", "", ""], [3, "Tú Ban Tiêu (số 0.151. Shakuhachi)", "", "Mở lòng bàn tay\nMở trái tâm lòng\nTrí ở đây này\nChứ ở đâu xa\n\nMở lòng bàn tay\nMở tấm lòng này\nTrí ở ngay đây\nNgay trong khắc này", "", "", "", "", "", "", "", ""], [4, "Thuỷ Liên Tiêu", "", "Trăng lên sen nở \nDẫu thẳm bùn đen\nNc trong dẫn lối\nSen nở hương tràn\nSen nở hương ban\n\nKhi thổi thuỷ liên tiêu \nÁnh trăng toả rạng, nhiễu điều tiêu tan \nCó bông sen nở, ngay giữa lòng hồ\nDẫu rằng sâu thẳm, bùn đen bùng nhùng\nNước trong trong lắm\nSen nở hương tràn\nNgó sen cứ vậy dâng hoa giữa đời\nSen nở hương ban\nHương ban giữa đời\nThuỷ liên tiêu\nSen nở hương tràn\nThuỷ liên tiêu\nSen nở hương ban\nSen nở hương tràn", "", "", "", "", "", "", "", ""], [5, "Bách Hạ Tiêu", "", "Xa muôn trùng cao cao lắm\nThánh tôn chư tôn muôn tầng\nCùng giáng hạ \nBan ơn lành\nCùng giáng hạ\nBan ơn lành\n\nCao cao xa xa muôn trùng \nthánh tôn chư tôn cùng giáng hạ \nBan ơn \nGiữa đời\nCùng giáng hạ \nBan ơn trời", "cung thỉnh các bậc Thánh Tôn", "", "", "", "", "", "", ""], [6, "Hồng Bàng Tiêu", "", "Từ thuở hồng hoang \nTrời đất chưa phân\nChúng sinh mơ hồ\nChưa đâu hiện hình\nChưa đâu hoá hội\nThời hồng bàng ô\nMơ hồ mà lớn lao vô cùng \nHồng bàng ô mơ hồ \nLớn lao vô cùng \nPhước lành\nLớn lao vô cùng \nPhước lành \nLớn lao vô cùng \nẤy\nHồng hoang \nPhước báu\nHồng bàng", "", "", "", "", "", "", "", ""], [7, "Thanh Vân Nguyệt Tại", "", "", "", "", "", "", "", "", "", ""], [8, "La Vị Tiêu", "", "", "chữa lành bằng âm thanh", "", "", "", "", "", "", ""], [9, "Tự Huyền Tiêu", "", "", "", "", "", "", "", "", "", ""], [10, "Tuỳ Vũ Tiêu", "", "", "", "", "", "", "", "", "", ""], [11, "An Hạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [12, "Đồng Dao Tiêu", "", "", "", "", "", "", "", "", "", ""], [13, "Thuỷ Biện Tiêu", "", "", "", "", "", "", "", "", "", ""], [14, "Kỳ Phong Tiêu", "", "", "", "", "", "", "", "", "", ""], [15, "Lã Vọng Tiêu", "", "", "", "", "", "", "", "", "", ""], [16, "Bàng Nguyệt Tiêu", "", "", "", "", "", "", "", "", "", ""], [17, "Tuý Mạc Tiêu", "", "", "", "", "", "", "", "", "", ""], [18, "La Bàng Tiêu", "", "", "", "", "", "", "", "", "", ""], [19, "Sơn Mạc Tiêu", "", "", "", "", "", "", "", "", "", ""], [20, "Phí Mạc Tiêu", "", "", "", "", "", "", "", "", "", ""], [21, "Thấu Điền Tiêu", "", "", "", "", "", "", "", "", "", ""], [22, "Mộc Thiền Tiêu", "", "", "", "", "", "", "", "", "", ""], [23, "Thác Triền Tiêu", "", "", "", "", "", "", "", "", "", ""], [24, "Phong Điền Tiêu", "", "", "cầu nguyện cây cối mùa màng tốt tươi, sinh sản)", "", "", "", "", "", "", ""], [25, "Ban Mạc Tiêu", "", "", "(dùng để ban trải)", "", "", "", "", "", "", ""], [26, "Hồng La Tiêu", "", "", "", "", "", "", "", "", "", ""], [27, "Thuỷ Bình Tiêu", "", "", "", "", "", "", "", "", "", ""], [28, "Mạc Phong Tiêu", "", "", "", "", "", "", "", "", "", ""], [29, "La Hùng Tiêu", "", "", "luyện hùng lực", "", "", "", "", "", "", ""], [30, "Vân Cội Tiêu", "", "", "", "", "", "", "", "", "", ""], [31, "Ti Nạ Tiêu", "", "", "(thanh lọc không gian các tầng tâm thức)", "", "", "", "", "", "", ""], [32, "La Nộ Tiêu", "", "", "An ủi và dẫn lối chúng sinh về thuần tịnh. Giải quyết các vấn đề chúng sinh quấy nhiễu, điều chỉnh các tâm thức bất hảo)", "Dùng trong lễ sám hối, tịnh hóa, dẫn lối chúng sinh", "", "", "", "", "", ""], [33, "Vô Ảnh Tiêu", "", "", "", "", "", "", "", "", "", ""], [34, "Tạc Nhiên Tiêu", "", "", "", "", "", "", "", "", "", ""], [35, "Hùng Hạ Tiêu", "", "", "(âm của trời giáng xuống)", "", "", "", "", "", "", ""], [36, "Tú Hạ Tiêu", "", "", "(dành cho Bát Tiên)", "", "", "", "", "", "", ""], [37, "Hà Bang Tiêu", "", "", "(nơi giao lưu của các dòng sông)", "", "", "", "", "", "", ""], [38, "Ân Vị Tiêu", "", "", "(dòng tạ ơn)", "", "", "", "", "", "", ""], [39, "Cẩm Vị Tiêu", "", "", "(thổi trước bữa ăn, ngon miệng)", "", "", "", "", "", "", ""], [40, "Tự Hùng Tiêu", "", "", "(tự sinh ra hùng lực)", "", "", "", "", "", "", ""], [41, ". Sa Mộc Tiêu", "", "", "(âm thanh của cây mọc trên cát khô)", "", "", "", "", "", "", ""], [42, "Tuyền Vị Tiêu", "", "", "(âm hưởng của suối)", "", "", "", "", "", "", ""], [43, "Điền Vị Tiêu", "", "", "(âm thanh của vườn tược)", "", "", "", "", "", "", ""], [44, "Bàng Vị Tiêu", "", "", "(vị của ban trải, lan tràn, rộng lớn)", "", "", "", "", "", "", ""], [45, "Tự Đồ Tiêu", "", "", "(tự làm thầy, luyện được là giác ngộ)", "", "", "", "", "", "", ""], [46, "Hoả Sa Tiêu", "", "", "(tiếng tầu hoả)", "", "", "", "", "", "", ""], [47, "La Đạm Tiêu", "", "", "sống thanh đạm giác ngộ", "", "", "", "", "", "", ""], [48, "La Triền Tiêu", "", "", "chi tiết trong tổng thể", "", "", "", "", "", "", ""], [49, "Ki Đà Tiêu", "Phật Tánh", "", "khích lệ tinh thần tu tập", "Pháp Hội - tùy duyên", "", "", "", "", "", ""], [50, "La Cầm Tiêu", "", "", "vừa là tiêu vừa là đàn", "", "", "", "", "", "", ""], [51, "Đa Đà Tiêu", "", "", "khai tổ liên quan đến thiền, các cấu trúc của hơi thở", "", "", "", "", "", "", ""], [52, "Mạn Đà Tiêu", "Chuyển Pháp Luân", "", "Mở cửa Mandala, đồng nhập thân cầu vồng, vào Pháp thân thuần tịnh", "dDtâm linh, tâm thức - dùng trong pháp hội, dẫn lối chúng sinh rối nhiễu", "", "", "", "", "", ""], [53, "Bố Đăng Tiêu", "", "", "dẫn lối ánh sáng trí tuệ", "", "", "", "", "", "", ""], [54, "Bổ Đà Tiêu", "", "", "Người dẫn đạo)", "", "", "", "", "", "", ""], [55, "Tự Đà Tiêu", "", "", "Tự giác ngộ)", "", "", "", "", "", "", ""], [56, "Bàng La Tiêu", "", "", "(Tiếng vọng từ nguồn cội", "", "", "", "", "", "", ""], [57, "Na Hạ Tiêu", "", "", "Lộc trời, được mùa", "", "", "", "", "", "", ""], [58, "Ha Ni Tiêu", "", "", "sự ngọt ngào của đôi lứa", "", "", "", "", "", "", ""], [59, "Ti Ha Tiêu", "", "", "lối cổng về nguồn, cổng trời)", "", "", "", "", "", "", ""], [60, "Bản Tự Tiêu", "", "", "âm thanh tự tánh", "", "", "", "", "", "", ""], [61, "Na Na Tiêu", "", "", "sự nở hoa vô cực)", "", "", "", "", "", "", ""], [62, "Trăng Mật Tiêu", "", "", "", "", "", "", "", "", "", ""], [63, "Bảng Trường Tiêu", "Hành Trình Tâm Linh Siêu Việt", "", "Hành trình xuyên suốt dẫn lối", "Cổ vũ , dẫn lối và giám hộ hành trình tu tập của hành giả", "", "", "", "", "", ""], [64, "Mô Nạ Tiêu", "", "", "Sự nở hoa từ nguồn", "", "", "", "", "", "", ""], [65, "Tính La Tiêu", "", "", "(sự tổng hợp tất cả thuộc tính trong một)", "", "", "", "", "", "", ""], [66, "Phí Muông Tiêu", "", "", "(tiêu của Ngài Krishna dùng để gọi muông thú về hạnh phúc)", "", "", "", "", "", "", ""], [67, "Khoa Mục Tiêu", "", "", "(giám hộ các cuộc thi tuyển)", "", "", "", "", "", "", ""], [68, "Điền Hạ Tiêu", "Kích Thích Nảy Mầm, đâm chồi nảy lộc, ra hoa, kết trái", "", "Dành cho bác nông dân, thổi để cây nảy mầm, dùng 5/5 âm lịch, đầu các mùa vụ rất tốt, nói chuyện với cây cối, đất cát", "", "", "", "", "", "", ""], [69, "Cội Nguyên Tiêu", "", "", "(nguyên bản nguồn cội được phô diễn - dùng để cầu siêu)", "", "", "", "", "", "", ""], [70, "Giao Mạn Tiêu", "Giao Thương Tánh", "", "Giao thương trên tinh thần tất cả các bên đều có lợi, mang tinh thần của Ngài Chử Đồng Tử", "", "", "", "", "", "", ""], [71, "Sư Hạ Tiêu", "", "", "(Đạo Sư xuống núi)", "", "", "", "", "", "", ""], [72, "Sơn Độ Tiêu", "", "", "(Chữa lành cho núi bị khai thác khoáng sản)", "", "", "", "", "", "", ""], [73, "Giang Độ Tiêu", "", "", "(chữa lành cho các con sông)", "", "", "", "", "", "", ""], [74, "Bá Tự Tiêu", "", "", "(quyền lực tự nó vậy, không ai tôn vinh nó được, trong vất vả tự tôn lên - dành tri ân các vị tướng khải hoàn, không màng việc triều chính, về ở ẩn, đã đi qua thắng thua, phải ở thể Bá Tự mới thoát được bị vua giết)", "", "", "", "", "", "", ""], [75, "Tịnh Điền Tiêu", "", "", "tịnh hoá đất đai, nhà cửa, long mạch)", "", "", "", "", "", "", ""], [76, "Nguyệt Hạ Tiêu", "", "", "(trăng xuống chơi với trần gian)", "", "", "", "", "", "", ""], [77, "Tự Đàng Tiêu", "", "", "(tiếng Tiêu tự dẫn lối)", "", "", "", "", "", "", ""], [78, "Bát Nhã Tiêu", "", "", "(tất cả chúng sinh đều giác ngộ)", "", "", "", "", "", "", ""], [79, "Tứ Đại Tiêu", "", "", "hồi hướng tứ đại)", "", "", "", "", "", "", ""], [80, "Dâng Đàng Tiêu", "", "", "dùng để cúng dàng đặc biệt khi được mùa, làm ăn bội thu được lên các Ngài)", "", "", "", "", "", "", ""], [81, "Mun Đà Tiêu", "", "", "đánh thức những chúng sinh ngủ quên)", "", "", "", "", "", "", ""], [82, "Phi Thức Tiêu", "Rửa Trôi Tàng Thức", "", "Tịnh hóa Mộng", "Dành cho những người hay mê, bóng đè, ảo tưởng, hoang tưởng, bị nhiễu sóng bởi các tầng tâm linh không kiểm soát được", "tầng trệt", "", "", "", "", ""], [83, "Tú Hội Tiêu", "", "", "(Pháp hội của các bậc đại trí)", "", "", "", "", "", "", ""], [84, "Bổng Cầm Tiêu", "", "", "(Linh vọng từ hoà - tiếng gọi từ ái của thế giới tâm linh) - Dành cho người tâm thức lộn xộn bất an", "", "", "", "", "", "", ""], [85, "Tao Lạc Tiêu", "", "", "(Đại Lạc của trời đất - thể Đại Ấn - dùng để thiền)", "", "", "", "", "", "", ""], [86, "La Hội Tiêu", "", "", "Toàn thể hội nhập trong một)", "", "", "", "", "", "", ""], [87, "Thư Nguyệt Tiêu", "", "", "(đọc kinh thư của trời trong ánh trăng)", "", "", "", "", "", "", ""], [88, "Lục Hợp Tiêu", "", "", "tất cả hợp nhất, Tam Giới và Tam Bảo chập một)", "", "", "", "", "", "", ""], [89, "Va To Ha Tiêu", "Khai Âm Tánh", "", "Mở âm tự tánh, âm bản tánh của nó là tự mở, không phải tác động vào.", "Khai khẩu, khai mở, tịnh hóa không gian cô đặc", "", "", "", "", "", ""], [90, "Hat Na Tiêu", "Khởi Nguyên Tánh", "Ánh sáng luôn ở cội\nToả rạng muôn trùng nơi\nĐời đời đều như vậy\nBất tiến cũng bất lùi", "Tán thán công đức, khích lệ tinh thần tu tập nơi chúng sinh muôn loài", "Khích lệ, khai mùa, khai trương, lễ bắt đầu, mở màn, chúc phúc cầu nguyện cho một chương trình, hành trình viên mãn (mùa thi, mùa màng,...)", "", "", "", "", "", ""], [91, "Vãi Như Tiêu", "", "", "", "", "", "", "", "", "", ""], [92, "Uý Nhiên Tiêu", "", "", "(nghe xong ai cũng thấy tinh thần uy lực tự nhiên)", "", "", "", "", "", "", ""], [93, "Ta Mô Tiêu", "", "", "(cầu nối âm thanh)", "", "", "", "", "", "", ""], [94, "Nguyệt Đàng Tiêu", "", "", "", "", "", "", "", "", "", ""], [95, "Bát Lộ Tiêu", "Bát Nhã Tánh", "", "8 cửa của Trí Tuệ Bát Nhã", "Tùy duyên, nguyện đại trí", "", "", "", "", "", ""], [96, "Bách Lộ Tiêu", "Vạn Pháp Quy Tông", "", "Tất cả các Pháp đều dẫn đến đích", "Dùng trong các Pháp hội, trong trường hợp các đạo hữu thuộc các tôn giáo khác nhau.", "", "", "", "", "", ""], [97, "Đồ Na Tiêu", "Ban Trải Tánh", "", "Trạng thái quảng đại, ban trải không giới hạn", "Dùng trong nghi lễ ban phước", "", "", "", "", "", ""], [98, "Thiên Lộ Tiêu", "Thọ Ân Pháp Giới", "", "Nguồn luôn mở, Pháp giới luôn cùng", "Cung thỉnh trong Pháp Hội, thọ ân Pháp giới toàn thể và hồi hướng công đức chung", "cung thỉnh (đặc biệt trong Pháp Hội)", "", "", "", "", ""], [99, "Phiêu Tự Tiêu", "", "", "Phá chấp tự tánh, tự do, tự tại, tự thăng hoa", "", "", "", "", "", "", ""], [100, "La Rạ Tiêu", "", "", "trạng thái vỡ oà để trở về bản nguyên", "", "", "", "", "", "", ""], [101, "Ấy Ạ Tiêu", "", "", "cung thỉnh Thần Khí", "", "", "", "", "", "", ""], [102, "Chao Hạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [103, "Viên Hoà Tiêu", "", "", "Phúc lạc chung (đặc biệt âm hay)", "", "", "", "", "", "", ""], [104, "Thuỷ Hạ Tiêu", "", "", "ban trải vào các dòng sông)", "", "", "", "", "", "", ""], [105, "Om Ma Tiêu", "Tánh Không", "Ào ào như thác nở \nVỗ về như gió khơi\nBiển cào lòng trắng xoá\nTa bà bỗng hoàn không", "Trạng thái mở Không của Pháp Giới", "Trong Pháp Hội, chuyển hóa tâm thức, thiền học", "", "", "", "", "", ""], [106, "Bát Tiên Tiêu", "", "", "dành cho các vị tiên tiêu dao", "", "", "", "", "", "", ""], [107, "Áp Pa Tiêu", "", "", "tinh thần hướng thượng, hướng thiện", "", "", "", "", "", "", ""], [108, "Naro Tiêu", "Đại Trí Tối Thượng", "", "Thể hiện của mandala kim cương bồ đề, thuần khiết, vắng lặng vô biên, như Pháp Thân thuần tịnh hằng hữu (theo tinh thần của Không Hành Mẫu Naro Kachoma tại hồ Upper Kachura)", "Dẫn lối vào hành trình Đại Trí, khai huệ và tịnh hóa hào quang. Đánh thức cảm hứng tu tập nơi chúng sinh", "", "", "", "", "", ""], [109, "Phước Như Tiêu", "Phước ở Như Lai", "Tịnh như mặc thuỷ\nPhong ở thanh cao \nVân hoà nguyệt tịnh\n“Thái độ” an lành", "Tất thảy chúng sinh Tam Giới đều được thọ ân", "Cầu an, ban phước, dùng tùy duyên", "", "", "", "", "", ""], [110, "Cự Lôi Tiêu", "", "", "đi ngược với tia chớp , dành cho chúng sinh ngoan cố không đi", "", "", "", "", "", "", ""], [111, "Đà Mô Tiêu", "", "", "nền tảng dẫn lối, tối thượng giác ngộ)", "", "", "", "", "", "", ""], [112, "Phụng Minh Tiêu", "", "", "ánh sáng của con chim Anh Vũ , hộ pháp cho các vị tôn giả", "", "", "", "", "", "", ""], [113, "Hỷ Ban Tiêu", "", "", "Ban niềm vui", "", "", "", "", "", "", ""], [114, "Đăng Kình Tiêu", "", "", "ở thể sóng ánh sáng, dành cho những chúng sinh ở tầng thật sâu không lên được", "", "", "", "", "", "", ""], [115, "Tu Mo Tiêu", "Trung Mạch Tánh", "", "Lửa tam muội trung mạch ánh sáng", "", "", "", "", "", "", ""], [116, "Ja Po Tiêu", "Bình Đẳng Tánh", "", "Thuộc về bình đẳng tánh xoá bỏ mọi ranh giới, dùng cho các nghi lễ cầu hoà, cầu an", "", "", "", "", "", "", ""], [117, "Ta Mo Tiêu", "Đồng Đăng Tánh", "", "Ta Bà đồng đăng, Ta Bà và Pháp giới đồng thể", "", "", "", "", "", "", ""], [118, "Pan To Tiêu", "Hùng Lực Tánh", "", "Hùng như lực, hùng lực tự thân", "", "", "", "", "", "", ""], [119, "Fa Mo Tiêu", "Quang Phổ Tánh", "", "Phả hệ ánh sáng, khi một vị giác ngộ thổi là gieo hạt cho tất cả các vị được nghe giác ngộ", "", "", "", "", "", "", ""], [120, "Pu Mo Tiêu", "Pháp Quang Tánh", "", "Trạng thái ở cùng Pháp thân ánh sáng", "", "", "", "", "", "", ""], [121, "Bố Đại Tiêu", "", "", "", "", "", "", "", "", "", ""], [122, "Hoàng Hà Tiêu", "", "", "", "", "", "", "", "", "", ""], [123, "Bang Tại Tiêu", "", "", "", "", "", "", "", "", "", ""], [124, "Vãi Tự Tiêu", "", "", "", "", "", "", "", "", "", ""], [125, "Lu Tàng Tiêu", "", "", "", "", "", "", "", "", "", ""], [126, "Hồng Tự Tiêu", "", "", "", "", "", "", "", "", "", ""], [127, "Linh Tạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [128, "Thấu Mục Tiêu", "", "", "", "", "", "", "", "", "", ""], [129, "Mon Nộ Tiêu", "", "", "", "", "", "", "", "", "", ""], [130, "Sơn Ngự Tiêu", "", "", "", "", "", "", "", "", "", ""], [131, "Bo Na Tiêu", "", "", "", "", "", "", "", "", "", ""], [132, "Tu Nạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [133, "La Nạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [134, "Tam Bình Tiêu", "", "", "", "", "", "", "", "", "", ""], [135, "Huệ Đàng Tiêu", "", "", "", "", "", "", "", "", "", ""], [136, "Vân Lạc Tiêu", "", "", "", "", "", "", "", "", "", ""], [137, "Không Đại Tiêu", "", "", "", "", "", "", "", "", "", ""], [138, "Long Hội Tiêu", "", "", "", "", "", "", "", "", "", ""], [139, "Ka Pa Tiêu", "", "", "", "", "", "", "", "", "", ""], [140, "Fi Đạm Tiêu", "", "", "", "", "", "", "", "", "", ""], [141, "Bến Hạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [142, "Tô Hạ Tiêu", "", "", "", "", "", "", "", "", "", ""], [143, "Thư Vị Tiêu", "", "", "", "", "", "", "", "", "", ""], [144, "Tú Đà Tiêu", "", "", "", "", "", "", "", "", "", ""], [145, "Mạn Cầm Tiêu", "", "", "", "", "", "", "", "", "", ""], [146, "Hạo Nhiên Tiêu", "", "", "", "", "", "", "", "", "", ""], [147, "Tứ Vị Tiêu", "", "", "", "", "", "", "", "", "", ""], [148, "Ba Ja Tiêu", "", "", "", "", "", "", "", "", "", ""], [149, "A Ha Tiêu", "", "", "", "", "", "", "", "", "", ""], [150, "Muông Nguyệt Tiêu", "", "", "", "", "", "", "", "", "", ""], [151, "Tôn Đà Tiêu", "", "", "", "", "", "", "", "", "", ""]];
-// Số hiệu chính thức: Shaku Hachi = 0, 150 cây tiêu = 1–150.
-// Cột A của Sheet (1–151) được giữ nguyên làm "src" để chuyển hướng đường dẫn cũ.
-// Nếu Sheet có cột P "Số hiệu" thì dùng cột đó; nếu không, tự quy đổi theo thứ tự cột A.
-const isShaku=d=>/shaku\s*hachi/i.test(d.name);
-function number(items){
-  items.sort((a,b)=>a.src-b.src);
-  if(items.every(d=>/^\d+$/.test(d.so))){items.forEach(d=>d.n=+d.so)}
-  else{let k=1;items.forEach(d=>{d.n=isShaku(d)?0:k++})}
-  items.sort((a,b)=>a.n-b.n);
-  const ok=items.length===151&&items.filter(d=>d.n===0).length===1&&items.every((d,i)=>d.n===i);
-  if(!ok)console.warn('Số hiệu không khớp cấu trúc 0 + 1–150',items.map(d=>[d.src,d.n,d.name]));
-  return items;
-}
-let DATA=number(SNAPSHOT.map(toItem));
-let filter='all',query='',fBo='',fNhom='';
-
-function toItem(r){return{src:+r[0],so:String(r[12]??'').trim(),n:NaN,name:clean(r[1]),the:clean(r[2]),ke:String(r[3]||'').trim(),giai:clean(r[4]),ung:clean(r[5]),note:clean(r[6]),anh:String(r[7]||'').trim(),video:String(r[8]||'').trim(),v360:String(r[9]||'').trim(),bo:clean(r[10]),nhom:String(r[11]||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean)}}
-function clean(s){s=String(s||'').trim().replace(/^\.\s*/,'');const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;
-  if(s.startsWith('(')&&s.endsWith(')')&&o===1&&c===1)s=s.slice(1,-1);else{if(o>c&&s.startsWith('('))s=s.slice(1);if(c>o&&s.endsWith(')'))s=s.slice(0,-1)}return s.trim()}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(3,'0');
-const hid=n=>'hien-vat-'+pad(n);
-const label=d=>d.n===0?'Hiện vật số 000 · Shaku Hachi':'Cây tiêu số '+pad(d.n);
-const fold=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
-const $=id=>document.getElementById(id);
-const links=s=>String(s).split(/[\s,]+/).filter(x=>/^https?:\/\//.test(x));
-function driveId(u){if(!/google/.test(u))return null;const m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);return m?m[1]:null}
-const imgSrc=(u,w=1600)=>{const d=driveId(u);return d?'https://lh3.googleusercontent.com/d/'+d+'=w'+w:u};
-const ytId=u=>(u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
-function mediaHTML(u,kind){
-  const y=ytId(u);if(y)return `<iframe src="https://www.youtube-nocookie.com/embed/${esc(y)}?rel=0${kind==='v360'?'&loop=1&playlist='+esc(y):''}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Video"></iframe>`;
-  const d=driveId(u);if(d)return `<iframe src="https://drive.google.com/file/d/${esc(d)}/preview" allow="autoplay; fullscreen" allowfullscreen title="Video"></iframe>`;
-  if(/\.(glb|gltf)(\?|$)/i.test(u)){loadMV();return `<model-viewer src="${esc(u)}" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="1" alt="Mô hình 3D cây tiêu"></model-viewer>`}
-  let m=u.match(/sketchfab\.com\/(?:3d-models\/[^/]*-|models\/)([0-9a-f]{32})/);if(m)return `<iframe src="https://sketchfab.com/models/${m[1]}/embed?autostart=1" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen title="360°"></iframe>`;
-  m=u.match(/poly\.cam\/capture\/([\w-]+)/);if(m)return `<iframe src="https://poly.cam/capture/${esc(m[1])}/embed" allowfullscreen title="360°"></iframe>`;
-  if(/\.(jpe?g|png|webp|gif)(\?|$)/i.test(u))return `<img src="${esc(u)}" alt="">`;
-  if(/kuula\.co|momento360|matterport|vimeo/.test(u)){const v=u.match(/vimeo\.com\/(\d+)/);return `<iframe src="${esc(v?'https://player.vimeo.com/video/'+v[1]:u)}" allow="autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer" allowfullscreen title="360°"></iframe>`}
-  return `<div class="ph"><p>Nội dung này mở ở trang ngoài.</p><a class="ext" href="${esc(u)}" target="_blank" rel="noopener">Mở xem</a></div>`;
-}
-let mv=false;function loadMV(){if(mv)return;mv=true;const s=document.createElement('script');s.type='module';s.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';document.head.appendChild(s)}
-const fluteSVG=`<svg viewBox="0 0 420 40" aria-hidden="true"><rect x="6" y="10" width="408" height="20" rx="10" fill="#b48a4b"/><rect x="10" y="12" width="400" height="4" rx="2" fill="#f0dca6" opacity=".5"/><g fill="#5b4220" opacity=".6"><rect x="110" y="10" width="3" height="20"/><rect x="214" y="10" width="3" height="20"/><rect x="318" y="10" width="3" height="20"/></g><g fill="#24180a"><ellipse cx="44" cy="20" rx="7" ry="4"/><ellipse cx="236" cy="20" rx="4.5" ry="3.2"/><ellipse cx="260" cy="20" rx="4.5" ry="3.2"/><ellipse cx="284" cy="20" rx="4.5" ry="3.2"/><ellipse cx="336" cy="20" rx="4.5" ry="3.2"/><ellipse cx="360" cy="20" rx="4.5" ry="3.2"/></g><rect x="398" y="8" width="9" height="24" rx="2" fill="#a83a24"/></svg>`;
-
-function renderStats(){
-  const c=k=>DATA.filter(d=>d[k]).length;
-  $('stats').innerHTML=[[DATA.filter(d=>d.n>0).length,'cây tiêu'],[DATA.filter(d=>d.n===0).length,'Shaku Hachi'],[c('ke'),'bài kệ'],[c('video'),'video Thầy đọc kệ'],[c('v360'),'góc 360°']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-}
-function fillSelect(el,label,vals,cur){
-  vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
-  el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
-}
-function renderFilters(){fillSelect($('fBo'),'Tất cả các bộ',DATA.map(d=>d.bo).filter(Boolean),fBo);fillSelect($('fNhom'),'Mọi chức năng',DATA.flatMap(d=>d.nhom),fNhom)}
-function cardHTML(d){
-  const p=links(d.anh)[0];
-  return `<a class="card" href="#${hid(d.n)}"><div class="plinth">${fluteSVG}${p?`<img src="${esc(imgSrc(p,600))}" alt="" loading="lazy">`:''}</div><div class="label"><div class="no">${label(d)}</div><h3>${esc(d.name)}</h3><p class="the">${esc(d.the||d.giai||'')}</p><div class="dots"><span class="dot ${d.ke?'on':''}">Kệ</span><span class="dot ${d.anh?'on':''}">Ảnh</span><span class="dot ${d.video?'on':''}">Video</span><span class="dot ${d.v360?'on':''}">360°</span></div></div></a>`;
-}
-function renderList(){
-  const q=fold(query.trim());
-  const rows=DATA.filter(d=>(filter==='all'||d[filter])&&(!fBo||d.bo===fBo)&&(!fNhom||d.nhom.includes(fNhom))&&(!q||fold([pad(d.n),d.name,d.the,d.giai,d.ung,d.bo,d.nhom.join(' ')].join(' ')).includes(q)));
-  if(!rows.length){$('rooms').innerHTML='<p class="empty">Không tìm thấy cây tiêu nào phù hợp.</p>';return}
-  const hasBo=DATA.some(d=>d.bo),groups=new Map();
-  rows.forEach(d=>{const g=d.n===0?'Hiện vật số 0 · Shaku Hachi':hasBo?(d.bo||'Chưa xếp bộ'):'150 cây tiêu';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(d)});
-  $('rooms').innerHTML=[...groups].map(([g,ds])=>`<section class="room"><h2>${esc(g)} <small>${ds.length} hiện vật</small></h2><div class="grid">${ds.map(cardHTML).join('')}</div></section>`).join('');
-}
-function renderDetail(n){
-  const i=DATA.findIndex(d=>d.n===n);if(i<0){location.hash='';return}
-  const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],photos=links(d.anh),tabs=[];
-  if(photos.length)tabs.push(['anh','Ảnh']);if(d.v360)tabs.push(['v360','Góc 360°']);if(d.video)tabs.push(['video','Thầy đọc kệ']);
-  const row=(l,v)=>`<dt>${l}</dt>${v?`<dd>${esc(v)}</dd>`:'<dd class="pend">Đang cập nhật</dd>'}`;
-  const verse=d.ke?d.ke.split(/\n/).map((l,k)=>l.trim()?`<span class="ln" style="animation-delay:${(Math.min(k,18)*.4).toFixed(2)}s">${esc(l.trim())}</span>`:'<span class="ln gap"></span>').join(''):'';
-  $('dwrap').innerHTML=`
-  <div class="ex">
-    <div><div class="stage" id="stage"></div>${tabs.length>1?`<div class="tabs">${tabs.map((t,j)=>`<button class="chip" data-t="${t[0]}" aria-pressed="${j===0}">${t[1]}</button>`).join('')}</div>`:''}<div class="thumbs" id="thumbs"></div></div>
-    <aside class="card2"><div class="seal">${pad(d.n)}</div><div class="no">${label(d)}</div><h2>${esc(d.name)}</h2>
-      <dl>${row('Thể tánh',d.the)}${d.bo?row('Bộ',d.bo):''}${d.nhom.length?row('Nhóm chức năng',d.nhom.join(' · ')):''}${row('Giải nghĩa',d.giai)}${row('Chức năng / Ứng dụng',d.ung)}${d.note?row('Ghi chú',d.note):''}</dl></aside>
-  </div>
-  <section class="wall"><p class="k">Bài kệ</p>${d.ke?`<div class="verse">${verse}</div>`:'<p class="ph" style="color:var(--soft);font-style:italic">Bài kệ đang được cập nhật.</p>'}</section>
-  <nav class="nav">${prev?`<a href="#${hid(prev.n)}">← ${pad(prev.n)} · ${esc(prev.name)}</a>`:'<span></span>'}<a href="#">Về phòng trưng bày</a>${next?`<a href="#${hid(next.n)}">${pad(next.n)} · ${esc(next.name)} →</a>`:''}</nav>`;
-  const show=(t,pi=0)=>{
-    const st=$('stage'),th=$('thumbs');th.innerHTML='';
-    document.querySelectorAll('.tabs .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-    if(t==='anh'){st.innerHTML=`<img src="${esc(imgSrc(photos[pi]))}" alt="Ảnh ${esc(d.name)}">`;
-      if(photos.length>1)th.innerHTML=photos.map((p,j)=>`<button data-p="${j}" aria-pressed="${j===pi}" aria-label="Ảnh ${j+1}"><img src="${esc(imgSrc(p,300))}" alt="" loading="lazy"></button>`).join('')}
-    else if(t==='v360')st.innerHTML=mediaHTML(links(d.v360)[0]||d.v360,'v360');
-    else if(t==='video')st.innerHTML=mediaHTML(links(d.video)[0]||d.video,'video');
-    else st.innerHTML=`<div class="ph"><div class="mini"><div class="orb"></div>${fluteSVG}</div><p>Ảnh, góc 360° và video Thầy đọc kệ của pháp khí này đang được cập nhật.</p></div>`;
-  };
-  show(tabs[0]?tabs[0][0]:'none');
-  $('dwrap').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t);const p=e.target.closest('[data-p]');if(p)show('anh',+p.dataset.p)};
-}
-function route(){
-  const m=location.hash.match(/^#hien-vat-(\d+)$/),det=!!m;
-  document.body.classList.toggle('det',det);$('list').style.display=det?'none':'';$('detail').style.display=det?'block':'none';
-  if(det){renderDetail(+m[1]);window.scrollTo(0,0);const it=DATA.find(d=>d.n===+m[1]);document.title=it?label(it)+' · '+it.name+' — 150 Cây Tiêu & 01 Shaku Hachi':'150 Cây Tiêu & 01 Shaku Hachi'}else{renderList();document.title='150 Cây Tiêu & 01 Shaku Hachi'}
-}
-function initialHash(){
-  // Đường dẫn cũ dùng số theo cột A của Sheet (1–151): #cay-NNN, /c/NNN, ?c=NNN → chuyển sang số hiệu mới.
-  // Đường dẫn mới: #hien-vat-NNN hoặc /hien-vat/NNN.
-  const base=location.pathname.replace(/\/(c|hien-vat)\/\d+\/?$/,'/').replace(/[^/]*$/,'');
-  const old=location.hash.match(/^#cay-(\d+)$/)?.[1]||location.pathname.match(/\/c\/(\d+)/)?.[1]||new URLSearchParams(location.search).get('c');
-  const neu=location.pathname.match(/\/hien-vat\/(\d+)/)?.[1];
-  let n=null;
-  if(neu!=null)n=+neu;
-  else if(old!=null){const d=DATA.find(x=>x.src===+old);if(d)n=d.n}
-  if(n!=null)history.replaceState(null,'',base+(location.hash.startsWith('#hien-vat-')?location.hash:'#'+hid(n)));
-}
-document.querySelector('.chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
-$('q').addEventListener('input',e=>{query=e.target.value;renderList()});
-$('fBo').addEventListener('change',e=>{fBo=e.target.value;renderList()});
-$('fNhom').addEventListener('change',e=>{fNhom=e.target.value;renderList()});
-window.addEventListener('hashchange',()=>{const o=location.hash.match(/^#cay-(\d+)$/);if(o){const d=DATA.find(x=>x.src===+o[1]);if(d){history.replaceState(null,'','#'+hid(d.n))}}route()});
-
-async function live(){
-  try{
-    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(SHEET_NAME)}&range=A2:P300`;
-    const txt=await (await fetch(url,{cache:'no-store'})).text();
-    const j=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
-    const v=c=>c==null||c.v==null?'':(typeof c.v==='number'?c.v:String(c.v));
-    const rows=j.table.rows.map(r=>r.c||[]).filter(c=>v(c[0])!==''&&v(c[2])!=='').map(c=>[v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15])]);
-    if(rows.length){DATA=number(rows.map(toItem));renderStats();renderFilters();route();$('sync').textContent='Đã đồng bộ với bảng tính'}
-  }catch(e){$('sync').textContent='Đang hiển thị bản lưu'}
-}
-initialHash();renderStats();renderFilters();route();live();
-}
-</script>
+<script src="data/snapshot.js"></script>
+<script src="assets/app.js"></script>
 </body>
 </html>
