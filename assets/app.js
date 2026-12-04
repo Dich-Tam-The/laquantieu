@@ -33,8 +33,9 @@ function toItem(r){return{
   bo:clean(r[10]), nhom:String(r[11]||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean)
 }}
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
-// Tên hiển thị: bỏ phần chú thích "(số 0.151. Shakuhachi)" vì số hiệu và phân loại đã được trình bày riêng.
-const dname=d=>d.name.replace(/\s*\([^)]*shaku\s*hachi[^)]*\)\s*/i,' ').trim();
+// Tên hiển thị (không sửa dữ liệu gốc): "Tú Ban Tiêu (số 0.151. Shakuhachi)" → "Tú Ban Tiêu (Shaku Hachi)".
+// Bỏ phần số cũ "số 0.151." trong ngoặc, viết thống nhất "Shaku Hachi".
+const dname=d=>d.name.replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i,'(').replace(/shaku\s*hachi/ig,'Shaku Hachi').trim();
 const label=d=>d.n===0?'Pháp khí số 0 · Shaku Hachi':'Pháp khí số '+pad(d.n);
 const kind=d=>d.n===0?'Shaku Hachi':'Tiêu';
 

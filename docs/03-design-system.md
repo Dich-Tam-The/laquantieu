@@ -65,4 +65,10 @@ Khu **Tư liệu lưu trữ (Archive)** chưa có trên thanh điều hướng v
 - Gọi chung là **pháp khí**, không dùng “hiện vật”.
 - “Pháp khí số 0 · Shaku Hachi”, “Pháp khí số 003”.
 - Viết **Shaku Hachi** (hai chữ).
-- Nhãn “Thể tánh” giữ đúng tên cột trong Sheet. *Chờ xác nhận có đổi thành “Pháp tánh” như brief hay không.*
+- Dùng **Thể tánh** (đã xác nhận 04/12/2026), không dùng “Pháp tánh”.
+- Tên hiển thị của pháp khí số 0: **Tú Ban Tiêu (Shaku Hachi)**. Website bỏ phần “số 0.151.” khi hiển thị; tên gốc trong Sheet giữ nguyên.
+
+## 7. Nơi đặt website
+
+GitHub Pages, lấy nội dung từ nhánh `main`: https://dich-tam-the.github.io/laquantieu/
+Đường dẫn `/laquantieu/phap-khi/NNN` và `/laquantieu/c/NNN` được `404.html` chuyển về đúng hồ sơ. Tệp `_redirects` chỉ có tác dụng nếu sau này chuyển sang Netlify.
