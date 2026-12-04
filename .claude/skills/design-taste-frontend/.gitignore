@@ -1,0 +1,11 @@
+# Ảnh mẫu (Wikimedia Commons, Unsplash), biểu tượng thương hiệu và mô hình nặng: chỉ giữ ở máy.
+# Website này xuất bản cả thư mục .claude qua GitHub Pages (.nojekyll), nên không đưa lên repo.
+*.jpg
+*.jpeg
+*.webp
+*.png
+*.mp4
+*.glb
+*.gltf
+*.bin
+assets/icons/
