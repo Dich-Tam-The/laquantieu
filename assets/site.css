@@ -78,6 +78,10 @@ p{margin:0}
 .nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--brass)}
 @media(max-width:640px){.mast .wrap{padding-top:var(--s3);padding-bottom:var(--s2);min-height:0}.nav{width:100%;justify-content:space-between}}
 
+/* Thông báo mã QR / số hiệu không tồn tại */
+.notice{border-bottom:1px solid var(--line)}
+.notice p{padding:var(--s3) 0;font:400 14px/1.6 var(--sans);color:var(--ash)}
+
 /* ---------- Sảnh: The Collection ---------- */
 .hall{padding:clamp(64px,11vw,168px) 0 clamp(56px,8vw,104px)}
 .hall .eyebrow{margin-bottom:var(--s5)}

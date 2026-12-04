@@ -7,7 +7,7 @@
 const CONFIG={
   sheetId:'1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I',
   sheetName:'Sheet1',
-  range:'A2:P300',
+  range:'A2:P',
   site:'150 Cây Tiêu & 01 Shaku Hachi'
 };
 
@@ -23,9 +23,10 @@ function clean(s){s=String(s||'').trim().replace(/^\.\s*/,'');const o=(s.match(/
   if(s.startsWith('(')&&s.endsWith(')')&&o===1&&c===1)s=s.slice(1,-1);else{if(o>c&&s.startsWith('('))s=s.slice(1);if(c>o&&s.endsWith(')'))s=s.slice(0,-1)}return s.trim()}
 
 /* ---------- Mô hình dữ liệu ---------- */
-// Dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng, H ghi chú, J ảnh, K video, L 360°, N bộ, O nhóm, P số hiệu]
-function toItem(r){return{
-  src:+r[0], so:String(r[12]??'').trim(), n:NaN,
+// Dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng, H ghi chú, J ảnh, K video, L 360°, N bộ, O nhóm, P số hiệu, I mã web]
+// Mã web (cột I) là mã in trên QR: …/c/<mã web>. Nếu thiếu, dùng số ở cột A.
+function toItem(r){const src=+r[0];return{
+  src, so:String(r[12]??'').trim(), n:NaN, ma:+(String(r[13]??'').trim()||src),
   raw:String(r[1]||'').trim(), name:clean(r[1]),
   the:clean(r[2]), ke:String(r[3]||'').replace(/\r/g,'').trim(),
   giai:clean(r[4]), ung:clean(r[5]), note:clean(r[6]),
@@ -52,6 +53,7 @@ function number(items){
 let DATA=number((window.TIEU_SNAPSHOT||[]).map(toItem));
 const byN=n=>DATA.find(d=>d.n===n);
 const ZERO=()=>byN(0);
+const byQR=code=>DATA.find(d=>d.ma===+code);
 const FLUTES=()=>DATA.filter(d=>d.n>0);
 
 /* ---------- Media ---------- */
@@ -75,7 +77,7 @@ function mediaHTML(u,kind,title){
 /* ---------- Sảnh ---------- */
 function renderHall(){
   const f=FLUTES(),c=k=>f.concat(ZERO()||[]).filter(d=>d[k]).length;
-  const cells=[[f.length,'Cây tiêu · số 1–150'],[DATA.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('ke'),'Bài kệ đã ghi nhận'],[c('the'),'Thể tánh đã xác lập']];
+  const cells=[[f.length,`Cây tiêu · số 1–${f.length}`],[DATA.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('ke'),'Bài kệ đã ghi nhận'],[c('the'),'Thể tánh đã xác lập']];
   const media=[[c('anh'),'Pháp khí có ảnh'],[c('v360'),'Pháp khí có tư liệu 360°']].filter(x=>x[0]>0);
   $('ledger').innerHTML=cells.concat(media).slice(0,4).map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const z=ZERO(),el=$('zero');
@@ -142,7 +144,7 @@ function verseHTML(ke){
   return ke.split(/\n\s*\n/).map(st=>`<p>${st.split('\n').map(l=>esc(l.trim())).filter(Boolean).join('<br>')}</p>`).join('');
 }
 function renderDetail(n){
-  const i=DATA.findIndex(d=>d.n===n);if(i<0){location.replace('#');return}
+  const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
   const items=links(d.anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
   const v=links(d.v360)[0]||d.v360;if(d.v360)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
@@ -229,7 +231,7 @@ const VIEWS=['v-home','v-detail','v-the-tanh','v-ke'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
-  if((m=h.match(/^#cay-(\d+)$/))){const d=DATA.find(x=>x.src===+m[1]);history.replaceState(null,'',d?'#'+hid(d.n):'#');return}
+  if((m=h.match(/^#cay-(\d+)$/))){const d=byQR(m[1]);if(!d)notFound('mã '+m[1]);history.replaceState(null,'',d?'#'+hid(d.n):'#');return}
   if((m=h.match(/^#hien-vat-(\d+)$/))){history.replaceState(null,'','#'+hid(+m[1]));return}
 }
 function initialURL(){
@@ -239,9 +241,24 @@ function initialURL(){
   const newN=path.match(/\/(?:phap-khi|hien-vat)\/(\d+)/)?.[1]??qs.get('p');
   let target=null;
   if(newN!=null&&/^\d+$/.test(newN))target='#'+hid(+newN);
-  else if(oldN!=null&&/^\d+$/.test(oldN)){const d=DATA.find(x=>x.src===+oldN);if(d)target='#'+hid(d.n)}
+  else if(oldN!=null&&/^\d+$/.test(oldN)){const d=byQR(oldN);if(d)target='#'+hid(d.n);else pendingQR={base,code:oldN}}
+  else if(oldN!=null||newN!=null)notFound('mã '+(oldN??newN));
   if(target)history.replaceState(null,'',base+target);
   else if(pm)history.replaceState(null,'',base+location.hash);
+}
+// Mã QR chưa có trong bản lưu: chờ dữ liệu trực tiếp từ Sheet rồi thử lại (pháp khí mới thêm vào Sheet).
+let pendingQR=null;
+function resolvePending(){
+  if(!pendingQR)return;const {base,code}=pendingQR;pendingQR=null;
+  const d=byQR(code);
+  if(d){history.replaceState(null,'',base+'#'+hid(d.n));current='';route()}
+  else notFound('mã '+code);
+}
+// Thông báo nhẹ khi mã QR hoặc số hiệu không tồn tại, thay vì im lặng đưa về trang đầu.
+function notFound(what){
+  const el=$('notice');if(!el)return;
+  el.innerHTML=`<div class="wrap"><p>Không tìm thấy pháp khí với ${esc(what)}. Bạn có thể tra cứu trong danh mục bên dưới.</p></div>`;
+  el.hidden=false;
 }
 function route(){
   canonicalize();
@@ -251,6 +268,7 @@ function route(){
   else if(h==='#ke'){view='v-ke';nav='ke'}
   else if(h==='#danh-muc')nav='catalogue';
   if(current==='v-home'&&view!=='v-home')homeScroll=window.scrollY;
+  if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(view==='v-detail'){renderDetail(+m[1]);window.scrollTo(0,0)}
@@ -281,10 +299,12 @@ async function live(){
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const j=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
     const v=c=>c==null||c.v==null?'':(typeof c.v==='number'?c.v:String(c.v));
-    const rows=j.table.rows.map(r=>r.c||[]).filter(c=>v(c[0])!==''&&v(c[2])!=='')
-      .map(c=>[v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15])]);
+    // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
+    const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
+      .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
     if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';route();window.scrollTo(0,y);$('sync').textContent='Dữ liệu đồng bộ trực tiếp từ bảng tính “Tiêu Sách”.'}
   }catch(e){$('sync').textContent='Đang hiển thị bản lưu của bảng tính “Tiêu Sách”.'}
+  resolvePending();
 }
 
 initialURL();renderFilters();route();live();
