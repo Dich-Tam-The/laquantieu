@@ -75,28 +75,38 @@ function mediaHTML(u,kind,title){
 }
 
 /* ---------- Sảnh ---------- */
+const NO=d=>d.n===0?'0':pad(d.n);
+const firstImg=d=>links(d.anh)[0];
+function vitHTML(d,ws,sizes,lazy=true,ghost=false){
+  const p=firstImg(d);
+  if(!p&&ghost)return `<span class="ghost" aria-hidden="true">${NO(d)}</span>`;
+  return p?`<img src="${esc(imgSrc(p,ws[1]))}" srcset="${esc(imgSet(p,ws))}" sizes="${sizes}" alt="${esc(dname(d))}"${lazy?' loading="lazy"':''} decoding="async">`
+    :`<div class="void" aria-hidden="true"><i></i><span>Chưa có ảnh</span></div>`;
+}
 function renderHall(){
-  const f=FLUTES(),c=k=>f.concat(ZERO()||[]).filter(d=>d[k]).length;
-  const cells=[[f.length,`Cây tiêu · số 1–${f.length}`],[DATA.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('ke'),'Bài kệ đã ghi nhận'],[c('the'),'Thể tánh đã xác lập']];
-  const media=[[c('anh'),'Pháp khí có ảnh'],[c('v360'),'Pháp khí có tư liệu 360°']].filter(x=>x[0]>0);
-  $('ledger').innerHTML=cells.concat(media).slice(0,4).map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-  const z=ZERO(),el=$('zero');
+  const f=FLUTES(),all=DATA,c=k=>all.filter(d=>d[k]).length;
+  const cells=[[f.length,`Cây tiêu · số 1–${f.length}`],[all.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('the'),'Thể tánh đã xác lập'],[c('ke'),'Bài kệ đã ghi nhận']];
+  $('ledger').innerHTML=cells.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const z=ZERO(),el=$('zero'),obj=$('hall-object');
+  // Ảnh trung tâm của sảnh: chỉ dùng ảnh thật của pháp khí số 0 nếu đã có trong dữ liệu.
+  const zp=z&&firstImg(z);
+  obj.hidden=!zp;obj.innerHTML=zp?`<img src="${esc(imgSrc(zp,1600))}" srcset="${esc(imgSet(zp,[800,1200,1600,2400]))}" sizes="(max-width:800px) 90vw, 760px" alt="${esc(dname(z))}" decoding="async">`:'';
   if(!z){el.hidden=true;return}
   const stanza=z.ke.split(/\n\s*\n/)[0]||'';
   el.hidden=false;
   el.innerHTML=`<div class="wrap">
-    <div class="glyph num" aria-hidden="true">0</div>
+    <a class="vit" href="#${hid(0)}" aria-label="${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:820px) 100vw, 40vw')}</a>
     <div>
       <p class="eyebrow">Pháp khí số 0 · Shaku Hachi</p>
       <h2 id="t-zero" class="title-l">${esc(dname(z))}</h2>
-      ${z.the?`<p class="lede" style="margin-top:16px">${esc(z.the)}</p>`:''}
+      ${z.the?`<p class="lede">${esc(z.the)}</p>`:''}
       ${stanza?`<p class="stanza">${esc(stanza.split('\n').map(s=>s.trim()).join('\n'))}</p>`:''}
       <a class="go" href="#${hid(0)}">Xem hồ sơ pháp khí</a>
     </div></div>`;
 }
 
-/* ---------- Danh mục ---------- */
-const state={filter:'all',query:'',bo:'',nhom:'',view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
+/* ---------- Không gian trưng bày ---------- */
+const state={filter:'all',query:'',bo:'',nhom:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
 const FILTERS=[['all','Tất cả'],['ke','Có kệ'],['the','Có thể tánh'],['anh','Có ảnh'],['v360','Có 360°'],['video','Có video']];
 function fillSelect(el,lbl,vals,cur){
   vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
@@ -112,90 +122,121 @@ function renderFilters(){
   fillSelect($('fNhom'),'Mọi nhóm chức năng',f.flatMap(d=>d.nhom),state.nhom);
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===state.view));
 }
+// Mỗi pháp khí: tủ trưng bày + nhãn giấy (số hiệu, loại, danh xưng, thể tánh)
 function entryHTML(d){
-  const p=links(d.anh)[0],has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.v360&&'360°',d.video&&'Video'].filter(Boolean);
   return `<a class="entry" href="#${hid(d.n)}">
-    <div class="frame">${p?`<img src="${esc(imgSrc(p,600))}" srcset="${esc(imgSet(p,[400,600,900]))}" sizes="(max-width:600px) 100vw, 300px" alt="" loading="lazy" decoding="async">`:`<span class="n" aria-hidden="true">${d.n===0?'0':pad(d.n)}</span>`}</div>
-    <div class="cap"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h4>${esc(dname(d))}</h4>${d.the?`<p>${esc(d.the)}</p>`:''}${has.length?`<span class="has">${has.join(' · ')}</span>`:''}</div></a>`;
+    <div class="vit">${vitHTML(d,[400,600,900],'(max-width:600px) 50vw, 240px',true,true)}</div>
+    <div class="cartel"><span class="no">${NO(d)}</span><span class="kind">${kind(d)}</span><h4>${esc(dname(d))}</h4>${d.the?`<p>${esc(d.the)}</p>`:''}</div></a>`;
 }
 function rowHTML(d){
   const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.v360&&'360°',d.video&&'Video'].filter(Boolean);
-  return `<a class="row" href="#${hid(d.n)}"><span class="no">${d.n===0?'0':pad(d.n)}</span><b>${esc(dname(d))}</b><i>${esc(d.the)}</i><span>${has.join(' · ')}</span></a>`;
+  return `<a class="row" href="#${hid(d.n)}"><span class="no">${NO(d)}</span><b>${esc(dname(d))}</b><i>${esc(d.the)}</i><span>${has.join(' · ')}</span></a>`;
+}
+// Gian trưng bày: theo Bộ nếu Sheet đã điền, nếu chưa thì theo khoảng 50 số hiệu.
+function hallsOf(){
+  const f=FLUTES();
+  if(f.some(d=>d.bo)){const m=new Map();f.forEach(d=>{const g=d.bo||'Chưa xếp bộ';if(!m.has(g))m.set(g,[]);m.get(g).push(d)});
+    return [...m].map(([g,ds])=>({t:g,s:`${ds.length} pháp khí`,ds}))}
+  const max=f.reduce((a,d)=>Math.max(a,d.n),0),out=[];
+  for(let a=1;a<=max;a+=50){const ds=f.filter(d=>d.n>=a&&d.n<a+50);if(ds.length)out.push({t:`${pad(a)} – ${pad(a+49)}`,s:`Gian ${['I','II','III','IV','V','VI','VII','VIII'][out.length]||out.length+1}`,ds})}
+  return out;
 }
 function renderList(){
-  const q=fold(state.query.trim());
+  const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo||state.nhom;
   const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo===state.bo)&&(!state.nhom||d.nhom.includes(state.nhom))
     &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo,d.nhom.join(' ')].join(' ')).includes(q));
+  const list=state.view==='list',wrap=ds=>`<div class="${list?'list':'grid'}">${ds.map(list?rowHTML:entryHTML).join('')}</div>`;
+  const halls=hallsOf(),tabs=$('halls');
+  if(!filtered&&halls.length>1){
+    // Xem từng gian để không phải cuộn qua cả 150 pháp khí
+    if(state.hall>=halls.length)state.hall=0;
+    tabs.hidden=false;
+    tabs.innerHTML=halls.map((h,i)=>`<button role="tab" id="hall-${i}" aria-selected="${i===state.hall}" aria-controls="rooms" tabindex="${i===state.hall?0:-1}" data-hall="${i}">${esc(h.t)}<small>${esc(h.s)}</small></button>`).join('');
+    const h=halls[state.hall];
+    $('count').textContent=`${h.ds.length} trên ${FLUTES().length} pháp khí`;
+    $('rooms').setAttribute('role','tabpanel');$('rooms').setAttribute('aria-labelledby','hall-'+state.hall);
+    $('rooms').innerHTML=wrap(h.ds);return;
+  }
+  tabs.hidden=true;$('rooms').removeAttribute('role');$('rooms').removeAttribute('aria-labelledby');
   // Pháp khí số 0 có không gian riêng ở trên; chỉ xuất hiện trong danh mục khi người xem tìm kiếm.
   const rows=DATA.filter(d=>(d.n>0||q)&&match(d));
-  const total=FLUTES().length;
-  $('count').textContent=(q||state.filter!=='all'||state.bo||state.nhom)?`${rows.length} pháp khí phù hợp`:`${total} pháp khí`;
+  $('count').textContent=filtered?`${rows.length} pháp khí phù hợp`:`${FLUTES().length} pháp khí`;
   if(!rows.length){$('rooms').innerHTML='<p class="empty">Không tìm thấy pháp khí phù hợp.</p>';return}
-  const hasBo=FLUTES().some(d=>d.bo),groups=new Map();
-  const roomOf=d=>{if(d.n===0)return 'Pháp khí số 0 · Shaku Hachi';if(hasBo)return d.bo||'Chưa xếp bộ';const a=Math.floor((d.n-1)/50)*50+1;return `Số ${pad(a)} – ${pad(a+49)}`};
+  if(rows.length<=24||!filtered&&halls.length<2){$('rooms').innerHTML=wrap(rows);return}
+  const groups=new Map(),roomOf=d=>d.n===0?'Pháp khí số 0 · Shaku Hachi':(halls.find(h=>h.ds.includes(d))||{t:''}).t;
   rows.forEach(d=>{const g=roomOf(d);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(d)});
-  const list=state.view==='list';
-  $('rooms').innerHTML=[...groups].map(([g,ds])=>`<section class="room"><div class="room-h"><h3>${esc(g)}</h3><span class="meta">${ds.length} pháp khí</span></div>
-    <div class="${list?'list':'grid'}">${ds.map(list?rowHTML:entryHTML).join('')}</div></section>`).join('');
+  $('rooms').innerHTML=[...groups].map(([g,ds])=>`<section class="room"><div class="room-h"><h3>${esc(g)}</h3><span class="meta">${ds.length} pháp khí</span></div>${wrap(ds)}</section>`).join('');
 }
 
 /* ---------- Hồ sơ pháp khí ---------- */
+// Kệ: mỗi dòng một phần tử để hiện lần lượt
 function verseHTML(ke){
-  return ke.split(/\n\s*\n/).map(st=>`<p>${st.split('\n').map(l=>esc(l.trim())).filter(Boolean).join('<br>')}</p>`).join('');
+  let k=0;
+  return ke.split(/\n\s*\n/).map(st=>`<p>${st.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ln" style="transition-delay:${(k++)*0.22}s">${esc(l)}</span>`).join('')}</p>`).join('');
 }
+const NONE='Chưa có tư liệu';
 function renderDetail(n){
   const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
   const items=links(d.anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
   const v=links(d.v360)[0]||d.v360;if(d.v360)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
-  const facts=[['Thể tánh',d.the,'lg'],['Giải nghĩa',d.giai],['Chức năng · Ứng dụng',d.ung],['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')],['Ghi chú',d.note]].filter(x=>x[1]);
-  const pending=[!d.the&&'thể tánh',!d.giai&&'giải nghĩa',!d.ung&&'chức năng',!d.ke&&'bài kệ',!items.length&&'tư liệu hình ảnh'].filter(Boolean);
   const vid=links(d.video)[0]||d.video;
+  const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
+  const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
+  const docs=[['Ảnh',d.anh],['360°',d.v360],['Kệ',d.ke],['Video đọc kệ',d.video]];
   $('v-detail').innerHTML=`
   <div class="wrap">
-    <nav class="crumbs" aria-label="Vị trí"><a href="#danh-muc">Pháp khí</a> &nbsp;/&nbsp; ${esc(label(d))}</nav>
-    <header class="ident">
-      <div class="glyph num" aria-hidden="true">${d.n===0?'0':pad(d.n)}</div>
-      <div>
-        <p class="eyebrow">${esc(label(d))}</p>
-        <h1 class="title-l">${esc(name)}</h1>
-        ${d.the?`<p class="alt">${esc(d.the)}</p>`:''}
-      </div>
-    </header>
-    <div class="dossier">
-      <section aria-label="Tư liệu thị giác">
-        <div class="vis-stage" id="stage"></div>
+    <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
+    <div class="sheet">
+      <header class="dossier head">
+        <div class="id">
+          <div><p class="label">Số hiệu</p><div class="glyph num">${NO(d)}</div></div>
+          <span class="seal lg" aria-hidden="true">${NO(d)}</span>
+        </div>
+        <p class="kind">${esc(label(d))}</p>
+        <h1>${esc(name)}</h1>
+      </header>
+      <section class="visual" aria-label="Tư liệu thị giác">
+        <div class="vit" id="stage"></div>
         <div class="vis-bar">${items.length>1?`<div class="thumbs" role="group" aria-label="Chọn góc nhìn">${items.map((m,j)=>m.k==='img'
           ?`<button data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><img src="${esc(imgSrc(m.u,200))}" alt="" loading="lazy"></button>`
-          :`<button class="t360" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}">360°</button>`).join('')}</div>`:'<span></span>'}
+          :`<button class="t360" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
           <span class="vis-cap" id="viscap"></span></div>
       </section>
-      <section aria-labelledby="t-facts">
-        <p class="eyebrow" id="t-facts" style="margin-bottom:24px">Thể tánh &amp; chức năng</p>
-        ${facts.length?`<dl class="facts">${facts.map(f=>`<div><dt>${f[0]}</dt><dd${f[2]?` class="${f[2]}"`:''}>${esc(f[1])}</dd></div>`).join('')}</dl>`:''}
-        ${pending.length?`<p class="pending">Hồ sơ đang được bổ sung: ${pending.join(', ')}.</p>`:''}
+      <section class="dossier facts-wrap" aria-label="Hồ sơ">
+        <dl class="facts">${fact('Thể tánh',d.the)}${fact('Giải nghĩa',d.giai)}${fact('Ứng dụng',d.ung)}${fact('Ghi chú',d.note)}${extra.map(x=>fact(x[0],x[1])).join('')}</dl>
+        <p class="docs" aria-label="Tư liệu đã có">${docs.map(x=>`<span class="${x[1]?'on':''}">${x[0]}${x[1]?'':' · chưa có'}</span>`).join('')}</p>
       </section>
     </div>
   </div>
-  ${d.ke||vid?`<section class="verse-room" aria-labelledby="t-verse"><div class="wrap">
-    ${d.ke?`<p class="eyebrow">Bài kệ</p><h2 id="t-verse">${esc(name)}</h2><div class="verse">${verseHTML(d.ke)}</div><div class="seal" aria-hidden="true"></div>`:`<h2 id="t-verse" class="title-m" style="font-style:normal">Thầy đọc kệ</h2>`}
-    ${vid?`<div class="recital"><p class="eyebrow">Thầy đọc kệ</p><div class="vid">${mediaHTML(vid,'video','Thầy đọc kệ '+name)}</div></div>`:''}
-  </div></section>`:''}
+  <section class="verse-room" aria-labelledby="t-verse"><div class="wrap">
+    <p class="label">Kệ</p><h2 id="t-verse">${esc(name)}</h2>
+    ${d.ke?`<div class="verse" id="verse">${verseHTML(d.ke)}</div><div class="end" aria-hidden="true"></div>`:`<p class="verse none-v">${NONE}</p>`}
+    ${vid?`<div class="recital"><p class="label">Thầy đọc kệ</p><div class="vid">${mediaHTML(vid,'video','Thầy đọc kệ '+name)}</div></div>`:''}
+  </div></section>
   <div class="wrap"><nav class="pager" aria-label="Pháp khí liền kề">
-    ${prev?`<a class="prev" href="#${hid(prev.n)}"><span class="meta">← Số ${prev.n===0?'0':pad(prev.n)}</span><b>${esc(dname(prev))}</b></a>`:'<span></span>'}
+    ${prev?`<a class="prev" href="#${hid(prev.n)}"><span>← Số ${NO(prev)}</span><b>${esc(dname(prev))}</b></a>`:'<span></span>'}
     <a class="home" href="#danh-muc">Toàn bộ pháp khí</a>
-    ${next?`<a class="next" href="#${hid(next.n)}"><span class="meta">Số ${pad(next.n)} →</span><b>${esc(dname(next))}</b></a>`:'<span></span>'}
+    ${next?`<a class="next" href="#${hid(next.n)}"><span>Số ${NO(next)} →</span><b>${esc(dname(next))}</b></a>`:'<span></span>'}
   </nav></div>`;
   const show=j=>{
     const st=$('stage'),cap=$('viscap');
-    if(!items.length){st.innerHTML=`<div class="vis-empty"><span class="n num" aria-hidden="true">${d.n===0?'0':pad(d.n)}</span><p>Tư liệu hình ảnh của pháp khí này đang được thực hiện.</p></div>`;cap.textContent='';return}
-    const m=items[j];st.innerHTML=mediaHTML(m.u,m.k,`${name}: ${m.t}`);
-    cap.textContent=m.k==='v360'?'Góc nhìn 360° · kéo để xoay':(items.filter(x=>x.k==='img').length>1?`${m.t} / ${items.filter(x=>x.k==='img').length}`:'');
+    if(!items.length){st.innerHTML=`<div class="void"><i></i><span>Tư liệu hình ảnh đang được thực hiện</span></div>`;cap.textContent='';return}
+    const m=items[j],imgs=items.filter(x=>x.k==='img').length;st.innerHTML=mediaHTML(m.u,m.k,`${name}: ${m.t}`);
+    cap.textContent=m.k==='v360'?'Góc nhìn 360° · kéo để xoay':(imgs>1?`${m.t} / ${imgs}`:'');
     document.querySelectorAll('.thumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===j));
   };
   show(0);
   $('v-detail').onclick=e=>{const b=e.target.closest('[data-m]');if(b)show(+b.dataset.m)};
+  revealVerse($('verse'));
   setMeta(`${label(d)} · ${name} — ${CONFIG.site}`,[label(d)+' · '+name,d.the,d.giai].filter(Boolean).join('. ')+'.');
+}
+// Hiện từng dòng kệ một lần khi cuộn tới. Bỏ qua nếu người xem tắt chuyển động.
+function revealVerse(el){
+  if(!el||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  el.classList.add('reveal');
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){el.classList.add('in');io.disconnect()}},{threshold:.2});
+  io.observe(el);
 }
 
 /* ---------- Chỉ mục Thể tánh ---------- */
@@ -204,7 +245,7 @@ function renderThe(){
   $('v-the-tanh').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Thể tánh</p><h1 class="title-l" style="margin-top:16px">Thể tánh của các pháp khí</h1>
     <p class="lede">Thể tánh đã được xác lập cho ${xs.length} trên ${DATA.length} pháp khí. Danh mục sẽ tiếp tục được bổ sung theo tư liệu gốc.</p></header>
-    <div class="idx">${xs.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(d.the)}</span><span class="w"><span class="num">${d.n===0?'0':pad(d.n)}</span>${esc(dname(d))}</span></a>`).join('')}</div>
+    <div class="idx">${xs.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(d.the)}</span><span class="w"><span class="num">${NO(d)}</span>${esc(dname(d))}</span></a>`).join('')}</div>
   </div>`;
   setMeta(`Thể tánh — ${CONFIG.site}`,'Danh mục thể tánh của các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
@@ -221,13 +262,30 @@ function renderKe(){
   setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
 
+/* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
+function renderArchive(){
+  const cols=[['the','Thể tánh'],['giai','Giải nghĩa'],['ung','Ứng dụng'],['ke','Kệ'],['anh','Ảnh'],['v360','360°'],['video','Video']];
+  const cnt=k=>DATA.filter(d=>d[k]).length;
+  $('v-luu-tru').innerHTML=`<div class="wrap">
+    <header class="index-head"><p class="eyebrow">Lưu trữ</p><h1 class="title-l" style="margin-top:16px">Sổ đăng ký tư liệu</h1>
+    <p class="lede">Tình trạng hồ sơ của ${DATA.length} pháp khí, đọc trực tiếp từ bảng tính “Tiêu Sách”. Ô đánh dấu cho biết tư liệu đã được ghi nhận.</p></header>
+    <div class="archive-sum"><div><b>${DATA.length}</b><span>Pháp khí</span></div>${cols.map(([k,l])=>`<div><b>${cnt(k)}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="scroll-x"><table class="ledger-table">
+      <caption class="sr">Tư liệu đã có của từng pháp khí</caption>
+      <thead><tr><th scope="col">Số</th><th scope="col">Danh xưng</th><th scope="col" class="opt">Thể tánh</th>${cols.map(([k,l],j)=>`<th scope="col" class="c${j<3?' opt':''}">${l}</th>`).join('')}</tr></thead>
+      <tbody>${DATA.map(d=>`<tr><td class="n">${NO(d)}</td><td class="t"><a href="#${hid(d.n)}">${esc(dname(d))}</a></td><td class="opt">${esc(d.the)}</td>${cols.map(([k,l],j)=>`<td class="c${j<3?' opt':''}"><span class="dot${d[k]?' on':''}" role="img" aria-label="${l}: ${d[k]?'đã có':'chưa có'}"></span></td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+  setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+}
+
 /* ---------- Metadata ---------- */
 const DEF_DESC=document.querySelector('meta[name=description]').content,DEF_TITLE=document.title;
 function setMeta(t,desc){document.title=t;document.querySelector('meta[name=description]').content=desc||DEF_DESC}
 
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
-const VIEWS=['v-home','v-detail','v-the-tanh','v-ke'];
+const VIEWS=['v-home','v-detail','v-the-tanh','v-ke','v-luu-tru'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
@@ -266,6 +324,7 @@ function route(){
   if((m=h.match(/^#phap-khi-(\d+)$/))){view='v-detail';nav='catalogue'}
   else if(h==='#the-tanh'){view='v-the-tanh';nav='the-tanh'}
   else if(h==='#ke'){view='v-ke';nav='ke'}
+  else if(h==='#luu-tru'){view='v-luu-tru';nav='luu-tru'}
   else if(h==='#danh-muc')nav='catalogue';
   if(current==='v-home'&&view!=='v-home')homeScroll=window.scrollY;
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
@@ -274,6 +333,7 @@ function route(){
   if(view==='v-detail'){renderDetail(+m[1]);window.scrollTo(0,0)}
   else if(view==='v-the-tanh'){renderThe();window.scrollTo(0,0)}
   else if(view==='v-ke'){renderKe();window.scrollTo(0,0)}
+  else if(view==='v-luu-tru'){renderArchive();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
     if(h==='#danh-muc'||h==='#zero'){const t=$(h.slice(1));if(t)t.scrollIntoView()}
@@ -287,6 +347,9 @@ function route(){
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;state.filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
 document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;state.view=b.dataset.view;try{localStorage.setItem('tieu-view',state.view)}catch(_){}
   document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
+$('halls').addEventListener('click',e=>{const b=e.target.closest('[data-hall]');if(!b)return;state.hall=+b.dataset.hall;renderList();$('halls').querySelector('[aria-selected=true]').focus()});
+$('halls').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const n=$('halls').children.length;state.hall=(state.hall+k+n)%n;renderList();$('halls').querySelector('[aria-selected=true]').focus()});
+document.querySelector('[data-find]').addEventListener('click',e=>{e.preventDefault();if(location.hash!=='#danh-muc')location.hash='#danh-muc';else $('danh-muc').scrollIntoView();setTimeout(()=>$('q').focus({preventScroll:true}),0)});
 $('q').addEventListener('input',e=>{state.query=e.target.value;renderList()});
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});

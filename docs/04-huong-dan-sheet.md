@@ -36,4 +36,6 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 
 ## Bản lưu dự phòng
 
-`data/snapshot.js` là bản lưu dùng khi không tải được Google Sheets. Bản lưu này không tự cập nhật. Thỉnh thoảng nên làm mới để trùng với Sheet.
+`data/snapshot.js` là bản lưu dùng khi không tải được Google Sheets. GitHub tự làm mới bản lưu mỗi ngày lúc 03:17 giờ Việt Nam (workflow “Làm mới bản lưu dữ liệu” trong tab Actions; có thể bấm Run workflow để chạy ngay). Bản lưu chỉ được ghi đè khi dữ liệu mới hợp lệ: có đúng một pháp khí số 0 và số pháp khí không giảm.
+
+Lưu ý: GitHub tự tắt lịch chạy nếu kho mã không có hoạt động nào trong 60 ngày. Khi đó, vào tab Actions và bật lại workflow.
