@@ -244,7 +244,7 @@ function renderThe(){
   const xs=DATA.filter(d=>d.the).sort((a,b)=>a.the.localeCompare(b.the,'vi'));
   $('v-the-tanh').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Thể tánh</p><h1 class="title-l" style="margin-top:16px">Thể tánh của các pháp khí</h1>
-    <p class="lede">Thể tánh đã được xác lập cho ${xs.length} trên ${DATA.length} pháp khí. Danh mục sẽ tiếp tục được bổ sung theo tư liệu gốc.</p></header>
+    <p class="lede">Thể tánh đã được xác lập cho ${xs.length} trên ${DATA.length} pháp khí.</p></header>
     <div class="idx">${xs.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(d.the)}</span><span class="w"><span class="num">${NO(d)}</span>${esc(dname(d))}</span></a>`).join('')}</div>
   </div>`;
   setMeta(`Thể tánh — ${CONFIG.site}`,'Danh mục thể tánh của các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
@@ -268,7 +268,7 @@ function renderArchive(){
   const cnt=k=>DATA.filter(d=>d[k]).length;
   $('v-luu-tru').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Lưu trữ</p><h1 class="title-l" style="margin-top:16px">Sổ đăng ký tư liệu</h1>
-    <p class="lede">Tình trạng hồ sơ của ${DATA.length} pháp khí, đọc trực tiếp từ bảng tính “Tiêu Sách”. Ô đánh dấu cho biết tư liệu đã được ghi nhận.</p></header>
+    <p class="lede">Tình trạng hồ sơ của ${DATA.length} pháp khí. Ô đánh dấu cho biết tư liệu đã được ghi nhận.</p></header>
     <div class="archive-sum"><div><b>${DATA.length}</b><span>Pháp khí</span></div>${cols.map(([k,l])=>`<div><b>${cnt(k)}</b><span>${l}</span></div>`).join('')}</div>
     <div class="scroll-x"><table class="ledger-table">
       <caption class="sr">Tư liệu đã có của từng pháp khí</caption>
@@ -365,8 +365,8 @@ async function live(){
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
       .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
-    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';route();window.scrollTo(0,y);$('sync').textContent='Dữ liệu đồng bộ trực tiếp từ bảng tính “Tiêu Sách”.'}
-  }catch(e){$('sync').textContent='Đang hiển thị bản lưu của bảng tính “Tiêu Sách”.'}
+    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';route();window.scrollTo(0,y);document.documentElement.dataset.source='sheet'}
+  }catch(e){document.documentElement.dataset.source='snapshot'}
   resolvePending();
 }
 
