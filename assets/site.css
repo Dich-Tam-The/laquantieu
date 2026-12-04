@@ -55,7 +55,7 @@ p{margin:0}
 :focus-visible{outline:1px solid var(--accent);outline-offset:4px}
 ::selection{background:var(--accent);color:var(--bg)}
 .skip{position:absolute;left:-9999px;top:0}
-.skip:focus{left:var(--gutter);top:var(--s3);z-index:20;background:var(--light);color:var(--tx-l);padding:var(--s2) var(--s3)}
+.skip:focus{position:fixed;left:var(--gutter);top:var(--s3);z-index:60;background:var(--light);color:var(--tx-l);padding:var(--s2) var(--s3)}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -133,7 +133,8 @@ p{margin:0}
 .cat-head .meta{margin-top:var(--s2);font-family:var(--serif);font-size:20px;font-style:italic;color:var(--tx-2);letter-spacing:0}
 .tools{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
 .search{display:flex;align-items:center;gap:10px;min-width:min(360px,100%);border-bottom:1px solid var(--line-2);transition:border-color .25s}
-.search:focus-within{border-color:var(--tx-2)}
+.search:focus-within{border-color:var(--accent)}
+.search input:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
 .search svg{flex:none;color:var(--tx-2)}
 .search input{width:100%;background:none;border:0;padding:11px 0;font-size:15px;color:var(--tx);outline:none}
 .search input::placeholder{color:var(--tx-2)}
@@ -173,11 +174,11 @@ p{margin:0}
 .cartel{position:relative;color:var(--tx);padding:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;flex:1;align-content:start}
 .cartel .no{font:400 12px/1.3 var(--sans);letter-spacing:.14em;color:var(--tx-2)}
 .cartel .kind{justify-self:end;font:400 10.5px/1.3 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--tx-2)}
-.cartel h4,.cartel p{grid-column:1/-1}
-.cartel h4{font:500 20px/1.2 var(--serif);color:var(--tx);margin-top:4px}
+.cartel h3,.cartel p{grid-column:1/-1}
+.cartel h3{font:500 20px/1.2 var(--serif);color:var(--tx);margin-top:4px}
 .cartel p{font:italic 400 16px/1.35 var(--serif);color:var(--tx-2)}
 .cartel .seal{position:absolute;top:14px;right:14px;width:16px;height:16px}
-@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) var(--s3)}.cartel h4{font-size:17px}.cartel p{font-size:14.5px}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) var(--s3)}.cartel h3{font-size:17px}.cartel p{font-size:14.5px}}
 
 /* Danh sách: sổ đăng ký */
 .list{display:grid;border-top:1px solid var(--line)}
@@ -499,9 +500,7 @@ a.vit{display:block}
 .vit .ghost{font:300 clamp(44px,4.6vw,68px)/1 var(--sans);letter-spacing:-.02em}
 .cartel .no{font:500 11px/1.3 var(--sans);letter-spacing:.16em;color:var(--accent)}
 .cartel .kind{font-weight:500;color:var(--tx-3)}
-.cartel h4{font:500 21px/1.2 var(--serif)}
-.motion .entry .vit{transition:transform .8s var(--ease)}
-.motion .entry:hover .vit{transform:translateY(-4px)}
+.cartel h3{font:500 21px/1.2 var(--serif)}
 .row .no{color:var(--accent);font-weight:500}
 
 /* ---------- Hồ sơ ---------- */
@@ -587,3 +586,62 @@ a.vit{display:block}
   .hall .wrap,.hall .halo{transform:none!important;opacity:1!important}
 }
 @media print{.mast,.tools,.filterbar,.halls,.pager,.foot,.breath,.halo{display:none}body,.record,.verse-room,#v-the-tanh,#v-ke{background:#fff;color:#000}}
+
+/* ============================================================
+   LỚP HIỆU ỨNG KHI RÊ CHUỘT (theo số đo của Taste Skill)
+   Vào 150ms, ra 120ms, nhấn 90ms. Nút nhích lên 1px, nhấn lún 1px và co .985. Thẻ có liên kết nhấc 2px,
+   ảnh phóng 1.03 trong khung. Gạch chân vẽ từ trái sang phải. Chỉ di chuyển khi dùng chuột và không tắt
+   chuyển động; màu vẫn đổi trong mọi trường hợp. Không xoay, không phát sáng, không đẩy phần tử bên cạnh.
+   ============================================================ */
+:root{--m-in:150ms;--m-out:120ms;--m-press:90ms;--m-ease:cubic-bezier(.2,.7,.2,1)}
+
+/* Nút đặc: nền bước 14% về phía màu kem */
+.cta{transition:background-color var(--m-out),transform var(--m-out) var(--m-ease)}
+.cta:hover,.cta:focus-visible{background:#54402F;transition-duration:var(--m-in)}
+/* Nút viền: thêm nền mờ và viền đậm hơn */
+.ghost-btn{transition:background-color var(--m-out),border-color var(--m-out),transform var(--m-out) var(--m-ease)}
+.ghost-btn:hover,.ghost-btn:focus-visible{background:rgba(255,237,215,.06);border-color:var(--tx);transition-duration:var(--m-in)}
+/* Nút biểu tượng tròn, nút xem */
+.views button,.g3d-nav button,.nav .find{transition:color var(--m-out),border-color var(--m-out),background-color var(--m-out),transform var(--m-out) var(--m-ease)}
+.views button:hover,.g3d-nav button:hover,.nav .find:hover{color:var(--tx);border-color:var(--tx);background:rgba(255,237,215,.05);transition-duration:var(--m-in)}
+
+/* Liên kết chữ (Xem hồ sơ…): đường kẻ mực vẽ từ trái, rời về phải */
+.go{border-bottom-color:var(--line-2);background:linear-gradient(var(--tx),var(--tx)) right bottom/0 1px no-repeat;transition:background-size var(--m-out) var(--m-ease)}
+.go:hover,.go:focus-visible{border-bottom-color:var(--line-2);background-position:left bottom;background-size:100% 1px;transition-duration:var(--m-in)}
+.cta::after,.go::after{transition:transform var(--m-out) var(--m-ease)}
+.cta:hover::after,.go:hover::after{transform:translateX(3px);transition-duration:var(--m-in)}
+
+/* Điều hướng: chữ sáng lên và một đường 1px vẽ dưới chữ */
+.nav a:not(.find){position:relative}
+.nav a:not(.find)::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--tx);transform:scaleX(0);transform-origin:right;transition:transform var(--m-out) var(--m-ease)}
+.nav a:not(.find):hover::after,.nav a:not(.find):focus-visible::after{transform:scaleX(1);transform-origin:left;transition-duration:var(--m-in)}
+.nav a[aria-current=page]::after{display:none}
+.crumbs a,.pager a b,.ledger-table td.t a{transition:color var(--m-out)}
+
+/* Thẻ pháp khí có liên kết: nhấc 2px, khung hiện viền, ảnh phóng nhẹ trong khung, danh xưng gạch chân */
+/* Nhấc bằng thuộc tính translate trên các phần con, để không vướng hiệu ứng hiện dần khi cuộn của chính thẻ */
+.entry>.vit,.entry>.cartel{transition:translate 120ms var(--m-ease)}
+.entry .cartel h3{background:linear-gradient(currentColor,currentColor) right 100%/0 1px no-repeat;transition:background-size var(--m-out) var(--m-ease);justify-self:start}
+.entry:hover .cartel h3,.entry:focus-visible .cartel h3{background-position:left 100%;background-size:100% 1px;transition-duration:var(--m-in)}
+.entry .vit::after{transition:border-color var(--m-out)}
+.entry:hover .vit::after{border-color:var(--line-2);transition-duration:180ms}
+.entry .vit .ghost{transition:color var(--m-out)}
+.entry .vit img.ld{transition:opacity .7s ease,transform 400ms var(--m-ease)}
+.zero a.vit img.ld{transition:opacity .7s ease,transform 400ms var(--m-ease)}
+
+/* Dòng danh sách, chỉ mục: nền ấm lên một bậc, không di chuyển */
+.row,.idx a,.verses a{transition:background-color var(--m-out)}
+.row:hover,.idx a:hover{transition-duration:var(--m-in)}
+
+/* Di chuyển: chỉ với chuột, và khi người xem không tắt chuyển động */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .cta:hover,.ghost-btn:hover,.views button:hover,.g3d-nav button:hover,.nav .find:hover{transform:translateY(-1px);transition-duration:var(--m-in)}
+  .cta:active,.ghost-btn:active,.views button:active,.g3d-nav button:active,.nav .find:active,.chip:active,.halls button:active,.g3d-halls button:active{transform:translateY(1px) scale(.985);transition-duration:var(--m-press)}
+  .entry:hover>.vit,.entry:hover>.cartel{translate:0 -2px;transition-duration:180ms}
+  .motion .entry:hover .vit img.ld,.motion .zero a.vit:hover img.ld{transform:scale(1.03);transition:opacity .7s ease,transform 600ms var(--m-ease)}
+}
+/* Tắt chuyển động: nhấn thì nền đậm hơn thay cho lún xuống */
+@media (prefers-reduced-motion:reduce){
+  .cta:active{background:#6B5442}
+  .ghost-btn:active,.views button:active,.g3d-nav button:active{background:rgba(255,237,215,.12)}
+}

@@ -161,7 +161,7 @@ function renderFilters(){
 function entryHTML(d){
   return `<a class="entry" href="#${hid(d.n)}">
     <div class="vit">${vitHTML(d,[400,600,900],'(max-width:600px) 50vw, 240px',true,true)}</div>
-    <div class="cartel"><span class="no">${NO(d)}</span><span class="kind">${kind(d)}</span><h4>${esc(dname(d))}</h4>${d.the?`<p>${esc(d.the)}</p>`:''}</div></a>`;
+    <div class="cartel"><span class="no">${NO(d)}</span><span class="kind">${kind(d)}</span><h3>${esc(dname(d))}</h3>${d.the?`<p>${esc(d.the)}</p>`:''}</div></a>`;
 }
 function rowHTML(d){
   const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.v360&&'360°',d.video&&'Video'].filter(Boolean);
