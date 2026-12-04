@@ -366,6 +366,7 @@ a.vit{display:block}
 .g3d-nav button:hover{border-color:var(--tx)}
 .g3d-hint{position:absolute;right:var(--gutter);bottom:clamp(24px,4vw,48px);font:400 12px/1.5 var(--sans);color:var(--tx-2);letter-spacing:.03em;pointer-events:none}
 .g3d-hint .h-s{display:none}
+.motion .g3d-card.in{animation:m-rise .55s var(--ease) both}
 .g3d-fail{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:var(--s3);text-align:center;color:var(--tx-2)}
 @media(max-width:820px){
   .g3d{min-height:480px}

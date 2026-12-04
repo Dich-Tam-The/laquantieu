@@ -1,23 +1,33 @@
 /* Không gian trưng bày 3D · 150 Cây Tiêu & 01 Shaku Hachi
    ------------------------------------------------------------
-   Một phòng trưng bày tròn: pháp khí số 0 (Shaku Hachi) ở trung tâm, 150 cây tiêu đứng trên ba vòng,
-   mỗi vòng là một gian (001–050, 051–100, 101–150). Thêm pháp khí mới thì tự thêm vòng.
+   Một phòng trưng bày tròn: pháp khí số 0 (Shaku Hachi) ở trung tâm, các cây tiêu đứng trên các vòng,
+   mỗi vòng là một gian 50 pháp khí (001–050, 051–100, 101–150…). Thêm pháp khí mới thì tự thêm vòng.
    Mỗi trụ đứng là VỊ TRÍ của một pháp khí, không phải hình dáng của nó. Khi cột L trong Sheet có
-   link mô hình .glb/.gltf, mô hình thật được tải và đặt vào đúng vị trí, thay cho trụ.
-   Màu Graphite & Mineral, không phát sáng, không chuyển động lặp. Chỉ vẽ lại khi có thay đổi. */
+   link mô hình .glb/.gltf, mô hình thật được tải và mọc lên ở đúng vị trí, thay cho trụ.
+
+   Chuyển động theo nhịp:
+   - Mỗi trụ có trạng thái hiện tại (chiều cao, độ nhấc, màu) tiến dần về trạng thái đích theo đường cong
+     giảm tốc, nên mọi thay đổi đều mượt; các thay đổi được xếp lịch lệch nhau để tạo thành nhịp sóng.
+   - Mở phòng: số 0 mọc trước, rồi từng gian quét vòng. Chọn gian: các vòng sáng/tối dần theo vệt quét.
+     Chọn pháp khí: trụ nhấc lên, các trụ bên cạnh gợn theo. Máy quay bay theo cung tròn quanh vật.
+   - Khi đứng yên lâu ở toàn cảnh, phòng xoay rất chậm; chạm vào là dừng.
+   - Người xem tắt chuyển động: mọi thứ hiện ngay, không bay, không xoay.
+   Chỉ vẽ lại khi có thay đổi. */
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 
 const C = {
-  bg: '#202629', floor: '#252C2F', line: '#3B4447', rod: '#A9AEA9', rodDim: '#4E5657',
+  bg: '#202629', floor: '#252C2F', line: '#3B4447', rod: '#A9AEA9', rodDim: '#4A5253',
   hover: '#ECEEEB', pick: '#84968F', plinth: '#30383A', label: '#A5AAA5'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
-const ease = t => 1 - Math.pow(1 - t, 3);
+const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
+const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const pad = n => String(n).padStart(3, '0');
 const isModel = u => /\.(glb|gltf)(\?|#|$)/i.test(u || '');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mount(root, items, opts = {}) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,7 +42,7 @@ export function mount(root, items, opts = {}) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch (e) {
     ui.fail.hidden = false; canvas.hidden = true;
-    return { show() {}, hide() {}, update() {} };
+    return { show() {}, hide() {}, update() {}, focus() {} };
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -46,18 +56,24 @@ export function mount(root, items, opts = {}) {
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
-    enableDamping: !reduce, dampingFactor: 0.08, enablePan: false, minDistance: 2.6, maxDistance: 26,
-    minPolarAngle: THREE.MathUtils.degToRad(12), maxPolarAngle: THREE.MathUtils.degToRad(84), rotateSpeed: 0.6, zoomSpeed: 0.8
+    enableDamping: !reduce, dampingFactor: 0.05, enablePan: false, minDistance: 2.6, maxDistance: 26,
+    minPolarAngle: THREE.MathUtils.degToRad(12), maxPolarAngle: THREE.MathUtils.degToRad(84),
+    rotateSpeed: 0.55, zoomSpeed: 0.7, autoRotateSpeed: 0.3
   });
   controls.target.set(0, 0.7, 0);
 
-  let dirty = true, visible = false, raf = 0, anim = null;
+  let dirty = true, visible = false, raf = 0, anim = null, lastT = 0, idleAt = performance.now();
   controls.addEventListener('change', () => { dirty = true; placeTag(); });
+  controls.addEventListener('start', () => wake());
 
-  /* ---------- Bố cục: vị trí của từng pháp khí ---------- */
+  /* ---------- Bố cục ---------- */
   let list = [], pos = [], world = new THREE.Group(); scene.add(world);
-  let rods, proxies, bases, models = new Map(), hall = -1, hover = -1, sel = -1;
-  const tmp = new THREE.Object3D(), col = new THREE.Color();
+  let rods, proxies, bases, hall = -1, hover = -1, sel = -1;
+  let models = new Map();                   // số hiệu → { wrap, scale, i }
+  const known = new Set();                  // số hiệu đã có mặt (để chỉ pháp khí MỚI mới mọc lên khi cập nhật)
+  // Trạng thái từng trụ: hiện tại (cur) và đích (tgt); lịch thay đổi (plan) để tạo nhịp
+  let cur = [], tgt = [], plan = [];
+  const tmp = new THREE.Object3D(), col = new THREE.Color(), M0 = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function place(d) {
     if (d.n === 0) return new THREE.Vector3(0, 0.3, 0);
@@ -66,103 +82,192 @@ export function mount(root, items, opts = {}) {
     return new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
   }
   const ringOf = d => d.n === 0 ? -1 : Math.floor((d.n - 1) / PER_RING);
+  const slotOf = d => d.n === 0 ? 0 : (d.n - 1) % PER_RING;
   const heightOf = d => d.n === 0 ? 1.9 : ROD_H;
+  const radiusOf = d => d.n === 0 ? 0.045 : ROD_R;
 
   function floorLabel(text, r) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
     const g = cv.getContext('2d'); g.fillStyle = C.label; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '400 52px "Cormorant Garamond", Georgia, serif'; g.fillText(text, 256, 50);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
     m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, r - 0.62); return m;
   }
+  let labels = [];
 
-  function build(data) {
-    world.clear(); models.forEach(m => m.removeFromParent()); models = new Map();
+  // Lịch thay đổi: sau `delay` giây, đặt đích mới cho trụ i
+  function schedule(i, props, delay = 0) {
+    if (reduce || delay <= 0) { Object.assign(tgt[i], props); return; }
+    plan.push({ at: performance.now() + delay * 1000, i, props });
+  }
+
+  function build(data, entrance) {
+    // Giữ nguyên trạng thái, lịch nhịp và mô hình đã tải của các pháp khí cũ khi dữ liệu được cập nhật
+    const old = new Map(list.map((d, i) => [d.n, { c: cur[i], t: tgt[i] }]));
+    const oldPlan = plan.map(p => ({ ...p, n: list[p.i] && list[p.i].n }));
+    world.clear(); plan = [];
     list = data.slice().sort((a, b) => a.n - b.n); pos = list.map(place);
+    for (const [n, m] of models) { const d = list.find(x => x.n === n); if (!d || d.model !== m.url) models.delete(n); }
     const rings = Math.max(1, ...list.map(d => ringOf(d) + 1)), rMax = R0 + (rings - 1) * GAP;
 
     const floor = new THREE.Mesh(new THREE.CircleGeometry(rMax + 2.4, 128), new THREE.MeshStandardMaterial({ color: C.floor, roughness: 1 }));
     floor.rotation.x = -Math.PI / 2; world.add(floor);
     const lineMat = new THREE.MeshBasicMaterial({ color: C.line });
+    labels = [];
     for (let k = 0; k < rings; k++) {
       const r = R0 + k * GAP, ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.006, r + 0.006, 256), lineMat);
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; world.add(ring);
-      world.add(floorLabel(`${pad(k * PER_RING + 1)} – ${pad(k * PER_RING + PER_RING)}`, r));
+      const lb = floorLabel(`${pad(k * PER_RING + 1)} – ${pad(k * PER_RING + PER_RING)}`, r);
+      lb.userData.show = entrance && !reduce ? performance.now() + (0.6 + k * 0.45) * 1000 : 0;
+      if (!lb.userData.show) lb.material.opacity = 1;
+      labels.push(lb); world.add(lb);
     }
-    // Bệ trung tâm cho pháp khí số 0
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.3, 64), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 0.9 }));
     plinth.position.y = 0.15; world.add(plinth);
 
     const n = list.length;
     const rodGeo = new THREE.CylinderGeometry(1, 1, 1, 12); rodGeo.translate(0, 0.5, 0);
     rods = new THREE.InstancedMesh(rodGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 }), n);
+    rods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: '#30383A', roughness: 1 }), n);
-    // Trụ vô hình to hơn, để dễ chọn bằng chuột và ngón tay
     proxies = new THREE.InstancedMesh(rodGeo, new THREE.MeshBasicMaterial({ visible: false }), n);
+    cur = []; tgt = [];
     list.forEach((d, i) => {
-      const p = pos[i], h = heightOf(d), r = d.n === 0 ? 0.045 : ROD_R;
-      tmp.position.copy(p); tmp.scale.set(r, h, r); tmp.updateMatrix(); rods.setMatrixAt(i, tmp.matrix);
+      const p = pos[i], h = heightOf(d), fresh = entrance || !known.has(d.n);
+      tmp.position.copy(p); tmp.rotation.set(0, 0, 0);
       tmp.scale.set(d.n === 0 ? 0.3 : 0.14, h + 0.1, d.n === 0 ? 0.3 : 0.14); tmp.updateMatrix(); proxies.setMatrixAt(i, tmp.matrix);
-      tmp.position.y = p.y + 0.006; tmp.scale.set(1, 1, 1); tmp.updateMatrix(); bases.setMatrixAt(i, tmp.matrix);
-      if (d.n === 0) bases.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0));
+      tmp.position.y = p.y + 0.006; tmp.scale.set(1, 1, 1); tmp.updateMatrix(); bases.setMatrixAt(i, d.n === 0 ? M0 : tmp.matrix);
+      const base = colorFor(i, d), o = !entrance && old.get(d.n);
+      if (o) { cur.push(o.c); tgt.push(o.t); known.add(d.n); return; }
+      cur.push({ h: fresh && !reduce ? 0 : 1, lift: 0, c: new THREE.Color(base) });
+      tgt.push({ h: fresh && !reduce ? 0 : 1, lift: 0, c: new THREE.Color(base) });
+      // Nhịp mọc lên: số 0 trước, rồi mỗi gian quét một vòng, các gian nối nhau
+      if (fresh) schedule(i, { h: 1 }, entrance ? (d.n === 0 ? 0.15 : 0.5 + ringOf(d) * 0.45 + slotOf(d) * 0.018) : 0.2);
+      known.add(d.n);
     });
     world.add(rods, bases, proxies);
-    paint(); loadModels(); dirty = true;
+    if (!entrance) oldPlan.forEach(p => { const i = list.findIndex(d => d.n === p.n); if (i >= 0) plan.push({ at: p.at, i, props: p.props }); });
+    models.forEach(m => world.add(m.wrap));
+    applyAll(); loadModels(); dirty = true;
   }
 
-  function paint() {
-    if (!rods) return;
+  function colorFor(i, d) {
+    return i === sel ? C.pick : i === hover ? C.hover : (hall >= 0 && ringOf(d) !== hall && d.n !== 0) ? C.rodDim : C.rod;
+  }
+
+  // Đổi màu theo vệt quét: trụ gần phía trước đổi trước, lan dần quanh vòng
+  function recolor(sweep) {
     list.forEach((d, i) => {
-      const c = i === sel ? C.pick : i === hover ? C.hover : (hall >= 0 && ringOf(d) !== hall && d.n !== 0) ? C.rodDim : C.rod;
-      rods.setColorAt(i, col.set(c));
+      const c = new THREE.Color(colorFor(i, d));
+      if (c.equals(tgt[i].c)) return;
+      let delay = 0;
+      if (sweep && !reduce) { const s = slotOf(d); delay = Math.min(s, PER_RING - s) * 0.012 + Math.max(0, ringOf(d)) * 0.08; }
+      schedule(i, { c }, delay);
     });
-    rods.instanceColor.needsUpdate = true; dirty = true;
+    dirty = true;
   }
 
-  // Mô hình thật (.glb/.gltf ở cột L) thay cho trụ, đặt đứng theo chiều dài nhất
-  const loader = new GLTFLoader();
+  function applyAll() {
+    list.forEach((d, i) => applyOne(i));
+    rods.instanceMatrix.needsUpdate = true; if (rods.instanceColor) rods.instanceColor.needsUpdate = true;
+  }
+  function applyOne(i) {
+    const d = list[i], s = cur[i], p = pos[i], m = models.get(d.n);
+    if (m) {
+      rods.setMatrixAt(i, M0);
+      m.wrap.position.set(p.x, p.y + s.lift, p.z); m.wrap.scale.setScalar(m.scale * Math.max(0.0001, s.h));
+    } else {
+      const r = radiusOf(d);
+      tmp.position.set(p.x, p.y + s.lift, p.z); tmp.rotation.set(0, 0, 0);
+      tmp.scale.set(r, Math.max(0.0001, heightOf(d) * s.h), r); tmp.updateMatrix(); rods.setMatrixAt(i, tmp.matrix);
+    }
+    rods.setColorAt(i, s.c);
+  }
+
+  // Mô hình thật (.glb/.gltf ở cột L): dựng đứng theo chiều dài nhất, co bằng chiều cao trụ, mọc lên khi tải xong
+  const loader = new GLTFLoader(), loading = new Set();
   function loadModels() {
     list.forEach((d, i) => {
-      if (!isModel(d.model)) return;
-      loader.load(d.model, g => {
+      if (!isModel(d.model) || models.has(d.n) || loading.has(d.n + d.model)) return;
+      const url = d.model; loading.add(d.n + url);
+      loader.load(url, g => {
+        loading.delete(d.n + url);
+        const idx = list.findIndex(x => x.n === d.n);
+        if (idx < 0 || list[idx].model !== url || models.has(d.n)) return;
         const obj = g.scene, box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
         if (size.x >= size.y && size.x >= size.z) obj.rotation.z = Math.PI / 2;
         else if (size.z >= size.y && size.z >= size.x) obj.rotation.x = Math.PI / 2;
         const wrap = new THREE.Group(); wrap.add(obj);
         const b2 = new THREE.Box3().setFromObject(wrap), s2 = b2.getSize(new THREE.Vector3()), c2 = b2.getCenter(new THREE.Vector3());
         obj.position.sub(new THREE.Vector3(c2.x, b2.min.y, c2.z));
-        wrap.scale.setScalar(heightOf(d) / (s2.y || 1)); wrap.position.copy(pos[i]);
-        world.add(wrap); models.set(i, wrap);
-        rods.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); rods.instanceMatrix.needsUpdate = true; dirty = true;
-      }, undefined, e => console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e));
+        world.add(wrap); models.set(d.n, { wrap, url, scale: heightOf(d) / (s2.y || 1) });
+        // Trụ thu xuống, mô hình mọc lên thay chỗ
+        if (!reduce) { cur[idx].h = 0; tgt[idx].h = 0; schedule(idx, { h: 1 }, 0.15); }
+        applyOne(idx); rods.instanceMatrix.needsUpdate = true; dirty = true;
+      }, undefined, e => loading.delete(d.n + url) && console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e));
     });
   }
 
-  /* ---------- Máy quay ---------- */
+  /* ---------- Máy quay: bay theo cung tròn quanh điểm nhìn ---------- */
+  const fit = () => Math.pow(Math.max(1, 0.95 / (camera.aspect || 1)), 0.7);
   function overview(k) {
     const r = k >= 0 ? R0 + k * GAP : R0 + 2 * GAP, f = fit();
     return { target: new THREE.Vector3(0, 0.6, 0), cam: new THREE.Vector3(0, (r * 0.95 + 2.5) * f, (r * 1.55 + 5) * f) };
   }
-  // Màn hình dọc (điện thoại) cần lùi máy quay để thấy trọn vòng
-  const fit = () => Math.pow(Math.max(1, 0.95 / (camera.aspect || 1)), 0.7);
   function closeup(i) {
-    const p = pos[i], d = list[i], t = new THREE.Vector3(p.x, p.y + heightOf(d) * 0.5, p.z);
+    const p = pos[i], d = list[i], t = new THREE.Vector3(p.x, p.y + heightOf(d) * 0.55, p.z);
     const out = d.n === 0 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(p.x, 0, p.z).normalize();
     const f = fit(), dist = (d.n === 0 ? 3.6 : 3.3) * f;
     return { target: t, cam: t.clone().add(out.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.95, 0)) };
   }
-  function fly(to, dur = 1300) {
+  const sph = v => new THREE.Spherical().setFromVector3(v);
+  function fly(to) {
     if (reduce) { controls.target.copy(to.target); camera.position.copy(to.cam); controls.update(); dirty = true; return; }
-    anim = { t0: performance.now(), dur, ft: controls.target.clone(), fc: camera.position.clone(), to };
+    const ft = controls.target.clone(), fc = camera.position.clone();
+    // Nội suy quanh tâm phòng theo toạ độ cầu: góc quay đi đường ngắn nhất, nên máy quay lượn vòng chứ không cắt ngang
+    const a = sph(fc), b = sph(to.cam);
+    let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+    const span = Math.abs(dth) * Math.max(a.radius, b.radius) + fc.distanceTo(to.cam);
+    const dur = Math.min(2600, Math.max(1100, 700 + span * 85));
+    anim = { t0: performance.now(), dur, ft, a, dth, b, to };
+    controls.autoRotate = false;
   }
-  function step(now) {
+  const S = new THREE.Spherical(), V = new THREE.Vector3();
+  function stepCamera(now) {
     if (!anim) return;
-    const k = ease(Math.min(1, (now - anim.t0) / anim.dur));
+    const k = inOut(Math.min(1, (now - anim.t0) / anim.dur));
     controls.target.lerpVectors(anim.ft, anim.to.target, k);
-    camera.position.lerpVectors(anim.fc, anim.to.cam, k);
-    if (k >= 1) anim = null;
+    S.set(THREE.MathUtils.lerp(anim.a.radius, anim.b.radius, k), THREE.MathUtils.lerp(anim.a.phi, anim.b.phi, k), anim.a.theta + anim.dth * k);
+    camera.position.setFromSpherical(S);
+    if (k >= 1) { camera.position.copy(anim.to.cam); anim = null; idleAt = now; }
     dirty = true; placeTag();
+  }
+
+  /* ---------- Vòng cập nhật trạng thái trụ ---------- */
+  function stepRods(now, dt) {
+    if (!rods) return;
+    if (plan.length) {
+      const due = plan.filter(p => p.at <= now);
+      if (due.length) { plan = plan.filter(p => p.at > now); due.forEach(p => Object.assign(tgt[p.i], p.props)); }
+    }
+    const kH = 1 - Math.exp(-dt * 7.5), kL = 1 - Math.exp(-dt * 9), kC = 1 - Math.exp(-dt * 8);
+    let moved = false;
+    for (let i = 0; i < cur.length; i++) {
+      const c = cur[i], t = tgt[i];
+      const dh = t.h - c.h, dl = t.lift - c.lift;
+      const dc = Math.abs(t.c.r - c.c.r) + Math.abs(t.c.g - c.c.g) + Math.abs(t.c.b - c.c.b);
+      if (Math.abs(dh) < 1e-4 && Math.abs(dl) < 1e-4 && dc < 1e-4) continue;
+      c.h = Math.abs(dh) < 1e-4 ? t.h : c.h + dh * kH;
+      c.lift = Math.abs(dl) < 1e-4 ? t.lift : c.lift + dl * kL;
+      if (dc < 1e-4) c.c.copy(t.c); else c.c.lerp(t.c, kC);
+      applyOne(i); moved = true;
+    }
+    if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
+    for (const lb of labels) {
+      if (lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
+      lb.material.opacity = Math.min(1, lb.material.opacity + dt * 1.6); dirty = true;
+    }
   }
 
   /* ---------- Chọn pháp khí ---------- */
@@ -173,68 +278,92 @@ export function mount(root, items, opts = {}) {
     ray.setFromCamera(ptr, camera);
     const hits = ray.intersectObject(proxies, false);
     if (hits.length) return hits[0].instanceId;
-    const mh = ray.intersectObjects([...models.values()], true);
-    if (mh.length) { for (const [i, m] of models) { let o = mh[0].object; while (o) { if (o === m) return i; o = o.parent } } }
+    const wraps = [...models.values()].map(m => m.wrap), mh = ray.intersectObjects(wraps, true);
+    if (mh.length) for (const [n, m] of models) { let o = mh[0].object; while (o) { if (o === m.wrap) return list.findIndex(d => d.n === n); o = o.parent } }
     return -1;
   }
   function setHover(i) {
-    if (i === hover) return; hover = i; paint(); canvas.style.cursor = i >= 0 ? 'pointer' : 'grab'; placeTag();
+    if (i === hover) return;
+    const prev = hover; hover = i;
+    [prev, i].forEach(j => { if (j >= 0 && list[j]) schedule(j, { c: new THREE.Color(colorFor(j, list[j])), lift: j === sel ? 0.12 : j === i ? 0.04 : 0 }); });
+    canvas.style.cursor = i >= 0 ? 'pointer' : 'grab'; placeTag();
   }
   function placeTag() {
-    const i = hover;  // pháp khí đang chọn đã có thẻ thông tin, nhãn nổi chỉ dùng khi rê chuột
+    const i = hover;  // pháp khí đang chọn đã có thẻ thông tin; nhãn nổi chỉ dùng khi rê chuột
     if (i < 0 || !list[i]) { ui.tag.hidden = true; return; }
-    const d = list[i], v = pos[i].clone(); v.y += heightOf(d) + 0.12; v.project(camera);
+    const d = list[i], v = pos[i].clone(); v.y += heightOf(d) + (cur[i] ? cur[i].lift : 0) + 0.12; v.project(camera);
     if (v.z > 1) { ui.tag.hidden = true; return; }
     ui.tag.hidden = false;
     ui.tag.textContent = (d.n === 0 ? '0' : pad(d.n)) + ' · ' + d.name;
     ui.tag.style.transform = `translate(${(v.x + 1) / 2 * canvas.clientWidth}px,${(1 - v.y) / 2 * canvas.clientHeight}px) translate(-50%,-100%)`;
   }
+  // Nhịp gợn: trụ được chọn nhấc lên, ba trụ mỗi bên gợn theo rồi lắng xuống
+  function ripple(i) {
+    const d = list[i]; if (!d || d.n === 0 || reduce) return;
+    const ring = ringOf(d), s = slotOf(d);
+    for (let k = 1; k <= 3; k++) for (const dir of [-1, 1]) {
+      const n = ring * PER_RING + ((s + dir * k + PER_RING) % PER_RING) + 1, j = list.findIndex(x => x.n === n);
+      if (j < 0 || j === sel) continue;
+      schedule(j, { lift: 0.06 * (1 - (k - 1) / 3) }, k * 0.07);
+      schedule(j, { lift: 0 }, k * 0.07 + 0.32);
+    }
+  }
   function select(i, move = true) {
-    sel = i; paint(); placeTag();
+    const prev = sel; sel = i;
+    if (prev >= 0 && list[prev]) schedule(prev, { lift: 0, c: new THREE.Color(colorFor(prev, list[prev])) });
     const d = list[i];
-    if (!d) { ui.card.hidden = true; return; }
+    if (!d) { ui.card.hidden = true; placeTag(); dirty = true; return; }
+    schedule(i, { lift: 0.12, c: new THREE.Color(C.pick) });
+    ripple(i);
     ui.card.hidden = false;
     ui.card.innerHTML = `<p class="g3d-no">${d.n === 0 ? 'Pháp khí số 0 · Shaku Hachi' : 'Pháp khí số ' + pad(d.n)}</p>
       <h2>${esc(d.name)}</h2>${d.the ? `<p class="g3d-the">${esc(d.the)}</p>` : ''}
       <p class="g3d-state">${isModel(d.model) ? 'Mô hình 3D' : 'Mô hình 3D đang được thực hiện'}</p>
       <div class="g3d-act"><a class="go" href="${d.href}">Xem hồ sơ</a>
       <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span></div>`;
+    ui.card.classList.remove('in'); void ui.card.offsetWidth; ui.card.classList.add('in');
+    placeTag(); dirty = true;
     if (move) fly(closeup(i));
   }
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function wake() { idleAt = performance.now(); controls.autoRotate = false; anim = null; }
 
   let down = null;
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; anim = null; });
+  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; wake(); });
   canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) setHover(pick(e)); });
   canvas.addEventListener('pointerleave', () => setHover(-1));
   canvas.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     const i = pick(e); if (i >= 0) select(i); down = null;
   });
+  canvas.addEventListener('wheel', wake, { passive: true });
   canvas.addEventListener('keydown', e => {
+    wake();
     const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (k) { e.preventDefault(); select(((sel < 0 ? 0 : sel + k) + list.length) % list.length); }
     else if (e.key === 'Enter' && sel >= 0) location.hash = list[sel].href;
     else if (e.key === 'Escape') { select(-1, false); fly(overview(hall)); }
   });
-  ui.card.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) select((sel + +b.dataset.step + list.length) % list.length); });
+  ui.card.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { wake(); select((sel + +b.dataset.step + list.length) % list.length); } });
   ui.halls.addEventListener('click', e => {
     const b = e.target.closest('[data-ring]'); if (!b) return;
+    wake();
     const k = +b.dataset.ring;
-    if (k === -2) { hall = -1; select(list.findIndex(d => d.n === 0)); }
-    else { hall = k; select(-1, false); fly(overview(k)); }
     ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    paint();
+    if (k === -2) { hall = -1; recolor(true); select(list.findIndex(d => d.n === 0)); }
+    else { hall = k; select(-1, false); recolor(true); fly(overview(k)); }
   });
   ui.find.addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return; e.preventDefault();
+    if (e.key !== 'Enter') return; e.preventDefault(); wake();
     const q = fold(ui.find.value.trim()); if (!q) return;
     const i = /^\d+$/.test(q) ? list.findIndex(d => d.n === +q) : list.findIndex(d => fold(d.name + ' ' + d.the).includes(q));
-    if (i >= 0) { hall = -1; ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.ring === '-1')); select(i); }
-    else ui.find.setCustomValidity('Không tìm thấy'), ui.find.reportValidity(), setTimeout(() => ui.find.setCustomValidity(''), 1500);
+    if (i >= 0) {
+      if (hall >= 0) { hall = -1; recolor(true); }
+      ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.ring === '-1'));
+      select(i);
+    } else { ui.find.setCustomValidity('Không tìm thấy'); ui.find.reportValidity(); setTimeout(() => ui.find.setCustomValidity(''), 1500); }
   });
 
-  /* ---------- Vòng vẽ: chỉ vẽ khi có thay đổi ---------- */
+  /* ---------- Vòng vẽ ---------- */
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h;
@@ -245,25 +374,39 @@ export function mount(root, items, opts = {}) {
   new ResizeObserver(resize).observe(canvas);
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    step(now);
-    if (controls.update()) dirty = true;
+    const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now;
+    stepCamera(now);
+    stepRods(now, dt);
+    // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng xoay rất chậm
+    if (!reduce && !anim && sel < 0 && !controls.autoRotate && now - idleAt > IDLE_MS) controls.autoRotate = true;
+    if (controls.update(dt)) dirty = true;
     if (dirty) { renderer.render(scene, camera); dirty = false; }
   }
 
-  build(items);
+  build(items, true);
   let intro = false;
   function begin() {
     if (intro) return; intro = true;
     const start = overview(-1);
-    camera.position.copy(start.cam); controls.target.copy(start.target);
-    if (!reduce) { camera.position.set(0, 26 * fit(), 14 * fit()); fly(start, 2600); }
-    controls.update();
+    controls.target.copy(start.target);
+    if (reduce) { camera.position.copy(start.cam); controls.update(); return; }
+    // Máy quay hạ dần từ trên cao xuống, lượn nửa vòng, cùng lúc các trụ mọc lên
+    camera.position.copy(start.cam).applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI * 0.35).multiplyScalar(1.7);
+    camera.position.y *= 1.6;
+    controls.update(); fly(start); anim.dur = 3200;
   }
 
   return {
-    show() { if (visible) return; visible = true; resize(); begin(); dirty = true; raf = requestAnimationFrame(loop); },
-    hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); },
-    update(data) { const keep = sel >= 0 ? list[sel].n : null; build(data); sel = keep == null ? -1 : list.findIndex(d => d.n === keep); paint(); },
+    show() { if (visible) return; visible = true; lastT = 0; idleAt = performance.now(); resize(); begin(); dirty = true; raf = requestAnimationFrame(loop); },
+    hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; },
+    // Dữ liệu mới từ Google Sheets: pháp khí mới mọc lên, mô hình mới được tải, phần còn lại giữ nguyên
+    update(data) {
+      const sig = a => a.map(d => [d.n, d.name, d.the, d.model].join('|')).sort().join('\n');
+      if (sig(data) === sig(list)) { list = list.map(d => data.find(x => x.n === d.n) || d); return; }
+      const keepN = sel >= 0 && list[sel] ? list[sel].n : null; sel = -1; hover = -1;
+      build(data, false);
+      if (keepN != null) { const i = list.findIndex(d => d.n === keepN); if (i >= 0) select(i, false); }
+    },
     focus(n) { const i = list.findIndex(d => d.n === n); if (i >= 0) select(i); }
   };
 }
