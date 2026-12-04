@@ -56,6 +56,37 @@ const ZERO=()=>byN(0);
 const byQR=code=>DATA.find(d=>d.ma===+code);
 const FLUTES=()=>DATA.filter(d=>d.n>0);
 
+
+/* ---------- Chuyển động ----------
+   Tiết chế, theo nhịp bảo tàng: hiện dần khi cuộn tới (một lần), số liệu đếm lên, ảnh lắng xuống khi tải xong.
+   Chỉ bật khi trình duyệt hỗ trợ và người xem không tắt chuyển động (lớp "motion" đặt ở <head>).
+   Nếu JavaScript lỗi, mọi nội dung vẫn hiện đầy đủ: trạng thái ẩn chỉ được gán bằng JavaScript. */
+const MOTION=document.documentElement.classList.contains('motion')&&'IntersectionObserver' in window;
+const seen=new Set();   // phần tử danh mục đã hiện một lần thì không lặp lại hiệu ứng
+const rvIO=MOTION?new IntersectionObserver(es=>{
+  let i=0;
+  es.filter(e=>e.isIntersecting).forEach(e=>{const el=e.target;rvIO.unobserve(el);
+    el.style.setProperty('--d',Math.min(i++,8)*0.07+'s');el.classList.add('in');if(el.dataset.k)seen.add(el.dataset.k)});
+},{threshold:.12,rootMargin:'0px 0px -5% 0px'}):null;
+let quiet=false;  // lần vẽ lại sau khi tải dữ liệu trực tiếp: không chạy lại hiệu ứng
+function rv(els,key){
+  if(!MOTION||quiet&&!key)return;
+  els.forEach(el=>{const k=key?key(el):'';if(k){if(seen.has(k))return;el.dataset.k=k}el.classList.add('rv');rvIO.observe(el)});
+}
+function countUp(el){
+  const n=+el.textContent;if(!(n>1))return;const t0=performance.now(),D=1500;el.textContent='0';
+  const f=t=>{const p=Math.min(1,(t-t0)/D);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};
+  requestAnimationFrame(f);
+}
+if(MOTION){
+  const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();$('ledger').querySelectorAll('b').forEach(countUp)}},{threshold:.4});
+  io.observe($('ledger'));
+}
+// Ảnh pháp khí: hiện dần và lắng xuống khi đã tải xong
+const markImg=e=>{const t=e.target;if(t.tagName==='IMG')t.classList.add('ld')};
+document.addEventListener('load',markImg,true);document.addEventListener('error',markImg,true);
+const markLoaded=()=>document.querySelectorAll('img:not(.ld)').forEach(i=>{if(i.complete)i.classList.add('ld')});
+
 /* ---------- Media ---------- */
 function driveId(u){if(!/google/.test(u))return null;const m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);return m?m[1]:null}
 const imgSrc=(u,w=1600)=>{const d=driveId(u);return d?'https://lh3.googleusercontent.com/d/'+d+'=w'+w:u};
@@ -103,6 +134,7 @@ function renderHall(){
       ${stanza?`<p class="stanza">${esc(stanza.split('\n').map(s=>s.trim()).join('\n'))}</p>`:''}
       <a class="go" href="#${hid(0)}">Xem hồ sơ pháp khí</a>
     </div></div>`;
+  rv(el.querySelectorAll('.vit,.eyebrow,h2,.lede,.stanza,.go'),x=>'zero-'+[...x.parentNode.children].indexOf(x)+x.tagName);
 }
 
 /* ---------- Không gian trưng bày ---------- */
@@ -141,7 +173,13 @@ function hallsOf(){
   for(let a=1;a<=max;a+=50){const ds=f.filter(d=>d.n>=a&&d.n<a+50);if(ds.length)out.push({t:`${pad(a)} – ${pad(a+49)}`,s:`Gian ${['I','II','III','IV','V','VI','VII','VIII'][out.length]||out.length+1}`,ds})}
   return out;
 }
-function renderList(){
+function renderList(still){
+  listHTML();
+  const items=$('rooms').querySelectorAll('.entry,.row');
+  if(still){items.forEach(x=>seen.add(state.view+x.getAttribute('href')));return}
+  rv(items,x=>state.view+x.getAttribute('href'));
+}
+function listHTML(){
   const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo||state.nhom;
   const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo===state.bo)&&(!state.nhom||d.nhom.includes(state.nhom))
     &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo,d.nhom.join(' ')].join(' ')).includes(q));
@@ -229,6 +267,7 @@ function renderDetail(n){
   show(0);
   $('v-detail').onclick=e=>{const b=e.target.closest('[data-m]');if(b)show(+b.dataset.m)};
   revealVerse($('verse'));
+  rv(document.querySelectorAll('#v-detail .crumbs,#v-detail .head>*,#v-detail .visual,#v-detail .facts>div,#v-detail .docs'));
   setMeta(`${label(d)} · ${name} — ${CONFIG.site}`,[label(d)+' · '+name,d.the,d.giai].filter(Boolean).join('. ')+'.');
 }
 // Hiện từng dòng kệ một lần khi cuộn tới. Bỏ qua nếu người xem tắt chuyển động.
@@ -247,6 +286,7 @@ function renderThe(){
     <p class="lede">Thể tánh đã được xác lập cho ${xs.length} trên ${DATA.length} pháp khí.</p></header>
     <div class="idx">${xs.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(d.the)}</span><span class="w"><span class="num">${NO(d)}</span>${esc(dname(d))}</span></a>`).join('')}</div>
   </div>`;
+  rv(document.querySelectorAll('#v-the-tanh .index-head>*,#v-the-tanh .idx a'));
   setMeta(`Thể tánh — ${CONFIG.site}`,'Danh mục thể tánh của các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
 
@@ -259,6 +299,7 @@ function renderKe(){
     <div class="verses">${xs.map(d=>{const first=d.ke.split(/\n\s*\n/)[0].split('\n').map(s=>s.trim()).filter(Boolean).slice(0,4).join('\n');
       return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${esc(first)}</blockquote></a>`}).join('')}</div>
   </div>`;
+  rv(document.querySelectorAll('#v-ke .index-head>*,#v-ke .verses a'));
   setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
 
@@ -276,6 +317,7 @@ function renderArchive(){
       <tbody>${DATA.map(d=>`<tr><td class="n">${NO(d)}</td><td class="t"><a href="#${hid(d.n)}">${esc(dname(d))}</a></td><td class="opt">${esc(d.the)}</td>${cols.map(([k,l],j)=>`<td class="c${j<3?' opt':''}"><span class="dot${d[k]?' on':''}" role="img" aria-label="${l}: ${d[k]?'đã có':'chưa có'}"></span></td>`).join('')}</tr>`).join('')}</tbody>
     </table></div>
   </div>`;
+  rv(document.querySelectorAll('#v-luu-tru .index-head>*,#v-luu-tru .archive-sum,#v-luu-tru tbody tr'));
   setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
 
@@ -340,6 +382,7 @@ function route(){
     else if(current&&current!=='v-home')window.scrollTo(0,homeScroll);
     else if(!h)window.scrollTo(0,0);
   }
+  markLoaded();
   current=view;
 }
 
@@ -350,7 +393,7 @@ document.querySelector('.views').addEventListener('click',e=>{const b=e.target.c
 $('halls').addEventListener('click',e=>{const b=e.target.closest('[data-hall]');if(!b)return;state.hall=+b.dataset.hall;renderList();$('halls').querySelector('[aria-selected=true]').focus()});
 $('halls').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const n=$('halls').children.length;state.hall=(state.hall+k+n)%n;renderList();$('halls').querySelector('[aria-selected=true]').focus()});
 document.querySelector('[data-find]').addEventListener('click',e=>{e.preventDefault();if(location.hash!=='#danh-muc')location.hash='#danh-muc';else $('danh-muc').scrollIntoView();setTimeout(()=>$('q').focus({preventScroll:true}),0)});
-$('q').addEventListener('input',e=>{state.query=e.target.value;renderList()});
+$('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)});
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
 window.addEventListener('hashchange',route);
@@ -365,10 +408,11 @@ async function live(){
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
       .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
-    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';route();window.scrollTo(0,y);document.documentElement.dataset.source='sheet'}
+    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet'}
   }catch(e){document.documentElement.dataset.source='snapshot'}
   resolvePending();
 }
 
 initialURL();renderFilters();route();live();
+rv(document.querySelectorAll('[data-rv]'));
 })();

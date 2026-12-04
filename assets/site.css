@@ -337,6 +337,42 @@ a.vit{display:block}
 #v-ke .verses a:hover h3{color:var(--tx-l2)}
 #v-ke .verses blockquote{color:var(--tx-l2)}
 
+
+/* ---------- Chuyển động ----------
+   Nhịp chậm, dịu, chỉ một chiều (hiện ra rồi đứng yên). Không lặp, không phát sáng, không chuyển động nền.
+   Lớp .motion chỉ có khi người xem không tắt chuyển động; thiếu JavaScript thì mọi thứ vẫn hiện bình thường. */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+.hall h1 .hl{display:block;overflow:hidden;padding:.14em 0 .1em;margin:-.14em 0 -.1em}
+@keyframes m-fade{from{opacity:0}to{opacity:1}}
+@keyframes m-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes m-line{from{transform:translateY(110%)}to{transform:none}}
+@keyframes m-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* Sảnh: đầu trang → nhãn → tiêu đề từng dòng → đường kẻ → câu dẫn → nút */
+.motion .mast{animation:m-fade .9s ease both}
+.motion .hall .eyebrow{animation:m-rise .9s var(--ease) .1s both}
+.motion .hall .hl>*{display:inline-block;animation:m-line 1.1s var(--ease) .2s both}
+.motion .hall .hl+.hl>*{animation-delay:.34s}
+.motion .hall .ornament::before{transform-origin:right;animation:m-draw 1s var(--ease) .6s both}
+.motion .hall .ornament::after{transform-origin:left;animation:m-draw 1s var(--ease) .6s both}
+.motion .hall .ornament .seal{animation:m-fade .6s ease .95s both}
+.motion .hall .motto{animation:m-rise .9s var(--ease) .7s both}
+.motion .hall .lede{animation:m-rise .9s var(--ease) .8s both}
+.motion .hall .object{animation:m-fade 1.4s ease .9s both}
+.motion .hall .cta{animation:m-rise .9s var(--ease) .9s both}
+/* Hiện dần khi cuộn tới, một lần */
+.motion .rv{opacity:0;transform:translateY(24px)}
+.motion .rv.in{opacity:1;transform:none;transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s),background-color .25s,color .25s,border-color .25s}
+/* Chuyển trang: hồ sơ và các chỉ mục hiện dịu */
+.motion #v-detail,.motion #v-the-tanh,.motion #v-ke,.motion #v-luu-tru{animation:m-fade .5s ease both}
+/* Ảnh: hiện và lắng xuống khi tải xong */
+.motion .vit img,.motion .hall .object img{opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform 1.8s var(--ease)}
+.motion .vit img.ld,.motion .hall .object img.ld{opacity:1;transform:none}
+/* Tương tác nhỏ */
+.entry .vit img.ld{transition:opacity .7s ease,transform .8s var(--ease)}
+.motion .entry:hover .vit img.ld{transform:scale(1.03)}
+.cta::after,.go::after{transition:transform .35s var(--ease)}
+.cta:hover::after,.go:hover::after{transform:translateX(4px)}
+
 /* Số đứng (lining) ở mọi nơi; Cormorant mặc định dùng số kiểu cổ. !important vì font: viết gộp đặt lại giá trị này. */
 *,*::before,*::after{font-variant-numeric:lining-nums!important}
 
