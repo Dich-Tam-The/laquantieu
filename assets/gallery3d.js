@@ -18,8 +18,8 @@ import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 
 const C = {
-  bg: '#202629', floor: '#252C2F', line: '#3B4447', rod: '#A9AEA9', rodDim: '#4A5253',
-  hover: '#ECEEEB', pick: '#84968F', plinth: '#30383A', label: '#A5AAA5'
+  bg: '#100904', floor: '#170E07', line: '#40372E', rod: '#B9A993', rodDim: '#3E3125',
+  hover: '#E3D3BD', pick: '#FFEDD7', mark: '#E2671F', plinth: '#26190F', label: '#BCAD9C'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
@@ -51,8 +51,9 @@ export function mount(root, items, opts = {}) {
   scene.background = new THREE.Color(C.bg);
   scene.fog = new THREE.Fog(C.bg, 16, 34);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight('#DDE3E0', '#1A1F21', 1.15));
-  const key = new THREE.DirectionalLight('#FFFFFF', 1.5); key.position.set(4, 10, 7); scene.add(key);
+  scene.add(new THREE.HemisphereLight('#FFE6C9', '#140B05', 1.05));
+  const key = new THREE.DirectionalLight('#FFF1DE', 1.45); key.position.set(4, 10, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight('#E2671F', 0.55); rim.position.set(-6, 3, -8); scene.add(rim);  // viền ấm phía sau như ánh đèn phòng tối
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
@@ -87,14 +88,26 @@ export function mount(root, items, opts = {}) {
   const radiusOf = d => d.n === 0 ? 0.045 : ROD_R;
 
   function floorLabel(text, r) {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192;
     const g = cv.getContext('2d'); g.fillStyle = C.label; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '400 52px "Cormorant Garamond", Georgia, serif'; g.fillText(text, 256, 50);
+    g.font = '400 112px "Cormorant Garamond", Georgia, serif'; g.fillText(text, 512, 100);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
-    m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, r - 0.62); return m;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.49), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, fog: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, r - 0.72); return m;
   }
   let labels = [];
+  // Vòng đánh dấu trên sàn quanh pháp khí đang chọn: phân biệt bằng hình, không chỉ bằng màu
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+  let markA = 0, markT = 0;
+  function placeMarker() {
+    const i = sel; markT = i >= 0 && list[i] ? 1 : 0;
+    if (!markT) { if (reduce) { markA = 0; marker.visible = false; dirty = true; } return; }
+    const p = pos[i], r = list[i].n === 0 ? 0.74 : 0.17;
+    marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
+    if (reduce) { markA = 1; marker.material.opacity = 0.9; }
+    dirty = true;
+  }
 
   // Lịch thay đổi: sau `delay` giây, đặt đích mới cho trụ i
   function schedule(i, props, delay = 0) {
@@ -130,7 +143,7 @@ export function mount(root, items, opts = {}) {
     const rodGeo = new THREE.CylinderGeometry(1, 1, 1, 12); rodGeo.translate(0, 0.5, 0);
     rods = new THREE.InstancedMesh(rodGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 }), n);
     rods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: '#30383A', roughness: 1 }), n);
+    bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 1 }), n);
     proxies = new THREE.InstancedMesh(rodGeo, new THREE.MeshBasicMaterial({ visible: false }), n);
     cur = []; tgt = [];
     list.forEach((d, i) => {
@@ -149,7 +162,7 @@ export function mount(root, items, opts = {}) {
     world.add(rods, bases, proxies);
     if (!entrance) oldPlan.forEach(p => { const i = list.findIndex(d => d.n === p.n); if (i >= 0) plan.push({ at: p.at, i, props: p.props }); });
     models.forEach(m => world.add(m.wrap));
-    applyAll(); loadModels(); dirty = true;
+    applyAll(); loadModels(); placeMarker(); dirty = true;
   }
 
   function colorFor(i, d) {
@@ -264,6 +277,10 @@ export function mount(root, items, opts = {}) {
       applyOne(i); moved = true;
     }
     if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
+    if (Math.abs(markT - markA) > 1e-3) {
+      markA += (markT - markA) * (1 - Math.exp(-dt * 8)); if (Math.abs(markT - markA) <= 1e-3) markA = markT;
+      marker.material.opacity = markA * 0.9; marker.visible = markA > 0; dirty = true;
+    }
     for (const lb of labels) {
       if (lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
       lb.material.opacity = Math.min(1, lb.material.opacity + dt * 1.6); dirty = true;
@@ -285,7 +302,7 @@ export function mount(root, items, opts = {}) {
   function setHover(i) {
     if (i === hover) return;
     const prev = hover; hover = i;
-    [prev, i].forEach(j => { if (j >= 0 && list[j]) schedule(j, { c: new THREE.Color(colorFor(j, list[j])), lift: j === sel ? 0.12 : j === i ? 0.04 : 0 }); });
+    [prev, i].forEach(j => { if (j >= 0 && list[j]) schedule(j, { c: new THREE.Color(colorFor(j, list[j])), lift: j === sel ? 0.16 : j === i ? 0.04 : 0 }); });
     canvas.style.cursor = i >= 0 ? 'pointer' : 'grab'; placeTag();
   }
   function placeTag() {
@@ -295,7 +312,7 @@ export function mount(root, items, opts = {}) {
     if (v.z > 1) { ui.tag.hidden = true; return; }
     ui.tag.hidden = false;
     ui.tag.textContent = (d.n === 0 ? '0' : pad(d.n)) + ' · ' + d.name;
-    ui.tag.style.transform = `translate(${(v.x + 1) / 2 * canvas.clientWidth}px,${(1 - v.y) / 2 * canvas.clientHeight}px) translate(-50%,-100%)`;
+    ui.tag.style.transform = `translate(${canvas.offsetLeft + (v.x + 1) / 2 * canvas.clientWidth}px,${canvas.offsetTop + (1 - v.y) / 2 * canvas.clientHeight}px) translate(-50%,-100%)`;
   }
   // Nhịp gợn: trụ được chọn nhấc lên, ba trụ mỗi bên gợn theo rồi lắng xuống
   function ripple(i) {
@@ -312,8 +329,9 @@ export function mount(root, items, opts = {}) {
     const prev = sel; sel = i;
     if (prev >= 0 && list[prev]) schedule(prev, { lift: 0, c: new THREE.Color(colorFor(prev, list[prev])) });
     const d = list[i];
+    root.classList.toggle('sel', !!d); placeMarker();
     if (!d) { ui.card.hidden = true; placeTag(); dirty = true; return; }
-    schedule(i, { lift: 0.12, c: new THREE.Color(C.pick) });
+    schedule(i, { lift: 0.16, c: new THREE.Color(C.pick) });
     ripple(i);
     ui.card.hidden = false;
     ui.card.innerHTML = `<p class="g3d-no">${d.n === 0 ? 'Pháp khí số 0 · Shaku Hachi' : 'Pháp khí số ' + pad(d.n)}</p>
