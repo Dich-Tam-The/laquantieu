@@ -66,7 +66,7 @@ Mã nguồn: `assets/site.css` (thiết kế), `assets/app.js` (dữ liệu & hi
 |---|---|
 | `#` | Sảnh: tiêu đề, số liệu, Pháp khí số 0, danh mục 150 cây tiêu (chia theo Bộ, hoặc theo khoảng số 1–50 / 51–100 / 101–150 khi chưa có Bộ) |
 | `#phap-khi-NNN` | Hồ sơ pháp khí: danh tính → tư liệu thị giác + thể tánh & chức năng → phòng đọc kệ → pháp khí liền kề |
-| `#the-tanh` | Chỉ mục thể tánh, lấy từ cột D |
+| `#bo` | Thư mục các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…), lấy từ cột N; thể tánh nằm trong hồ sơ từng pháp khí. `#the-tanh` cũ tự chuyển về đây |
 | `#ke` | Chỉ mục bài kệ, lấy từ cột E |
 
 Các đường dẫn cũ `#cay-NNN`, `/c/NNN`, `?c=NNN` (số theo cột A) tự chuyển sang `#phap-khi-NNN`.

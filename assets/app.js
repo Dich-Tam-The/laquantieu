@@ -116,7 +116,7 @@ function vitHTML(d,ws,sizes,lazy=true,ghost=false){
 }
 function renderHall(){
   const f=FLUTES(),all=DATA,c=k=>all.filter(d=>d[k]).length;
-  const cells=[[f.length,`Cây tiêu · số 1–${f.length}`],[all.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('the'),'Thể tánh đã xác lập'],[c('ke'),'Bài kệ đã ghi nhận']];
+  const cells=[[f.length,`Cây tiêu · số 1–${f.length}`],[all.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('the'),'Thể tánh'],[c('ke'),'Kệ']];
   $('ledger').innerHTML=cells.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const z=ZERO(),el=$('zero'),obj=$('hall-object');
   // Ảnh trung tâm của sảnh: chỉ dùng ảnh thật của pháp khí số 0 nếu đã có trong dữ liệu.
@@ -142,7 +142,7 @@ function renderHall(){
 
 /* ---------- Không gian trưng bày ---------- */
 const state={filter:'all',query:'',bo:'',nhom:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
-const FILTERS=[['all','Tất cả'],['ke','Có kệ'],['the','Có thể tánh'],['anh','Có ảnh'],['v360','Có 360°'],['video','Có video']];
+const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['v360','360°'],['video','Video']];
 function fillSelect(el,lbl,vals,cur){
   vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
   el.innerHTML=`<option value="">${lbl}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
@@ -224,7 +224,7 @@ function renderDetail(n){
   const vid=links(d.video)[0]||d.video;
   const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
   const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
-  const docs=[['Ảnh',d.anh],['360°',d.v360],['Kệ',d.ke],['Video đọc kệ',d.video]];
+  const docs=[['Ảnh',d.anh],['360°',d.v360],['Kệ',d.ke],['Video',d.video]];
   $('v-detail').innerHTML=`
   <div class="wrap">
     <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
@@ -249,7 +249,7 @@ function renderDetail(n){
   <section class="verse-room" aria-labelledby="t-verse"><div class="wrap">
     <p class="label">Kệ</p><h2 id="t-verse">${esc(name)}</h2>
     ${d.ke?`<div class="verse" id="verse">${verseHTML(d.ke)}</div><div class="end" aria-hidden="true"></div>`:`<p class="verse none-v">${NONE}</p>`}
-    ${vid?`<div class="recital"><p class="label">Thầy đọc kệ</p><div class="vid">${mediaHTML(vid,'video','Thầy đọc kệ '+name)}</div></div>`:''}
+    ${vid?`<div class="recital"><div class="vid">${mediaHTML(vid,'video','Video · '+name)}</div></div>`:''}
   </div></section>
   <div class="wrap"><nav class="pager" aria-label="Pháp khí liền kề">
     ${prev?`<a class="prev" href="#${hid(prev.n)}"><span>← Số ${NO(prev)}</span><b>${esc(dname(prev))}</b></a>`:'<span></span>'}
@@ -277,16 +277,28 @@ function revealVerse(el){
   io.observe(el);
 }
 
-/* ---------- Chỉ mục Thể tánh ---------- */
-function renderThe(){
-  const xs=DATA.filter(d=>d.the).sort((a,b)=>a.the.localeCompare(b.the,'vi'));
-  $('v-the-tanh').innerHTML=`<div class="wrap">
-    <header class="index-head"><p class="eyebrow">Thể tánh</p><h1 class="title-l" style="margin-top:16px">Thể tánh của các pháp khí</h1>
-    <p class="lede">Thể tánh đã được xác lập cho ${xs.length} trên ${DATA.length} pháp khí.</p></header>
-    <div class="idx">${xs.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(d.the)}</span><span class="w"><span class="num">${NO(d)}</span>${esc(dname(d))}</span></a>`).join('')}</div>
+/* ---------- Thư mục Bộ ---------- */
+// Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) lấy từ cột N "Bộ" của bảng tính.
+// Thể tánh của từng pháp khí nằm trong phần thông tin của hồ sơ, nên ở đây chỉ dẫn tới hồ sơ.
+function renderBo(){
+  const m=new Map();
+  DATA.filter(d=>d.bo).forEach(d=>{if(!m.has(d.bo))m.set(d.bo,[]);m.get(d.bo).push(d)});
+  const groups=[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi'));
+  const slug=t=>'bo-'+fold(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  $('v-bo').innerHTML=`<div class="wrap">
+    <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
+    <p class="lede">${groups.length?`${groups.length} bộ, xếp theo nhóm chức năng.`:'Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) sẽ hiện ở đây khi cột “Bộ” trong bảng tính được điền.'}</p>
+    ${groups.length>1?`<nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}</header>
+    ${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
+      <h2 id="${slug(t)}-t">${esc(t)}<small>${ds.length}</small></h2>
+      <div class="idx">${ds.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(dname(d))}</span><span class="w"><span class="num">${NO(d)}</span>${esc(d.the||'')}</span></a>`).join('')}</div>
+    </section>`).join('')}
   </div>`;
-  rv(document.querySelectorAll('#v-the-tanh .index-head>*,#v-the-tanh .idx a'));
-  setMeta(`Thể tánh — ${CONFIG.site}`,'Danh mục thể tánh của các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  // Mục lục trong trang: cuộn tới bộ, không đổi đường dẫn (giữ #bo)
+  $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
+    document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
+  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
+  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
 }
 
 /* ---------- Chỉ mục Kệ ---------- */
@@ -357,12 +369,13 @@ function setMeta(t,desc){document.title=t;document.querySelector('meta[name=desc
 
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
-const VIEWS=['v-home','v-detail','v-the-tanh','v-ke','v-luu-tru','v-3d'];
+const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-3d'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
   if((m=h.match(/^#cay-(\d+)$/))){const d=byQR(m[1]);if(!d)notFound('mã '+m[1]);history.replaceState(null,'',d?'#'+hid(d.n):'#');return}
   if((m=h.match(/^#hien-vat-(\d+)$/))){history.replaceState(null,'','#'+hid(+m[1]));return}
+  if(h==='#the-tanh'){history.replaceState(null,'','#bo');return}
 }
 function initialURL(){
   const qs=new URLSearchParams(location.search),path=location.pathname;
@@ -394,7 +407,7 @@ function route(){
   canonicalize();
   const h=location.hash;let view='v-home',nav='home',m;
   if((m=h.match(/^#phap-khi-(\d+)$/))){view='v-detail';nav='catalogue'}
-  else if(h==='#the-tanh'){view='v-the-tanh';nav='the-tanh'}
+  else if(h==='#bo'){view='v-bo';nav='bo'}
   else if(h==='#ke'){view='v-ke';nav='ke'}
   else if(h==='#luu-tru'){view='v-luu-tru';nav='luu-tru'}
   else if(h==='#khong-gian-3d'){view='v-3d';nav='3d'}
@@ -405,7 +418,7 @@ function route(){
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   navInView();
   if(view==='v-detail'){renderDetail(+m[1]);window.scrollTo(0,0)}
-  else if(view==='v-the-tanh'){renderThe();window.scrollTo(0,0)}
+  else if(view==='v-bo'){renderBo();window.scrollTo(0,0)}
   else if(view==='v-ke'){renderKe();window.scrollTo(0,0)}
   else if(view==='v-luu-tru'){renderArchive();window.scrollTo(0,0)}
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
@@ -432,7 +445,7 @@ $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':({'#the-tanh':'v-the-tanh','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
+const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
 window.addEventListener('hashchange',()=>{
   if(!REDUCE&&document.startViewTransition&&current&&viewOf(location.hash)!==current)document.startViewTransition(route);
   else route();
