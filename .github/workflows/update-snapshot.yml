@@ -1,0 +1,42 @@
+# Làm mới bản lưu dự phòng (data/snapshot.js) từ Google Sheets "Tiêu Sách" mỗi ngày.
+# Website vẫn đọc trực tiếp Google Sheets; bản lưu chỉ dùng khi không tải được Sheets.
+# Chạy tay: tab Actions → "Làm mới bản lưu dữ liệu" → Run workflow.
+name: Làm mới bản lưu dữ liệu
+
+on:
+  schedule:
+    - cron: '17 20 * * *'   # 03:17 giờ Việt Nam
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-snapshot
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Đọc Google Sheets và làm mới bản lưu
+        run: node tools/update-snapshot.mjs
+
+      - name: Lưu thay đổi (nếu có)
+        run: |
+          if git diff --quiet -- data/snapshot.js; then
+            echo "Không có thay đổi."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshot.js
+          git commit -m "Làm mới bản lưu dữ liệu từ Google Sheets"
+          git push
