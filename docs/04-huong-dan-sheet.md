@@ -43,6 +43,14 @@ Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình 
 - Nên nén mỗi mô hình dưới 5 MB để điện thoại tải nhanh.
 - Link Sketchfab, Polycam… vẫn hiển thị trong hồ sơ pháp khí, nhưng không đặt được vào phòng 3D.
 
+Mô hình đã có trong kho mã (thư mục `models/`), điền vào cột L:
+
+| Số hiệu | Pháp khí | Link cột L |
+|---|---|---|
+| 137 | Long Hội Tiêu | `https://dich-tam-the.github.io/laquantieu/models/137-long-hoi-tieu.glb` |
+
+Cách dựng mô hình từ ảnh chụp điện thoại: xem `tools/tieu-360/README.md`.
+
 ## Bản lưu dự phòng
 
 `data/snapshot.js` là bản lưu dùng khi không tải được Google Sheets. GitHub tự làm mới bản lưu mỗi ngày lúc 03:17 giờ Việt Nam (workflow “Làm mới bản lưu dữ liệu” trong tab Actions; có thể bấm Run workflow để chạy ngay). Bản lưu chỉ được ghi đè khi dữ liệu mới hợp lệ: có đúng một pháp khí số 0 và số pháp khí không giảm.
