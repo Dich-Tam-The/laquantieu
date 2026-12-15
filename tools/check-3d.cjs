@@ -114,12 +114,79 @@ async function legacy(browser, vp) {
   await page.close();
 }
 
+// Màu cấm trong cảnh 3D (cam nhấn cũ) và độ chói tối đa của trụ (ngà #E6D5B9)
+async function light(browser, vp) {
+  const t = 'light[' + vp.name + ']: ';
+  const page = await open3d(browser, vp);
+  const r = await page.evaluate(() => {
+    const { scene, renderer, camera, THREE } = window.__g3d;
+    renderer.render(scene, camera);
+    const calls = renderer.info.render.calls;
+    let lights = 0, orange = [], emissive = [];
+    const bad = new THREE.Color('#E2671F');
+    const near = (c, d) => Math.abs(c.r - d.r) + Math.abs(c.g - d.g) + Math.abs(c.b - d.b) < 0.02;
+    scene.traverse(o => {
+      if (o.isLight) lights++;
+      if (o.isLight && near(o.color, bad)) orange.push('light ' + o.type);
+      const ms = o.material ? [].concat(o.material) : [];
+      for (const m of ms) {
+        if (m.color && near(m.color, bad)) orange.push(o.name || o.type);
+        if (m.emissive && m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0) emissive.push(o.name || o.type);
+      }
+    });
+    return { calls, lights, orange, emissive };
+  });
+  ok(t + 'lượt vẽ toàn cảnh ≤ 20', r.calls <= 20, r.calls);
+  ok(t + 'đúng 3 đèn', r.lights === 3, r.lights);
+  ok(t + 'không còn màu cam #E2671F', !r.orange.length, r.orange.join(','));
+  ok(t + 'không vật liệu phát sáng', !r.emissive.length, r.emissive.join(','));
+  // Độ chói màu trụ qua mọi trạng thái: thường, rê chuột, chọn, gian
+  const lum = async () => page.evaluate(() => window.__g3d.rodLum());
+  const ivory = await page.evaluate(() => { const c = new window.__g3d.THREE.Color('#E6D5B9'); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; });
+  let worst = await lum();
+  await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-overview.png`) });
+  await page.click('.g3d-halls button[data-ring="1"]'); await settle(page);
+  worst = Math.max(worst, await lum());
+  await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-hall2.png`) });
+  await find(page, '0'); worst = Math.max(worst, await lum());
+  await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-so0.png`) });
+  await find(page, '89'); worst = Math.max(worst, await lum());
+  await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-89.png`) });
+  ok(t + 'trụ sáng nhất không vượt ngà #E6D5B9', worst <= ivory + 1e-6, worst + ' > ' + ivory);
+  // Phân cấp vũng sáng: vũng của pháp khí đang chọn ≤ 1.6 lần vũng thường
+  const ratio = await page.evaluate(() => window.__g3d.poolRatio());
+  ok(t + 'vũng sáng pháp khí chọn ≤ 1.6× vũng thường', ratio <= 1.6 + 1e-6, ratio);
+  // Các góc gần ở tầm mắt (chỉ để duyệt bằng mắt), trong mỗi gian và sát tường cạnh pháp khí rải rác
+  for (const [name, k, slot] of [['eye-g1', 0, 3], ['eye-g2', 1, 12], ['eye-g3', 2, 30]]) {
+    await page.evaluate(([k, slot]) => window.__g3d.look(k, slot), [k, slot]);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-${name}.png`) });
+  }
+  await page.evaluate(() => window.__g3d.lookWall(154));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-wall.png`) });
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+
+// Tường không che pháp khí: chiếu tia từ máy quay tới điểm giữa và đỉnh mọi pháp khí, ở nhiều góc máy quay
+async function wall(browser) {
+  const page = await open3d(browser, VIEWPORTS[0]);
+  const r = await page.evaluate(() => window.__g3d.wallCheck());
+  ok('wall: có tường và tường luôn hiện', r.wall && r.visible, JSON.stringify(r).slice(0, 200));
+  ok('wall: không bị che ở mọi góc (' + r.pairs + ' cặp góc × pháp khí, ' + r.poses + ' góc)', r.pairs > 1000 && !r.blocked.length, r.blocked.slice(0, 8).join(' | '));
+  ok('wall: không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     if (want('site')) await site(browser);
     if (want('layout')) await layoutCheck(browser);
     if (want('legacy')) for (const vp of VIEWPORTS) await legacy(browser, vp);
+    if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);
+    if (want('wall')) await wall(browser);
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }
   await browser.close();
   if (failed) { console.log(failed + ' FAIL'); process.exit(1); }

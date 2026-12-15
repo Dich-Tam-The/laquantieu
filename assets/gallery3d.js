@@ -17,9 +17,12 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 
+// Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
+// Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
 const C = {
-  bg: '#100904', floor: '#170E07', line: '#40372E', rod: '#B9A993', rodDim: '#3E3125',
-  hover: '#E3D3BD', pick: '#FFEDD7', mark: '#E2671F', plinth: '#26190F', label: '#BCAD9C'
+  bg: '#100B08', wood: '#211811', bronze: '#60452D', gold: '#B18A5C', ivory: '#E6D5B9',
+  rod: '#B3A288', rodDim: '#4A3B2D', hover: '#D6C4A6', pick: '#E6D5B9',
+  stone: '#1C1510', groove: '#0B0705', plinth: '#3A2919', label: '#A8957A'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 // 150 cây đầu đứng trên ba vòng; từ số 151 trở đi đặt rải rác quanh phòng, ngoài vòng thứ ba
@@ -85,12 +88,18 @@ export function mount(root, items, opts = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(C.bg);
-  scene.fog = new THREE.Fog(C.bg, 16, 34);
+  scene.fog = new THREE.Fog(C.bg, 18, 48);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  // Phòng tối hơn trước để vũng đèn rọi dưới từng trụ hiện rõ; ánh sáng chính rọi gần như thẳng từ trên xuống
-  scene.add(new THREE.HemisphereLight('#FFE6C9', '#140B05', 0.6));
-  const key = new THREE.DirectionalLight('#FFF1DE', 1.15); key.position.set(1.5, 12, 3); scene.add(key);
-  const rim = new THREE.DirectionalLight('#E2671F', 0.55); rim.position.set(-6, 3, -8); scene.add(rim);  // viền ấm phía sau như ánh đèn phòng tối
+  /* Sáu lớp ánh sáng, chỉ ba đèn thật (nhẹ máy):
+     A nền: ánh trời ngà ấm rất dịu (HemisphereLight) và một ánh chính rọi gần như thẳng từ trên xuống.
+     B ba vòng: dải sáng hắt rất nhẹ trong lòng ba rãnh sàn; gian đang xem sáng hơn, gian khác lắng xuống.
+     C từng pháp khí: màu trụ (rê chuột, chọn, gian) chuyển mượt, sáng nhất chỉ tới màu ngà.
+     D trung tâm: một đèn điểm ấm trên Shaku Hachi số 0, cùng vũng sáng lớn quanh bệ.
+     E chân trụ: vũng sáng ấm dưới mỗi trụ (lớp cộng sáng phẳng, không phải đèn thật).
+     F kiến trúc: ánh champagne hắt gián tiếp từ khe giấu dưới chân tường, loang lên tường và ra mặt sàn. */
+  scene.add(new THREE.HemisphereLight('#EADBC2', '#120C08', 0.45));
+  const key = new THREE.DirectionalLight('#EFDDC2', 0.85); key.position.set(1.5, 12, 3); scene.add(key);
+  const center = new THREE.PointLight('#E8CFA6', 1.6, 5.5, 1.6); center.position.set(0, 3.6, 0); scene.add(center);
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
@@ -129,7 +138,7 @@ export function mount(root, items, opts = {}) {
   }
   let labels = [];
   // Vòng đánh dấu trên sàn quanh pháp khí đang chọn: phân biệt bằng hình, không chỉ bằng màu
-  const marker = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: C.gold, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
   let markA = 0, markT = 0;
   /* ---------- Đèn rọi từng trụ ----------
@@ -144,7 +153,7 @@ export function mount(root, items, opts = {}) {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const POOL = new THREE.Color('#E6CDAE');  // ấm nhưng ngả kem, không tươi
+  const POOL = new THREE.Color('#DCC29C');  // pha giữa vàng ấm và ngà, không tươi
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const beamTex = (() => {
@@ -156,16 +165,18 @@ export function mount(root, items, opts = {}) {
   })();
   const beamGeo = new THREE.CylinderGeometry(0.06, 0.42, 4.2, 40, 1, true); beamGeo.translate(0, 2.1, 0);
   // Ba lớp nón lồng nhau cùng một chất liệu: chồng lên nhau ở lõi, mỏng dần ra mép, nên luồng sáng không có viền cứng
-  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: '#E9D5BC', transparent: true, opacity: 0, depthWrite: false,
+  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: C.ivory, transparent: true, opacity: 0, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.FrontSide, toneMapped: false });
   const beam = new THREE.Group();
   [0.45, 0.72, 1].forEach(k => { const m = new THREE.Mesh(beamGeo, beamMat); m.scale.set(k, 1, k); beam.add(m); });
   beam.material = beamMat; beam.visible = false; scene.add(beam);
-  const PC = new THREE.Color(), BEAM = 0.045;
+  const PC = new THREE.Color(), BEAM = 0.035, lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  // Phân cấp vũng sáng theo độ chói màu trụ (đã chuyển mượt): trụ thường = 1, rê chuột / chọn tối đa 1.6 lần, trụ bị làm dịu gần tắt
+  const L_ROD = lum(new THREE.Color(C.rod)), POOL_K = 0.2, POOL_MAX = 1.6;
+  const poolLevel = c => Math.min(POOL_MAX, lum(c) / L_ROD);
   function poolOf(i) {
-    // Độ sáng lấy theo màu trụ (đã chuyển màu mượt): trụ thường ~0.23, rê chuột ~0.37, đang chọn ~0.48, trụ bị làm mờ ~0.02
-    const s = cur[i], l = 0.2126 * s.c.r + 0.7152 * s.c.g + 0.0722 * s.c.b;
-    return PC.copy(POOL).multiplyScalar(l * l * 0.5 * Math.max(0, Math.min(1, s.h)));
+    const s = cur[i];
+    return PC.copy(POOL).multiplyScalar(poolLevel(s.c) * POOL_K * Math.max(0, Math.min(1, s.h)));
   }
   function placeMarker() {
     const i = sel; markT = i >= 0 && list[i] ? 1 : 0;
@@ -173,7 +184,7 @@ export function mount(root, items, opts = {}) {
     const p = pos[i], r = list[i].n === 0 ? 0.74 : 0.17;
     marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
     beam.position.set(p.x, list[i].n === 0 ? 0.3 : 0, p.z); beam.scale.set(list[i].n === 0 ? 2.2 : 1, 1, list[i].n === 0 ? 2.2 : 1);
-    if (reduce) { markA = 1; marker.material.opacity = 0.65; beam.material.opacity = BEAM; beam.visible = true; }
+    if (reduce) { markA = 1; marker.material.opacity = 0.4; beam.material.opacity = BEAM; beam.visible = true; }
     dirty = true;
   }
 
@@ -181,6 +192,90 @@ export function mount(root, items, opts = {}) {
   function schedule(i, props, delay = 0) {
     if (reduce || delay <= 0) { Object.assign(tgt[i], props); return; }
     plan.push({ at: performance.now() + delay * 1000, i, props });
+  }
+
+  /* ---------- Kiến trúc: sàn đá, ba rãnh, tường gỗ thấp có hắt sáng chân tường ---------- */
+  // Kết cấu đá tự nhiên: hạt nhỏ và các mảng loang lớn, tạo bằng canvas (không tải tệp)
+  function stoneTex(seed, base, amp, warm) {
+    const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), im = g.createImageData(N, N); let x = seed;
+    const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N * N; i++) {
+      const v = base + (rn() - 0.5) * amp;
+      im.data[i * 4] = v * (warm ? 1.06 : 1); im.data[i * 4 + 1] = v * (warm ? 0.95 : 1); im.data[i * 4 + 2] = v * (warm ? 0.84 : 1); im.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    for (let k = 0; k < 70; k++) {
+      const px = rn() * N, py = rn() * N, r = 20 + rn() * 90, dark = rn() < 0.55;
+      const gr = g.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, dark ? 'rgba(0,0,0,.10)' : 'rgba(255,240,220,.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  const stoneMap = stoneTex(7, 150, 34, true); stoneMap.colorSpace = THREE.SRGBColorSpace;
+  const stoneRough = stoneTex(11, 205, 60, false);
+  // Vân gỗ dọc, mờ, không hoa văn: các thớ sáng tối rất nhẹ trên nền gỗ nâu đen
+  const woodTex = (() => {
+    const W = 1024, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); let x = 3; const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = 'rgb(128,104,84)'; g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 420; k++) { const px = rn() * W, w = 1 + rn() * 6; g.fillStyle = rn() < 0.5 ? `rgba(0,0,0,${0.05 + rn() * 0.12})` : `rgba(255,236,210,${0.03 + rn() * 0.05})`; g.fillRect(px, 0, w, H); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  })();
+  // Dải màu theo đỉnh (vertex color) cho lớp cộng sáng: đậm ở nguồn sáng giấu, nhạt dần theo bình phương, không có mép cứng
+  function fade(geo, f) {
+    const p = geo.attributes.position, cs = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const k = f(p.getX(i), p.getY(i), p.getZ(i)); cs[i * 3] = cs[i * 3 + 1] = cs[i * 3 + 2] = k; }
+    geo.setAttribute('color', new THREE.BufferAttribute(cs, 3)); return geo;
+  }
+  const washMat = (color, opacity, side) => new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side });
+  let grooves = [], wallMesh = null, R_WALL = 0;
+  const WALL_H = 1.1;
+  function buildRoom(rMax, rings) {
+    R_WALL = rMax + 2.2;
+    const rep = R_WALL / 2.2;
+    stoneMap.repeat.set(rep, rep); stoneRough.repeat.set(rep, rep);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(R_WALL + 0.05, 160),
+      new THREE.MeshStandardMaterial({ color: '#3E332A', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
+    floor.rotation.x = -Math.PI / 2; floor.name = 'floor'; world.add(floor);
+    // Ba rãnh tròn đồng tâm đúng bán kính ba vòng: lòng rãnh tối, đáy rãnh có một dải sáng hắt rất mảnh, quanh đó loang nhẹ
+    grooves = [];
+    for (let k = 0; k < rings; k++) {
+      const r = R0 + k * GAP;
+      const g = new THREE.Mesh(new THREE.RingGeometry(r - 0.05, r + 0.05, 256), new THREE.MeshBasicMaterial({ color: C.groove }));
+      g.rotation.x = -Math.PI / 2; g.position.y = 0.0015; g.name = 'groove'; world.add(g);
+      const core = new THREE.Mesh(new THREE.RingGeometry(r - 0.012, r + 0.012, 256), washMat(C.gold, 0, THREE.FrontSide));
+      fade(core.geometry, () => 1); core.rotation.x = -Math.PI / 2; core.position.y = 0.0025; core.renderOrder = 1;
+      const halo = new THREE.Mesh(fade(new THREE.RingGeometry(r - 0.16, r + 0.16, 256, 4), (x, y) => { const d = Math.abs(Math.hypot(x, y) - r) / 0.16; return (1 - d) * (1 - d); }), washMat(C.gold, 0, THREE.FrontSide));
+      halo.rotation.x = -Math.PI / 2; halo.position.y = 0.002; halo.renderOrder = 1;
+      world.add(core, halo);
+      grooves.push({ core, halo, a: 0, t: grooveTarget(k) });
+    }
+    // Tường gỗ cong thấp, chỉ vẽ mặt trong (BackSide): từ ngoài nhìn vào, nửa tường gần máy quay không vẽ nên không bao giờ che cảnh
+    wallMesh = new THREE.Mesh(new THREE.CylinderGeometry(R_WALL, R_WALL, WALL_H, 200, 1, true),
+      new THREE.MeshStandardMaterial({ color: '#9A7D62', map: woodTex, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
+    woodTex.repeat.set(Math.round(R_WALL * 1.2), 1);
+    wallMesh.position.y = WALL_H / 2; wallMesh.name = 'wall'; world.add(wallMesh);
+    // Hắt sáng từ khe giấu dưới chân tường: loang lên mặt tường và ra mặt sàn, mờ dần, không thấy nguồn
+    const up = new THREE.Mesh(fade(new THREE.CylinderGeometry(R_WALL - 0.01, R_WALL - 0.01, 0.95, 200, 6, true), (x, y) => { const k = 1 - (y + 0.475) / 0.95; return k * k; }),
+      washMat('#C9A97E', 0.3, THREE.BackSide));
+    up.position.y = 0.475; up.renderOrder = 1; up.name = 'wash';
+    const out = new THREE.Mesh(fade(new THREE.RingGeometry(R_WALL - 1.4, R_WALL, 200, 6), (x, y) => { const k = 1 - (R_WALL - Math.hypot(x, y)) / 1.4; return k * k; }),
+      washMat('#C9A97E', 0.13, THREE.FrontSide));
+    out.rotation.x = -Math.PI / 2; out.position.y = 0.003; out.renderOrder = 1; out.name = 'wash';
+    world.add(up, out);
+  }
+  // Rãnh của gian đang xem (hoặc cả ba khi xem toàn bộ) sáng hơn; các rãnh khác lắng xuống
+  const grooveTarget = k => hall < 0 || hall >= RINGS || hall === k ? 1 : 0.35;
+  function stepGrooves(dt) {
+    for (let k = 0; k < grooves.length; k++) {
+      const g = grooves[k]; g.t = grooveTarget(k);
+      if (Math.abs(g.t - g.a) < 1e-3 && g.core.material.opacity) continue;
+      g.a = reduce ? g.t : g.a + (g.t - g.a) * (1 - Math.exp(-dt * 2.5));
+      g.core.material.opacity = 0.17 * g.a; g.halo.material.opacity = 0.07 * g.a; dirty = true;
+    }
   }
 
   function build(data, entrance) {
@@ -194,28 +289,25 @@ export function mount(root, items, opts = {}) {
     const rings = Math.min(RINGS, Math.max(1, ...list.map(d => ringOf(d) + 1)));
     rFar = Math.max(R0 + (rings - 1) * GAP, ...pos.map(p => Math.hypot(p.x, p.z)));
     const rMax = rFar;
-    scene.fog.far = Math.max(34, 26 + rFar);
+    scene.fog.far = Math.max(48, 34 + rFar * 1.1);
 
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(rMax + 2.4, 128), new THREE.MeshStandardMaterial({ color: C.floor, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; world.add(floor);
-    const lineMat = new THREE.MeshBasicMaterial({ color: C.line });
+    buildRoom(rMax, rings);
     labels = [];
     for (let k = 0; k < rings; k++) {
-      const r = R0 + k * GAP, ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.006, r + 0.006, 256), lineMat);
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; world.add(ring);
+      const r = R0 + k * GAP;
       const lb = floorLabel(`${pad(k * PER_RING + 1)} – ${pad(k * PER_RING + PER_RING)}`, r);
       lb.userData.show = entrance && !reduce ? performance.now() + (0.6 + k * 0.45) * 1000 : 0;
       if (!lb.userData.show) lb.material.opacity = 1;
       labels.push(lb); world.add(lb);
     }
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.3, 64), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 0.9 }));
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.3, 64), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 0.7, metalness: 0.25 }));
     plinth.position.y = 0.15; world.add(plinth);
 
     const n = list.length;
     const rodGeo = new THREE.CylinderGeometry(1, 1, 1, 12); rodGeo.translate(0, 0.5, 0);
     rods = new THREE.InstancedMesh(rodGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 }), n);
     rods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 1 }), n);
+    bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: C.bronze, roughness: 0.75, metalness: 0.2 }), n);
     proxies = new THREE.InstancedMesh(rodGeo, new THREE.MeshBasicMaterial({ visible: false }), n);
     pools = new THREE.InstancedMesh(poolGeo, poolMat, n); pools.renderOrder = 1;
     cur = []; tgt = [];
@@ -311,9 +403,15 @@ export function mount(root, items, opts = {}) {
   }
   function closeup(i) {
     const p = pos[i], d = list[i], t = new THREE.Vector3(p.x, p.y + heightOf(d) * 0.55, p.z);
-    const out = d.n === 0 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(p.x, 0, p.z).normalize();
+    // Pháp khí rải rác (gần tường): máy quay đứng phía tâm phòng nhìn ra, tường gỗ làm nền phía sau, máy quay không ra ngoài tường
+    const out = d.n === 0 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(p.x, 0, p.z).normalize().multiplyScalar(d.n > LAST ? -1 : 1);
     const f = fit(), dist = (d.n === 0 ? 3.6 : 3.3) * f;
     return { target: t, cam: t.clone().add(out.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.95, 0)) };
+  }
+  // Tư thế tầm mắt của chế độ khám phá: đứng trên lối đi sát mép trong vòng k, lùi sau pháp khí một cung 2.2 m (vòng ngoài 2.4 m)
+  function eyePose(k, s) {
+    const R = R0 + k * GAP, rc = R - 0.75, th = -s * (Math.PI * 2 / PER_RING), back = (k === RINGS - 1 ? 2.4 : 2.2) / rc;
+    return { target: new THREE.Vector3(R * Math.sin(th), 0.8, R * Math.cos(th)), cam: new THREE.Vector3(rc * Math.sin(th + back), 1.15, rc * Math.cos(th + back)) };
   }
   const sph = v => new THREE.Spherical().setFromVector3(v);
   function fly(to) {
@@ -360,7 +458,7 @@ export function mount(root, items, opts = {}) {
     if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; pools.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
     if (Math.abs(markT - markA) > 1e-3) {
       markA += (markT - markA) * (1 - Math.exp(-dt * 8)); if (Math.abs(markT - markA) <= 1e-3) markA = markT;
-      marker.material.opacity = markA * 0.65; marker.visible = markA > 0;
+      marker.material.opacity = markA * 0.4; marker.visible = markA > 0;
       beam.material.opacity = markA * BEAM; beam.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
@@ -497,6 +595,7 @@ export function mount(root, items, opts = {}) {
     const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now;
     stepCamera(now);
     stepRods(now, dt);
+    stepGrooves(dt);
     stepZoom(dt);
     // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng bắt đầu xoay, tăng tốc dần trong vài giây
     const want = !reduce && !anim && sel < 0 && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
@@ -514,7 +613,38 @@ export function mount(root, items, opts = {}) {
   // Móc kiểm tra: chỉ bật khi địa chỉ có ?test3d (tools/check-3d.cjs đọc cảnh và máy quay qua đây)
   if (/[?&]test3d\b/.test(location.search)) window.__g3d = {
     THREE, scene, renderer, camera, controls,
-    state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim })
+    state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim }),
+    rodLum: () => Math.max(...cur.map(c => lum(c.c)), ...tgt.map(t => lum(t.c))),
+    poolRatio: () => Math.max(...tgt.map(t => poolLevel(t.c))),
+    // Xem thử ở tầm mắt trên lối đi sát mép trong vòng k, nhìn pháp khí ở ô slot (khung nhìn khám phá đã duyệt)
+    look(k, slot) { const p = eyePose(k, slot); anim = null; camera.fov = 50; camera.updateProjectionMatrix(); controls.target.copy(p.target); camera.position.copy(p.cam); controls.update(); dirty = true; },
+    lookWall(n) {
+      const i = list.findIndex(d => d.n === n), p = pos[i], dir = new THREE.Vector3(p.x, 0, p.z).normalize();
+      anim = null; camera.fov = 50; camera.updateProjectionMatrix();
+      controls.target.set(p.x, 0.8, p.z); camera.position.copy(dir.clone().multiplyScalar(Math.hypot(p.x, p.z) - 2.4)).setY(1.15); controls.update(); dirty = true;
+    },
+    wallCheck() {
+      const poses = [], base = overview(-1);
+      for (const dist of [controls.minDistance, base.cam.distanceTo(base.target), controls.maxDistance])
+        for (let a = 0; a < 24; a++) {
+          const v = base.cam.clone().sub(base.target).setLength(dist).applyAxisAngle(new THREE.Vector3(0, 1, 0), a * Math.PI / 12);
+          poses.push({ name: `orbit d${dist.toFixed(1)} a${a}`, cam: base.target.clone().add(v) });
+        }
+      for (let k = 0; k <= RINGS; k++) poses.push({ name: 'gian ' + k, cam: overview(k).cam });
+      for (const n of [0, 1, 50, 150, 151, 152, 153, 154, 155, 156]) { const i = list.findIndex(d => d.n === n); if (i >= 0) poses.push({ name: 'ho so ' + n, cam: closeup(i).cam }); }
+      for (let k = 0; k < RINGS; k++) for (let sl = 0; sl < PER_RING; sl += 5) poses.push({ name: `kham pha ${k}/${sl}`, cam: eyePose(k, sl).cam });
+      const rc = new THREE.Raycaster(), blocked = []; let pairs = 0;
+      wallMesh.updateMatrixWorld();
+      for (const ps of poses) list.forEach((d, i) => {
+        for (const y of [heightOf(d) * 0.5, heightOf(d)]) {
+          const pt = pos[i].clone(); pt.y += y;
+          const dir = pt.clone().sub(ps.cam), dist = dir.length(); rc.set(ps.cam, dir.normalize()); rc.far = dist - 1e-3;
+          pairs++;
+          if (rc.intersectObject(wallMesh, false).length) blocked.push(ps.name + ' → số ' + d.n);
+        }
+      });
+      return { wall: !!wallMesh, visible: !!wallMesh && wallMesh.visible && wallMesh.parent === world, poses: poses.length, pairs, blocked };
+    }
   };
   let intro = false;
   function begin() {
