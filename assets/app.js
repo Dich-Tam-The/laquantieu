@@ -1,4 +1,4 @@
-/* 150 Cây Tiêu & 01 Shaku Hachi
+/* La Quán Tiêu
    Dữ liệu: Google Sheets "Tiêu Sách" (Sheet1), dự phòng bằng data/snapshot.js.
    Giao diện chỉ hiển thị những gì có trong dữ liệu. Không tạo nội dung thay thế. */
 (()=>{
@@ -8,7 +8,8 @@ const CONFIG={
   sheetId:'1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I',
   sheetName:'Sheet1',
   range:'A2:P',
-  site:'150 Cây Tiêu & 01 Shaku Hachi'
+  spinSheet:'Anh360',   // trang "Ảnh xoay 360°": số hiệu + chuỗi ảnh chụp quanh hiện vật (xem docs/bang-anh-360.xlsx)
+  site:'La Quán Tiêu'
 };
 
 /* ---------- Tiện ích ---------- */
@@ -31,7 +32,8 @@ function toItem(r){const src=+r[0];return{
   the:clean(r[2]), ke:String(r[3]||'').replace(/\r/g,'').trim(),
   giai:clean(r[4]), ung:clean(r[5]), note:clean(r[6]),
   anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
-  bo:clean(r[10]), nhom:String(r[11]||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean)
+  bo:clean(r[10]), nhom:String(r[11]||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean),
+  spin:[], x360:!!String(r[9]||'').trim()
 }}
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
 // Tên hiển thị (không sửa dữ liệu gốc): "Tú Ban Tiêu (số 0.151. Shakuhachi)" → "Tú Ban Tiêu (Shaku Hachi)".
@@ -40,17 +42,21 @@ const dname=d=>d.name.replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i,
 const label=d=>d.n===0?'Pháp khí số 0 · Shaku Hachi':'Pháp khí số '+pad(d.n);
 const kind=d=>d.n===0?'Shaku Hachi':'Tiêu';
 
-// Số hiệu chính thức lấy từ cột P. Nếu cột P chưa đủ, tự quy đổi: Shaku Hachi = 0, các cây còn lại 1–150 theo thứ tự cột A.
+// Số hiệu chính thức lấy từ cột P. Nếu cột P chưa đủ, tự quy đổi: Shaku Hachi = 0, các cây còn lại 1, 2, 3… theo thứ tự cột A.
 function number(items){
   items.sort((a,b)=>a.src-b.src);
   if(items.every(d=>/^\d+$/.test(d.so)))items.forEach(d=>d.n=+d.so);
   else{let k=1;items.forEach(d=>{d.n=isShaku(d)?0:k++})}
   items.sort((a,b)=>a.n-b.n);
-  const ok=items.length===151&&items.every((d,i)=>d.n===i);
-  if(!ok)console.warn('Số hiệu không khớp cấu trúc 0 + 1–150',items.map(d=>[d.src,d.n,d.name]));
+  const ok=items.every((d,i)=>d.n===i);
+  if(!ok)console.warn('Số hiệu không liền mạch từ 0 (thiếu hoặc trùng số)',items.map(d=>[d.src,d.n,d.name]));
   return items;
 }
-let DATA=number((window.TIEU_SNAPSHOT||[]).map(toItem));
+// Ảnh xoay 360° (trang Anh360): { số hiệu: {f:[link ảnh theo thứ tự], l:true nếu xoay ngược} }. Cần ít nhất 8 ảnh.
+const SPIN_MIN=8;
+let SPIN=window.TIEU_SPIN||{};
+function attachSpin(items){items.forEach(d=>{const s=SPIN[d.n];d.spin=s&&s.f.length>=SPIN_MIN?(s.l?s.f.slice().reverse():s.f):[];d.x360=!!(d.v360||d.spin.length)});return items}
+let DATA=attachSpin(number((window.TIEU_SNAPSHOT||[]).map(toItem)));
 const byN=n=>DATA.find(d=>d.n===n);
 const ZERO=()=>byN(0);
 const byQR=code=>DATA.find(d=>d.ma===+code);
@@ -144,7 +150,7 @@ function renderHall(){
 
 /* ---------- Không gian trưng bày ---------- */
 const state={filter:'all',query:'',bo:'',nhom:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
-const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['v360','360°'],['video','Video']];
+const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['x360','360°'],['video','Video']];
 function fillSelect(el,lbl,vals,cur){
   vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
   el.innerHTML=`<option value="">${lbl}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
@@ -166,7 +172,7 @@ function entryHTML(d){
     <div class="cartel"><span class="no">${NO(d)}</span><span class="kind">${kind(d)}</span><h3>${esc(dname(d))}</h3>${d.the?`<p>${esc(d.the)}</p>`:''}</div></a>`;
 }
 function rowHTML(d){
-  const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.v360&&'360°',d.video&&'Video'].filter(Boolean);
+  const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.x360&&'360°',d.video&&'Video'].filter(Boolean);
   return `<a class="row" href="#${hid(d.n)}"><span class="no">${NO(d)}</span><b>${esc(dname(d))}</b><i>${esc(d.the)}</i><span>${has.join(' · ')}</span></a>`;
 }
 // Gian trưng bày: theo Bộ nếu Sheet đã điền, nếu chưa thì theo khoảng 50 số hiệu.
@@ -218,15 +224,39 @@ function verseHTML(ke){
   return ke.split(/\n\s*\n/).map(st=>`<p>${st.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>`<span class="ln" style="transition-delay:${(k++)*0.22}s">${esc(l)}</span>`).join('')}</p>`).join('');
 }
 const NONE='Chưa có tư liệu';
+/* Xoay 360° từ chuỗi ảnh: kéo ngang (chuột hoặc ngón tay) hay phím ← → để đổi góc chụp.
+   Tải trước mọi ảnh; khi đủ thì tự xoay chậm một vòng (trừ khi người xem tắt chuyển động), chạm vào là dừng. */
+let spinStop=null;
+function spinView(st,frames,title){
+  const n=frames.length,src=frames.map(u=>imgSrc(u,1200));
+  st.innerHTML=`<div class="spin" tabindex="0" role="slider" aria-label="${esc(title)}" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="1">
+    <img src="${esc(src[0])}" alt="${esc(title)}" draggable="false" decoding="async"><span class="spin-load" aria-hidden="true"><i></i></span></div>`;
+  const box=st.firstElementChild,img=box.querySelector('img'),bar=box.querySelector('.spin-load i');
+  let cur=0,ready=0,auto=0,raf=0,dead=false,drag=null;
+  const set=k=>{k=((Math.round(k)%n)+n)%n;if(k===cur)return;cur=k;img.src=src[k];box.setAttribute('aria-valuenow',k+1)};
+  const stopAuto=()=>{if(raf)cancelAnimationFrame(raf);raf=0;auto=-1};
+  const start=()=>{if(dead||auto||REDUCE)return;auto=1;const t0=performance.now(),D=Math.max(4000,n*160);
+    const f=t=>{if(auto<0)return;const p=(t-t0)/D;set(p*n);if(p<1)raf=requestAnimationFrame(f);else set(0)};raf=requestAnimationFrame(f)};
+  const pre=src.map(u=>{const im=new Image();im.decoding='async';
+    im.onload=im.onerror=()=>{if(dead)return;ready++;bar.style.width=(ready/n*100)+'%';if(ready===n){box.classList.add('ok');start()}};im.src=u;return im});
+  box.addEventListener('pointerdown',e=>{stopAuto();drag={x:e.clientX,k:cur};box.setPointerCapture(e.pointerId);box.classList.add('grab')});
+  box.addEventListener('pointermove',e=>{if(!drag)return;const w=box.clientWidth||1;set(drag.k-(e.clientX-drag.x)/w*n*1.2)});
+  const up=()=>{drag=null;box.classList.remove('grab')};
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  box.addEventListener('keydown',e=>{const k={ArrowRight:-1,ArrowLeft:1}[e.key];if(!k)return;e.preventDefault();stopAuto();set(cur+k)});
+  return()=>{dead=true;stopAuto();pre.forEach(im=>im.onload=im.onerror=null)};
+}
 function renderDetail(n){
   const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
   const items=links(d.anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
+  // Ảnh xoay 360° đặt lên đầu: đây là cách xem hiện vật đầy đủ nhất
+  if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
   const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
   const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
   const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
-  const docs=[['Ảnh',d.anh],['360°',d.v360],['Kệ',d.ke],['Video',d.video]];
+  const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',d.video]];
   $('v-detail').innerHTML=`
   <div class="wrap">
     <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
@@ -239,7 +269,7 @@ function renderDetail(n){
         <div class="vit" id="stage"></div>
         <div class="vis-bar">${items.length>1?`<div class="thumbs" role="group" aria-label="Chọn góc nhìn">${items.map((m,j)=>m.k==='img'
           ?`<button data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><img src="${esc(imgSrc(m.u,200))}" alt="" loading="lazy"></button>`
-          :`<button class="t360" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
+          :`<button class="t360${m.k==='spin'?' tspin':''}" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
           <span class="vis-cap" id="viscap"></span></div>
       </section>
       <section class="dossier facts-wrap" aria-label="Hồ sơ">
@@ -261,8 +291,10 @@ function renderDetail(n){
   const show=j=>{
     const st=$('stage'),cap=$('viscap');
     if(!items.length){st.innerHTML=`<div class="void"><i></i><span>Tư liệu hình ảnh đang được thực hiện</span></div>`;cap.textContent='';return}
-    const m=items[j],imgs=items.filter(x=>x.k==='img').length;st.innerHTML=mediaHTML(m.u,m.k,`${name}: ${m.t}`);
-    cap.textContent=m.k==='v360'?'Góc nhìn 360° · kéo để xoay':(imgs>1?`${m.t} / ${imgs}`:'');
+    if(spinStop){spinStop();spinStop=null}
+    const m=items[j],imgs=items.filter(x=>x.k==='img').length;
+    if(m.k==='spin')spinStop=spinView(st,d.spin,`${name}: ${m.t}`);else st.innerHTML=mediaHTML(m.u,m.k,`${name}: ${m.t}`);
+    cap.textContent=m.k==='v360'||m.k==='spin'?'Góc nhìn 360° · kéo để xoay':(imgs>1?`${m.t} / ${imgs}`:'');
     document.querySelectorAll('.thumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===j));
   };
   show(0);
@@ -302,7 +334,7 @@ function renderBo(){
   $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
     document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
   rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
-  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 /* ---------- Chỉ mục Kệ ---------- */
@@ -315,12 +347,12 @@ function renderKe(){
       return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${esc(first)}</blockquote></a>`}).join('')}</div>
   </div>`;
   rv(document.querySelectorAll('#v-ke .index-head>*,#v-ke .verses a'));
-  setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 /* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
 function renderArchive(){
-  const cols=[['the','Thể tánh'],['giai','Giải nghĩa'],['ung','Ứng dụng'],['ke','Kệ'],['anh','Ảnh'],['v360','360°'],['video','Video']];
+  const cols=[['the','Thể tánh'],['giai','Giải nghĩa'],['ung','Ứng dụng'],['ke','Kệ'],['anh','Ảnh'],['x360','360°'],['video','Video']];
   const cnt=k=>DATA.filter(d=>d[k]).length;
   $('v-luu-tru').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Lưu trữ</p><h1 class="title-l" style="margin-top:16px">Sổ đăng ký tư liệu</h1>
@@ -333,7 +365,7 @@ function renderArchive(){
     </table></div>
   </div>`;
   rv(document.querySelectorAll('#v-luu-tru .index-head>*,#v-luu-tru .archive-sum,#v-luu-tru tbody tr'));
-  setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập La Quán Tiêu.');
 }
 
 
@@ -345,14 +377,14 @@ function renderGallery(){
   const el=$('v-3d');
   setMh();
   if(!el.firstElementChild){
-    const rings=Math.ceil(FLUTES().reduce((a,d)=>Math.max(a,d.n),0)/50),R=['I','II','III','IV','V','VI'];
+    const top=FLUTES().reduce((a,d)=>Math.max(a,d.n),0),rings=Math.min(3,Math.ceil(top/50)),scat=top>150,R=['I','II','III'];
     el.innerHTML=`<div class="g3d">
-      <canvas tabindex="0" role="img" aria-label="Không gian trưng bày 3D: pháp khí số 0 ở trung tâm, các cây tiêu đứng trên ${rings} vòng. Phím mũi tên để chọn pháp khí, Enter để mở hồ sơ."></canvas>
+      <canvas tabindex="0" role="img" aria-label="Không gian trưng bày 3D: pháp khí số 0 ở trung tâm, các cây tiêu đứng trên ${rings} vòng${scat?', các cây từ số 151 đặt rải rác quanh phòng':''}. Phím mũi tên để chọn pháp khí, Enter để mở hồ sơ."></canvas>
       <div class="g3d-tag" aria-hidden="true" hidden></div>
       <header class="g3d-head"><p class="eyebrow">Không gian 3D</p><h1 class="title-m">Phòng trưng bày</h1>
         <p class="g3d-note">Mỗi trụ đứng đánh dấu vị trí của một pháp khí. Mô hình 3D của từng pháp khí sẽ lần lượt thay vào.</p></header>
       <div class="g3d-tools">
-        <div class="g3d-halls" role="group" aria-label="Chọn gian"><button type="button" data-ring="-1" aria-pressed="true">Toàn bộ</button><button type="button" data-ring="-2" aria-pressed="false">Số 0</button>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}</div>
+        <div class="g3d-halls" role="group" aria-label="Chọn gian"><button type="button" data-ring="-1" aria-pressed="true">Toàn bộ</button><button type="button" data-ring="-2" aria-pressed="false">Số 0</button>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}${scat?'<button type="button" data-ring="3" aria-pressed="false">Quanh phòng</button>':''}</div>
         <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Đến số hoặc tên…" aria-label="Tìm pháp khí trong không gian 3D" autocomplete="off"></label>
       </div>
       <aside class="g3d-card" aria-live="polite" hidden></aside>
@@ -360,10 +392,10 @@ function renderGallery(){
       <div class="g3d-fail" hidden><p>Thiết bị này chưa hiển thị được không gian 3D.</p><a class="go" href="#danh-muc">Xem danh mục pháp khí</a></div>
     </div>`;
   }
-  setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
-  import('./gallery3d.js').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  import('./gallery3d.js?v=20261215d').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
@@ -477,6 +509,7 @@ setMh();window.addEventListener('resize',setMh);window.addEventListener('load',s
 
 /* ---------- Đồng bộ Google Sheets ---------- */
 async function live(){
+  const sp=liveSpin();   // đọc trang Anh360 song song với Sheet1
   try{
     const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.sheetName)}&range=${CONFIG.range}`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
@@ -485,9 +518,32 @@ async function live(){
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
       .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
-    if(rows.length){DATA=number(rows.map(toItem));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
-  }catch(e){document.documentElement.dataset.source='snapshot'}
+    await sp;
+    if(rows.length){DATA=attachSpin(number(rows.map(toItem)));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
+  }catch(e){document.documentElement.dataset.source='snapshot';
+    if(await sp){attachSpin(DATA);renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y)}}
   resolvePending();
+}
+
+// Trang Anh360 (ảnh xoay 360°). Kiểm tra hàng tiêu đề để chắc đúng trang: gviz trả về trang đầu tiên nếu tên trang không tồn tại.
+async function liveSpin(){
+  try{
+    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.spinSheet)}&range=A1:AZ`;
+    const txt=await (await fetch(url,{cache:'no-store'})).text();
+    const map=parseSpin(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
+    if(map){SPIN=map;return true}
+  }catch(e){}
+  return false;
+}
+function parseSpin(j){
+  if(!j.table)return null;
+  const v=c=>c==null||c.v==null?'':String(c.v).trim(),rows=j.table.rows.map(r=>r.c||[]);
+  // Chỉ kiểm tra cột B và F: gviz có thể bỏ chữ ở hàng tiêu đề của cột toàn số (cột A).
+  if(!rows.length||!fold(v(rows[0][1])).startsWith('ten')||fold(v(rows[0][5]))!=='anh 1')return null;
+  const out={};
+  rows.slice(1).forEach(c=>{const n=v(c[0]);if(!/^\d+$/.test(n.replace(/\.0$/,'')))return;
+    const f=c.slice(5).flatMap(x=>links(v(x)));if(f.length)out[+n]={f,l:/^tr/i.test(fold(v(c[4])))}});
+  return out;
 }
 
 initialURL();renderFilters();route();live();

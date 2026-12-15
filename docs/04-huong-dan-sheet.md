@@ -34,6 +34,25 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 3. Bộ lọc **Có ảnh**, **Có 360°**, **Có video**, **Bộ** và **Nhóm chức năng** tự xuất hiện trên website khi có ít nhất một pháp khí được điền cột tương ứng.
 4. Đường dẫn QR của mỗi pháp khí: `https://dich-tam-the.github.io/laquantieu/c/<Mã web>`, ví dụ `…/c/004`.
 
+## Ảnh xoay 360° (trang “Anh360”)
+
+Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 360° ghép từ ảnh chụp**: chụp một loạt ảnh quanh hiện vật, dán link vào trang “Anh360”, website tự ghép lại để người xem kéo ngang mà xoay.
+
+**Tạo trang (một lần):** mở bảng tính “Tiêu Sách” → Tệp → Nhập → Tải lên tệp [`docs/bang-anh-360.xlsx`](bang-anh-360.xlsx) → chọn **Chèn (các) trang tính mới**. Giữ nguyên tên trang `Anh360` và hàng tiêu đề.
+
+| Cột | Nội dung | Ai điền |
+|---|---|---|
+| A | Số hiệu trên website (Shaku Hachi = 0), đã điền sẵn 0–156 | Người quản trị thêm dòng mới |
+| B | Tên pháp khí (chỉ để dễ nhìn) | Người quản trị |
+| C | Số ảnh | **Tự động** |
+| D | Trạng thái: chưa có ảnh / cần thêm ảnh / xoay được 360° | **Tự động** |
+| E | Chiều xoay: trống hoặc “Phải” = chụp theo chiều kim đồng hồ nhìn từ trên xuống; “Trái” = ngược lại | Người quản trị |
+| F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Người quản trị |
+
+- Cần **ít nhất 8 ảnh** (mỗi lần xoay 45°); nên chụp **36 ảnh** (mỗi lần 10°) với máy ảnh cố định trên chân, hiện vật đặt trên bàn xoay, ánh sáng và khung hình không đổi.
+- Ảnh trên Google Drive phải chia sẻ “Bất kỳ ai có đường liên kết”. Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
+- Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
+
 ## Không gian 3D
 
 Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng trưng bày tròn: pháp khí số 0 ở trung tâm, mỗi gian 50 cây tiêu là một vòng. Pháp khí chưa có mô hình hiện bằng một trụ đứng đánh dấu vị trí.

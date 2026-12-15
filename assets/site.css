@@ -695,3 +695,11 @@ a.vit{display:block}
 .bo-group{padding-top:var(--s6);scroll-margin-top:96px}
 .bo-group h2{display:flex;align-items:baseline;gap:14px;font:500 clamp(16px,1.4vw,19px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--tx-l);padding-bottom:var(--s3);border-bottom:1px solid var(--line-l2)}
 main:focus{outline:none}
+
+/* Xoay 360° từ chuỗi ảnh */
+.vit .spin{position:absolute;inset:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:-3px}
+.vit .spin.grab{cursor:grabbing}
+.vit .spin img{pointer-events:none}
+.spin-load{position:absolute;left:20%;right:20%;bottom:18px;height:1px;background:var(--line-2);transition:opacity .4s}
+.spin-load i{display:block;height:100%;width:0;background:var(--tx);transition:width .2s}
+.spin.ok .spin-load{opacity:0}
