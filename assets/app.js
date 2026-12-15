@@ -372,7 +372,7 @@ function renderArchive(){
 /* ---------- Không gian trưng bày 3D ----------
    Thư viện 3D chỉ được tải khi người xem mở trang này (assets/gallery3d.js). */
 let g3d=null,g3dLoading=false;
-const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||''}));
+const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||'',giai:d.giai,ung:d.ung,ke:d.ke}));
 function renderGallery(){
   const el=$('v-3d');
   setMh();
@@ -384,18 +384,22 @@ function renderGallery(){
       <header class="g3d-head"><p class="eyebrow">Không gian 3D</p><h1 class="title-m">Phòng trưng bày</h1>
         <p class="g3d-note">Mỗi trụ đứng đánh dấu vị trí của một pháp khí. Mô hình 3D của từng pháp khí sẽ lần lượt thay vào.</p></header>
       <div class="g3d-tools">
-        <div class="g3d-halls" role="group" aria-label="Chọn gian"><button type="button" data-ring="-1" aria-pressed="true">Toàn bộ</button><button type="button" data-ring="-2" aria-pressed="false">Số 0</button>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}${scat?'<button type="button" data-ring="3" aria-pressed="false">Quanh phòng</button>':''}</div>
-        <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Đến số hoặc tên…" aria-label="Tìm pháp khí trong không gian 3D" autocomplete="off"></label>
+        <div class="g3d-ctl">
+          <div class="g3d-bar" role="group" aria-label="Điều khiển không gian 3D"><button type="button" data-act="overview" aria-pressed="true">Toàn cảnh</button><button type="button" data-act="explore" aria-pressed="false">Khám phá</button><button type="button" data-act="exit" hidden>Thoát khám phá</button><button type="button" data-act="center">Trở về tâm</button><button type="button" data-act="close" hidden>Đóng hồ sơ</button><button type="button" data-act="sound" aria-pressed="false">Âm thanh</button></div>
+          <div class="g3d-halls" role="group" aria-label="Chọn vòng"><span class="g3d-lbl" aria-hidden="true">Chọn vòng</span>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}${scat?'<button type="button" data-ring="3" aria-pressed="false">Quanh phòng</button>':''}</div>
+        </div>
+        <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Tìm pháp khí…" aria-label="Tìm pháp khí" autocomplete="off"></label>
       </div>
+      <div class="g3d-walk" hidden><p class="g3d-pos" aria-live="polite"></p><div class="g3d-prog" aria-hidden="true">${'<i></i>'.repeat(50)}</div></div>
       <aside class="g3d-card" aria-live="polite" hidden></aside>
-      <p class="g3d-hint"><span class="h-l">Kéo để xoay · cuộn hoặc chụm để phóng to · chọn một trụ để xem</span><span class="h-s">Kéo để xoay · chạm một trụ để xem</span></p>
+      <p class="g3d-hint"><span class="h-l">Kéo để xoay · cuộn hoặc chụm để phóng to · chọn một trụ để xem</span><span class="h-s">Kéo để xoay · chạm một trụ để xem</span><span class="h-w h-wl">Kéo ngang hoặc ← → để đi dọc vòng · chạm một pháp khí để xem hồ sơ</span><span class="h-w h-ws">Kéo ngang để đi dọc vòng · chạm một pháp khí để xem hồ sơ</span></p>
       <div class="g3d-fail" hidden><p>Thiết bị này chưa hiển thị được không gian 3D.</p><a class="go" href="#danh-muc">Xem danh mục pháp khí</a></div>
     </div>`;
   }
   setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
-  import('./gallery3d.js?v=20261215d').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  import('./gallery3d.js?v=20261216a').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
