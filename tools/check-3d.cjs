@@ -317,6 +317,15 @@ async function lifecycle(browser) {
   await page.keyboard.press('Escape'); await page.waitForTimeout(500); await page.mouse.click(700, 500); await page.waitForTimeout(3000);
   s = await st(page);
   ok(t + 'chạm giữa đường bay ra khỏi khám phá: fov về 35', Math.abs(s.fov - 35) < 0.01 && !s.walk, 'fov ' + s.fov + ' ' + s.mode);
+  // Thoát khám phá, 500 ms sau (đang bay) tìm 27, rồi Escape: gian trở về đúng 35°
+  await page.click('.g3d-halls button[data-ring="1"]'); await settle(page);
+  await page.evaluate(() => window.__g3d.api.explore(1, 10)); await settle(page); await walkSettle(page);
+  await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  await find(page, '27'); await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await settle(page); await page.waitForTimeout(3000);
+  s = await st(page);
+  const hallCam = await page.evaluate(() => window.__g3d.api && window.__g3d.hallPose(1));
+  const dc = Math.hypot(s.cam[0] - hallCam[0], s.cam[1] - hallCam[1], s.cam[2] - hallCam[2]);
+  ok(t + 'trở về sau khi bị ngắt giữa đường bay: fov 35 và đúng tư thế Gian II', s.mode === 'hall' && Math.abs(s.fov - 35) < 0.01 && dc < 0.05, s.mode + ' fov ' + s.fov + ' lệch ' + dc);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
 }

@@ -113,7 +113,7 @@ export function mount(root, items, opts = {}) {
   let simT = 0;                              // thời gian của cảnh (giây), dùng để đo nhịp chuyển động khi kiểm tra
   let dirty = true, visible = false, raf = 0, anim = null, lastT = 0, idleAt = performance.now();
   controls.addEventListener('change', () => { dirty = true; placeTag(); });
-  controls.addEventListener('start', () => wake());
+  controls.addEventListener('start', () => { wake(); restPose = null; });
 
   /* ---------- Bố cục ---------- */
   let list = [], pos = [], world = new THREE.Group(); scene.add(world);
@@ -436,8 +436,10 @@ export function mount(root, items, opts = {}) {
   // Huỷ đường bay giữa chừng (người xem chạm, kéo, cuộn): máy quay dừng tại chỗ, nhưng phần kết thúc vẫn chạy
   // (trạng thái sau khi vào phòng, góc nhìn đích tiếp tục chuyển êm trong vòng vẽ), nên không bao giờ kẹt giữa hai trạng thái
   function stopAnim() { if (!anim) return; const done = anim.done; anim = null; if (done) done(); }
+  // Tư thế nghỉ của trạng thái hiện tại (đích của đường bay gần nhất); bỏ đi khi người xem tự xoay / thu phóng máy quay
+  let restPose = null;
   function fly(to, fov = FOV, done = null) {
-    fovTo = fov;
+    fovTo = fov; restPose = { cam: to.cam.clone(), target: to.target.clone() };
     if (reduce) { controls.target.copy(to.target); camera.position.copy(to.cam); setFov(fov); controls.update(); dirty = true; anim = null; if (done) done(); return; }
     const ft = controls.target.clone(), fc = camera.position.clone();
     // Nội suy quanh tâm phòng theo toạ độ cầu: góc quay đi đường ngắn nhất, nên máy quay lượn vòng chứ không cắt ngang
@@ -538,7 +540,7 @@ export function mount(root, items, opts = {}) {
   const BACK_MAX = 8;
   function setMode(m) { mode = m; root.dataset.state = m; controls.enabled = !walk; if (!walk) { shownSlot = -1; root.dataset.walk = ''; } }
   function snapshot() {
-    return { mode: mode === 'enter' ? 'overview' : mode, hall, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, walk: walk && { k: walk.k, t: walk.t } };
+    return { mode: mode === 'enter' ? 'overview' : mode, hall, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: (restPose ? restPose.cam : camera.position).clone(), target: (restPose ? restPose.target : controls.target).clone(), fov: fovTo, walk: walk && { k: walk.k, t: walk.t } };
   }
   function pushBack() { back.push(snapshot()); if (back.length > BACK_MAX) back.shift(); }
   const pressHall = v => ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.ring === String(v)));
@@ -667,7 +669,7 @@ export function mount(root, items, opts = {}) {
     e.preventDefault(); e.stopPropagation();
     idleAt = performance.now(); controls.autoRotate = false; spin = 0;
     if (walk) { const now = performance.now(); if (Math.abs(e.deltaY) > 2 && now - wheelAt > 450) { wheelAt = now; walkStep(Math.sign(e.deltaY)); syncDetail(); } return; }
-    stopAnim();
+    stopAnim(); restPose = null;
     const dy = THREE.MathUtils.clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160);
     const r = zoomTo || camera.position.distanceTo(controls.target);
     zoomTo = THREE.MathUtils.clamp(r * Math.exp(dy * 0.0011), controls.minDistance, controls.maxDistance);
@@ -755,6 +757,7 @@ export function mount(root, items, opts = {}) {
     spin += (want - spin) * (1 - Math.exp(-dt * 0.7));
     if (spin < 1e-3 && !want) spin = 0;
     controls.autoRotateSpeed = spin; controls.autoRotate = spin > 0;
+    if (spin > 0) restPose = null;               // phòng đang tự xoay: tư thế nghỉ là chỗ máy quay đang đứng
     // Quán tính giống nhau trên màn 60 Hz hay 120 Hz
     controls.dampingFactor = 1 - Math.pow(1 - DAMP, dt * 60);
     // Khi đi dọc vòng, OrbitControls tạm nghỉ: máy quay tự hướng về điểm nhìn (kể cả trong lúc bay vào / bay ra)
@@ -771,6 +774,7 @@ export function mount(root, items, opts = {}) {
     state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim, simT,
       back: back.length, walk: walk && { k: walk.k, s: walk.s, t: walk.t, n: walk.k * PER_RING + walkSlot() + 1 } }),
     // Toạ độ màn hình (−1…1) của điểm giữa pháp khí số n theo máy quay hiện tại; z > 1 là ở sau lưng máy quay
+    hallPose: k => overview(k).cam.toArray(),
     screenOf(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return null; camera.updateMatrixWorld(); const v = pos[i].clone(); v.y += heightOf(list[i]) * 0.5; v.project(camera); return [v.x, v.y, v.z]; },
     rodLum: () => Math.max(...cur.map(c => lum(c.c)), ...tgt.map(t => lum(t.c))),
     poolRatio: () => Math.max(...tgt.map(t => poolLevel(t.c))),
