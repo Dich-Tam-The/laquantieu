@@ -14,6 +14,10 @@ const BASE = `http://127.0.0.1:${port}/`;
 const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
+// Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'explore'];
+const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
+if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
 fs.mkdirSync(SHOTS, { recursive: true });
 const VIEWPORTS = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'tablet', width: 820, height: 1180 }, { name: 'phone', width: 390, height: 844 }];
@@ -270,6 +274,102 @@ async function exploreTouch(browser) {
   ok('explore[chạm]: không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
 }
+// Bảng hồ sơ trong 3D: nội dung nguyên vẹn, an toàn đầu vào, không che pháp khí, phân cấp ánh sáng
+// Kệ gốc lấy thẳng từ data/snapshot.js (cột E, số hiệu cột P), chuẩn hoá như trang hồ sơ: bỏ \r, cắt khoảng trắng hai đầu
+const recText = page => page.evaluate(() => {
+  const q = s => { const e = document.querySelector('.g3d-card ' + s); return e ? e.innerText : null; };
+  return { no: document.querySelector('.g3d-card .g3d-no').textContent, name: q('h2'), the: q('.g3d-the'), giai: q('.g3d-giai'), ung: q('.g3d-ung'), ke: q('.g3d-ke') };
+});
+// Hình chữ nhật của bảng (phần đang hiện) và toạ độ màn hình của giữa / đỉnh pháp khí đang chọn
+const coverCheck = page => page.evaluate(() => {
+  const card = document.querySelector('.g3d-card'), cv = document.querySelector('.g3d canvas');
+  const r = card.getBoundingClientRect(), c = cv.getBoundingClientRect(), n = window.__g3d.state().sel;
+  const pts = window.__g3d.screenPts(n).map(([x, y]) => [c.left + (x + 1) / 2 * c.width, c.top + (1 - y) / 2 * c.height]);
+  const inside = ([x, y]) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  const onCanvas = ([x, y]) => x >= c.left && x <= c.right && y >= c.top && y <= c.bottom;
+  return { pts, rect: [r.left, r.top, r.right, r.bottom], covered: pts.some(inside), visible: pts.every(onCanvas) };
+});
+async function record(browser, vp) {
+  const t = 'record[' + vp.name + ']: ';
+  const page = await open3d(browser, vp);
+  const raw = await page.evaluate(() => window.TIEU_SNAPSHOT.map(r => ({ n: +r[12], ke: String(r[3] || '').replace(/\r/g, '').trim(), the: r[2] })));
+  await find(page, '27');
+  let r = await recText(page);
+  ok(t + 'số 027 (không thể tánh, không kệ): chỉ hiện mục có dữ liệu', r.no.trim() === 'Pháp khí số 027' && r.the === null && r.ke === null, JSON.stringify(r));
+  let cv = await coverCheck(page);
+  ok(t + 'bảng không che pháp khí 027 (giữa và đỉnh, trong khung)', !cv.covered && cv.visible, JSON.stringify(cv));
+  await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-027.png`) });
+  // Dịu xung quanh nhưng không tắt: trụ khác ở mức 40–60% độ sáng thường
+  const dim = await page.evaluate(() => window.__g3d.dimRange());
+  ok(t + 'xung quanh dịu xuống còn 40–60%, không tắt', dim[0] >= 0.4 - 1e-6 && dim[1] <= 0.6 + 1e-6, JSON.stringify(dim));
+  await find(page, '89');
+  r = await recText(page);
+  const k89 = raw.find(x => x.n === 89).ke;
+  ok(t + 'số 089: thể tánh "Khởi Nguyên Tánh", kệ 4 dòng', r.the === 'Khởi Nguyên Tánh' && r.ke === k89 && k89.split('\n').length === 4, JSON.stringify(r));
+  cv = await coverCheck(page);
+  ok(t + 'bảng không che pháp khí 089', !cv.covered && cv.visible, JSON.stringify(cv));
+  await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-089.png`) });
+  // Màn hẹp: "Đọc hồ sơ" mở trọn hồ sơ (cuộn được), pháp khí vẫn không bị che
+  if (await page.isVisible('.g3d-card [data-expand]')) {
+    await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(1800);
+    cv = await coverCheck(page);
+    const vis = await page.isVisible('.g3d-card .g3d-ke');
+    ok(t + 'mở "Đọc hồ sơ": hiện kệ, pháp khí 089 vẫn không bị che', vis && !cv.covered && cv.visible, JSON.stringify(cv) + ' kệ ' + vis);
+    await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-089-open.png`) });
+    await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(600);
+  }
+  await find(page, '0');
+  r = await recText(page);
+  cv = await coverCheck(page);
+  ok(t + 'số 0: Pháp khí số 0 · Shaku Hachi', r.no.trim() === 'Pháp khí số 0 · Shaku Hachi', r.no);
+  ok(t + 'bảng không che Shaku Hachi số 0', !cv.covered && cv.visible, JSON.stringify(cv));
+  await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-000.png`) });
+  // Mở trong lúc khám phá: tư thế đi bộ, bảng vẫn không che
+  await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await settle(page);
+  await page.evaluate(() => window.__g3d.api.explore(1, 3)); await settle(page); await walkSettle(page);
+  await find(page, '54'); await walkSettle(page); await page.waitForTimeout(1500);
+  cv = await coverCheck(page);
+  ok(t + 'hồ sơ mở khi khám phá: bảng không che pháp khí 054', !cv.covered && cv.visible, JSON.stringify(cv));
+  await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-explore-054.png`) });
+  // Khám phá: pháp khí đang đến gần sáng hơn (≤ 1.6), xa hơn 6 ô thì dịu
+  await page.click('.g3d-card [data-close]'); await settle(page); await walkSettle(page); await page.waitForTimeout(1200);
+  const foc = await page.evaluate(() => window.__g3d.focusLevels());
+  ok(t + 'khám phá: pháp khí trước mặt sáng hơn (1.2–1.6), xa thì dịu (0.4–0.6)', foc.near >= 1.2 && foc.near <= 1.6 + 1e-6 && foc.far >= 0.4 - 1e-6 && foc.far <= 0.6 + 1e-6, JSON.stringify(foc));
+  ok(t + 'nút Đóng hồ sơ về khám phá', (await st(page)).mode === 'explore', (await st(page)).mode);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+// Nguyên vẹn mọi kệ, tên, thể tánh; an toàn với dữ liệu có thẻ HTML
+async function recordData(browser) {
+  const t = 'record[dữ liệu]: ', page = await open3d(browser, VIEWPORTS[0]);
+  const rows = await page.evaluate(() => window.TIEU_SNAPSHOT.map(r => ({ n: +r[12], ke: String(r[3] || '').replace(/\r/g, '').trim(), raw: String(r[1] || '') })));
+  const withKe = rows.filter(r => r.ke);
+  const bad = [];
+  for (const r of withKe) {
+    await page.evaluate(n => window.__g3d.api.focus(n), r.n);
+    const got = await recText(page);
+    if (got.ke !== r.ke) bad.push(r.n + ': ' + JSON.stringify(got.ke).slice(0, 80) + ' ≠ ' + JSON.stringify(r.ke).slice(0, 80));
+    if (got.name !== got.name.normalize('NFC')) bad.push(r.n + ': tên không NFC');
+  }
+  ok(t + `kệ hiển thị nguyên vẹn cho cả ${withKe.length} pháp khí có kệ (đủ dòng, dòng trống)`, withKe.length >= 15 && !bad.length, bad.slice(0, 4).join(' | '));
+  const blank = withKe.filter(r => /\n\s*\n/.test(r.ke)).map(r => r.n);
+  ok(t + 'có kiểm cả kệ nhiều đoạn (dòng trống): ' + blank.join(','), blank.length >= 3, blank.join(','));
+  // Tên và thể tánh trong bảng 3D trùng với trang hồ sơ đầy đủ (cùng một cách làm sạch)
+  const mism = await page.evaluate(() => window.__g3d.items().filter(d => d.name !== d.name.normalize('NFC')).map(d => d.n));
+  ok(t + 'tên chuẩn NFC', !mism.length, mism.join(','));
+  let dialog = false; page.on('dialog', d => { dialog = true; d.dismiss(); });
+  await page.evaluate(() => {
+    const items = window.__g3d.items().map(d => d.n === 27 ? { ...d, name: '<b>x</b>', the: '<img src=x onerror=alert(1)>', ke: '</pre><script>alert(2)</script>\nđòng hai', giai: '"><svg onload=alert(3)>', ung: "a'b&c" } : d);
+    window.__g3d.api.update(items);
+  });
+  await page.evaluate(() => window.__g3d.api.focus(27)); await page.waitForTimeout(500);
+  const r = await recText(page);
+  const els = await page.$$eval('.g3d-card b, .g3d-card img, .g3d-card script, .g3d-card svg', e => e.length);
+  ok(t + 'dữ liệu có thẻ HTML hiện nguyên văn, không sinh phần tử, không chạy', r.name === '<b>x</b>' && r.the === '<img src=x onerror=alert(1)>' && r.ke === '</pre><script>alert(2)</script>\nđòng hai' && r.giai === '"><svg onload=alert(3)>' && r.ung === "a'b&c" && els === 0 && !dialog, JSON.stringify(r) + ' els ' + els + ' dialog ' + dialog);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+
 // Vòng đời máy trạng thái: ngắt đường bay mở màn, tìm từ một gian, kéo / cuộn khi đang mở hồ sơ trong khám phá
 async function lifecycle(browser) {
   const vp = VIEWPORTS[0], t = 'lifecycle: ';
@@ -298,9 +398,10 @@ async function lifecycle(browser) {
   const pressed = await page.$$eval('.g3d-halls button[aria-pressed=true]', b => b.map(x => x.dataset.ring));
   ok(t + 'tìm từ Gian II rồi Escape: về Gian II', s.mode === 'hall' && pressed.join() === '1', s.mode + ' ' + pressed.join());
   // Hồ sơ mở trong khám phá: kéo / cuộn thì hồ sơ đi theo pháp khí đang đứng trước
+  // (bảng hồ sơ nằm bên phải: kéo / cuộn ở phần cảnh còn trống bên trái)
   await page.evaluate(() => window.__g3d.api.explore(1, 10)); await settle(page); await walkSettle(page);
   await find(page, '62'); await walkSettle(page);
-  const box = await page.$eval('.g3d canvas', c => { const r = c.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + r.height * 0.25 }; });
+  const box = await page.$eval('.g3d canvas', c => { const r = c.getBoundingClientRect(); return { x: r.left + r.width * 0.35, y: r.top + r.height * 0.25 }; });
   await page.mouse.move(box.x, box.y); await page.mouse.down();
   for (let k = 1; k <= 18; k++) { await page.mouse.move(box.x - 15 * k, box.y); await page.waitForTimeout(16); }
   await page.mouse.up(); await walkSettle(page);
@@ -347,6 +448,7 @@ async function exploreReduced(browser) {
     if (want('legacy')) for (const vp of VIEWPORTS) await legacy(browser, vp);
     if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);
     if (want('wall')) await wall(browser);
+    if (want('record')) { for (const vp of VIEWPORTS) await record(browser, vp); await recordData(browser); }
     if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); await lifecycle(browser); }
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }
   await browser.close();

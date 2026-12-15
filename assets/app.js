@@ -372,7 +372,7 @@ function renderArchive(){
 /* ---------- Không gian trưng bày 3D ----------
    Thư viện 3D chỉ được tải khi người xem mở trang này (assets/gallery3d.js). */
 let g3d=null,g3dLoading=false;
-const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||''}));
+const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||'',giai:d.giai,ung:d.ung,ke:d.ke}));
 function renderGallery(){
   const el=$('v-3d');
   setMh();
