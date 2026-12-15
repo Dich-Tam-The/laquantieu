@@ -144,14 +144,26 @@ export function mount(root, items, opts = {}) {
     m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, r - 0.72); return m;
   }
   let labels = [];
-  // Vòng đánh dấu trên sàn quanh pháp khí đang chọn: phân biệt bằng hình, không chỉ bằng màu
-  const marker = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: C.gold, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-  marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+  /* Vùng sáng dưới pháp khí đang chọn: một vệt sáng mềm trên sàn như ánh đèn rọi tán xạ, tắt dần về 0 ở mép
+     (hàm cos nâng lên mũ, không có bước nhảy), không có tia, không có nón sáng. Không phải đèn thật. */
+  const SPOT_A = 0.22;
+  const spotTex = (() => {
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), img = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const r = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2), a = r >= 1 ? 0 : Math.pow(0.5 + 0.5 * Math.cos(Math.PI * r), 1.6);
+      const k = (y * N + x) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(a * 255);
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const marker = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spotTex, color: '#E3CDA8', transparent: true, opacity: 0,
+    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.name = 'spot'; marker.renderOrder = 1; scene.add(marker);
   let markA = 0, markT = 0;
   /* ---------- Đèn rọi từng trụ ----------
      Mỗi trụ có một vũng sáng ấm trên sàn (một lớp phẳng cộng sáng, không phải đèn thật, nên nhẹ máy).
-     Độ sáng theo trạng thái trụ: đang mọc lên thì sáng dần, rê chuột / chọn thì sáng hơn, ngoài gian đang xem thì tắt bớt.
-     Pháp khí đang chọn có thêm một luồng sáng mờ rọi từ trên xuống. */
+     Độ sáng theo trạng thái trụ: đang mọc lên thì sáng dần, rê chuột / chọn thì sáng hơn, ngoài gian đang xem thì tắt bớt. */
   const glowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -163,21 +175,7 @@ export function mount(root, items, opts = {}) {
   const POOL = new THREE.Color('#DCC29C');  // pha giữa vàng ấm và ngà, không tươi
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-  const beamTex = (() => {
-    const c = document.createElement('canvas'); c.width = 4; c.height = 128;
-    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,.35)'); gr.addColorStop(0.88, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.2)');  // mờ ở chân để mép nón không in vệt trên sàn
-    g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  const beamGeo = new THREE.CylinderGeometry(0.06, 0.42, 4.2, 40, 1, true); beamGeo.translate(0, 2.1, 0);
-  // Ba lớp nón lồng nhau cùng một chất liệu: chồng lên nhau ở lõi, mỏng dần ra mép, nên luồng sáng không có viền cứng
-  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: C.ivory, transparent: true, opacity: 0, depthWrite: false,
-    blending: THREE.AdditiveBlending, side: THREE.FrontSide, toneMapped: false });
-  const beam = new THREE.Group();
-  [0.45, 0.72, 1].forEach(k => { const m = new THREE.Mesh(beamGeo, beamMat); m.scale.set(k, 1, k); beam.add(m); });
-  beam.material = beamMat; beam.visible = false; scene.add(beam);
-  const PC = new THREE.Color(), BEAM = 0.035, lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const PC = new THREE.Color(), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   // Phân cấp vũng sáng theo độ chói màu trụ (đã chuyển mượt): trụ thường = 1, rê chuột / chọn tối đa 1.6 lần, trụ bị làm dịu gần tắt
   const L_ROD = lum(new THREE.Color(C.rod)), POOL_K = 0.2, POOL_MAX = 1.6;
   const poolLevel = c => Math.min(POOL_MAX, lum(c) / L_ROD);
@@ -187,11 +185,10 @@ export function mount(root, items, opts = {}) {
   }
   function placeMarker() {
     const i = sel; markT = i >= 0 && list[i] ? 1 : 0;
-    if (!markT) { if (reduce) { markA = 0; marker.visible = false; beam.visible = false; dirty = true; } return; }
-    const p = pos[i], r = list[i].n === 0 ? 0.74 : 0.17;
+    if (!markT) { if (reduce) { markA = 0; marker.visible = false; dirty = true; } return; }
+    const p = pos[i], r = list[i].n === 0 ? 3.4 : 1.5;
     marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
-    beam.position.set(p.x, list[i].n === 0 ? 0.3 : 0, p.z); beam.scale.set(list[i].n === 0 ? 2.2 : 1, 1, list[i].n === 0 ? 2.2 : 1);
-    if (reduce) { markA = 1; marker.material.opacity = 0.4; beam.material.opacity = BEAM; beam.visible = true; }
+    if (reduce) { markA = 1; marker.material.opacity = SPOT_A; }
     dirty = true;
   }
 
@@ -504,8 +501,7 @@ export function mount(root, items, opts = {}) {
     if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; pools.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
     if (Math.abs(markT - markA) > 1e-3) {
       markA += (markT - markA) * (1 - Math.exp(-dt * 8)); if (Math.abs(markT - markA) <= 1e-3) markA = markT;
-      marker.material.opacity = markA * 0.4; marker.visible = markA > 0;
-      beam.material.opacity = markA * BEAM; beam.visible = markA > 0; dirty = true;
+      marker.material.opacity = markA * SPOT_A; marker.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
       if (lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
@@ -581,19 +577,48 @@ export function mount(root, items, opts = {}) {
      Mọi chữ từ Google Sheets đi qua esc(); mục nào trống thì không hiện. Màn hẹp: bảng nằm dưới, chỉ hiện phần đầu,
      "Đọc hồ sơ" mở phần còn lại. */
   const sec = (cls, label, v) => v ? `<section class="g3d-sec"><h3>${label}</h3><p class="${cls}">${esc(v)}</p></section>` : '';
+  // Mở / thu nội dung: màn rộng mở sẵn, màn hẹp thu sẵn; người xem bấm thì giữ lựa chọn đó tới khi đóng hồ sơ
+  let recOpen = null;
+  const SIDE = matchMedia('(min-width:900px) and (orientation:landscape)');
   function showCard(i) {
-    const d = list[i], open = ui.card.classList.contains('open') && !ui.card.hidden;
-    const body = sec('g3d-giai', 'Giải nghĩa', d.giai) + sec('g3d-ung', 'Ứng dụng', d.ung) + sec('g3d-ke', 'Kệ', d.ke);
+    const d = list[i], open = recOpen ?? SIDE.matches;
+    const body = sec('g3d-giai', 'Giải nghĩa', d.giai) + sec('g3d-ung', 'Ứng dụng', d.ung) + sec('g3d-ke', 'Kệ', d.ke)
+      + `<p class="g3d-state">${isModel(d.model) ? 'Mô hình 3D' : 'Mô hình 3D đang được thực hiện'}</p>`;
     ui.card.hidden = false;
-    ui.card.classList.toggle('open', open && !!body);
-    ui.card.innerHTML = `<div class="g3d-rhead"><p class="g3d-no">${d.n === 0 ? 'Pháp khí số 0 · Shaku Hachi' : 'Pháp khí số ' + pad(d.n)}</p><button type="button" class="g3d-close" data-close>Đóng hồ sơ</button></div>
+    ui.card.classList.toggle('open', open);
+    ui.card.innerHTML = `<div class="g3d-rhead"><p class="g3d-no">${d.n === 0 ? 'Pháp khí số 0 · Shaku Hachi' : 'Pháp khí số ' + pad(d.n)}</p>
+      <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span><button type="button" class="g3d-close" data-close aria-label="Đóng hồ sơ" title="Đóng hồ sơ">×</button></div>
       <h2>${esc(d.name)}</h2>${d.the ? `<p class="g3d-the">${esc(d.the)}</p>` : ''}
-      ${body ? `<button type="button" class="g3d-more" data-expand aria-expanded="${open && !!body}">${open ? 'Thu gọn' : 'Đọc hồ sơ'}</button><div class="g3d-body">${body}</div>` : ''}
-      <p class="g3d-state">${isModel(d.model) ? 'Mô hình 3D' : 'Mô hình 3D đang được thực hiện'}</p>
-      <div class="g3d-act"><a class="go" href="${esc(d.href)}">Xem hồ sơ đầy đủ</a>
-      <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span></div>`;
-    ui.card.scrollTop = 0;
+      <div class="g3d-body">${body}</div>
+      <div class="g3d-act"><button type="button" class="g3d-more" data-expand aria-expanded="${open}">${open ? 'Thu gọn' : 'Đọc hồ sơ'}</button><a class="go" href="${esc(d.href)}">Xem hồ sơ đầy đủ</a></div>`;
     ui.card.classList.remove('in'); void ui.card.offsetWidth; ui.card.classList.add('in');
+    layoutCard();
+  }
+  /* Bảng nổi bên cạnh pháp khí (màn rộng nằm ngang): pháp khí đứng ở điểm A, bảng rộng 320 px đặt cách A một khoảng;
+     cả cụm (pháp khí + bảng) nằm giữa màn hình, tránh tiêu đề và thanh công cụ; cao tối đa vừa khung cảnh, cuộn bên trong.
+     Màn khác: tấm đáy (CSS), thu gọn sẵn. */
+  const PANEL_W = 320;
+  let side = null;
+  function layoutCard() {
+    const st = ui.card.style;
+    if (ui.card.hidden || !SIDE.matches) { side = null; st.left = st.top = st.maxHeight = ''; frameFree(); return; }
+    const w = canvas.clientWidth, h = canvas.clientHeight, cl = canvas.offsetLeft, ct = canvas.offsetTop; if (!w || !h) return;
+    const d = list[sel], gap = d && d.n === 0 ? 220 : 110;
+    const boxes = [root.querySelector('.g3d-head'), ui.tools].filter(e => e && e.offsetWidth)
+      .map(e => ({ l: e.offsetLeft - cl, r: e.offsetLeft - cl + e.offsetWidth, b: e.offsetTop - ct + e.offsetHeight }));
+    let A = (w - gap - PANEL_W) / 2;
+    // Còn chỗ thì lùi cụm sang trái cho bảng khỏi chạm thanh công cụ bên phải (giữ pháp khí không quá sát mép trái)
+    const tools = boxes[boxes.length - 1];
+    if (tools && A + gap + PANEL_W > tools.l - 16) A = Math.max(w * 0.26, tools.l - 16 - PANEL_W - gap);
+    const left = Math.min(A + gap, w - PANEL_W - 16);
+    let top = 16;
+    for (const b of boxes) if (b.l < left + PANEL_W && b.r > left) top = Math.max(top, b.b + 12);
+    const maxH = h - 16 - top;
+    if (st.maxHeight !== maxH + 'px') st.maxHeight = maxH + 'px';
+    const H = Math.min(ui.card.offsetHeight, maxH), y = Math.round(Math.max(top, Math.min(h - 16 - H, h / 2 - H / 2)));
+    if (st.left !== cl + left + 'px') st.left = cl + left + 'px';
+    if (st.top !== ct + y + 'px') st.top = ct + y + 'px';
+    side = { A };
     frameFree();
   }
   // Đặt pháp khí đang chọn (màu, nhấc, vòng đánh dấu, thẻ); không đụng tới máy quay
@@ -602,7 +627,7 @@ export function mount(root, items, opts = {}) {
     if (prev >= 0 && list[prev]) schedule(prev, { lift: 0, c: colorFor(prev, list[prev]) });
     const d = list[i];
     root.classList.toggle('sel', !!d); placeMarker();
-    if (!d) { ui.card.hidden = true; ui.card.classList.remove('open'); frameFree(); placeTag(); dirty = true; return; }
+    if (!d) { ui.card.hidden = true; ui.card.classList.remove('open'); recOpen = null; layoutCard(); placeTag(); dirty = true; return; }
     schedule(i, { lift: 0.16, c: new THREE.Color(C.pick) });
     ripple(i); showCard(i); placeTag(); dirty = true;
   }
@@ -779,11 +804,11 @@ export function mount(root, items, opts = {}) {
     if (b) { const st = b.dataset.step; wake(); goDetail((sel + +st + list.length) % list.length); if (had) ui.card.querySelector(`[data-step="${st}"]`)?.focus({ preventScroll: true }); return; }
     if (e.target.closest('[data-close]')) { wake(); goBack(); if (had) canvas.focus({ preventScroll: true }); return; }
     const x = e.target.closest('[data-expand]');
-    if (x) { const o = ui.card.classList.toggle('open'); x.setAttribute('aria-expanded', o); x.textContent = o ? 'Thu gọn' : 'Đọc hồ sơ'; frameFree(); }
+    if (x) { const o = recOpen = ui.card.classList.toggle('open'); x.setAttribute('aria-expanded', o); x.textContent = o ? 'Thu gọn' : 'Đọc hồ sơ'; layoutCard(); }
   });
   ui.card.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); wake(); goBack(); canvas.focus({ preventScroll: true }); } });
   // Bảng đổi cỡ (mở / thu, xoay máy): khung nhìn dời theo để pháp khí luôn nằm ở phần cảnh còn trống
-  new ResizeObserver(() => frameFree()).observe(ui.card);
+  new ResizeObserver(() => layoutCard()).observe(ui.card);
   ui.halls.addEventListener('click', e => {
     const b = e.target.closest('[data-ring]'); if (!b) return;
     wake(); goHall(+b.dataset.ring);
@@ -846,9 +871,7 @@ export function mount(root, items, opts = {}) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    // Bảng dưới mở trọn cao nhất 58% vùng cảnh: luôn chừa phần trên cho pháp khí
-    root.style.setProperty('--g3d-sheet', Math.round(h * 0.58) + 'px');
-    placeTop();
+    placeTop(); layoutCard();
     frameFree(true); applyView(); dirty = true; placeTag();
   }
   /* Khung nhìn tránh bảng hồ sơ: bảng bên phải thì dời cảnh sang trái nửa phần bảng chiếm; bảng ở dưới thì dời lên
@@ -857,14 +880,14 @@ export function mount(root, items, opts = {}) {
   const view = { x: 0, y: 0, z: 1 }, viewTo = { x: 0, y: 0, z: 1 };
   // Bảng hồ sơ bên phải bắt đầu ngay dưới thanh công cụ (thanh cao thấp tuỳ số nút đang hiện)
   function placeTop() { root.style.setProperty('--g3d-top', Math.round(ui.tools.offsetTop + ui.tools.offsetHeight + 12) + 'px'); }
-  new ResizeObserver(() => { placeTop(); frameFree(); }).observe(ui.tools);
+  new ResizeObserver(() => { placeTop(); layoutCard(); }).observe(ui.tools);
   function frameFree(snap) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     viewTo.x = 0; viewTo.y = w < h ? h * 0.1 : 0; viewTo.z = 1;
     if (!ui.card.hidden) {
       // Đo hộp bố cục (offset*), không đo hộp đang trượt vào (transform của hoạt ảnh m-rise): số đúng ngay từ đầu
       const c = { left: canvas.offsetLeft, top: canvas.offsetTop }, r = { left: ui.card.offsetLeft, top: ui.card.offsetTop };
-      if (r.left - c.left > w * 0.45) viewTo.x = (w - Math.max(w * 0.4, r.left - c.left - 16)) / 2;
+      if (side) viewTo.x = w / 2 - side.A;
       // Chỉ thu khung khi đứng ở tầm mắt (khám phá: pháp khí gần và cao) hoặc khi bảng mở trọn; nhìn cận từ trên cao thì dời lên là đủ
       else if (r.top - c.top > h * 0.2) { const free = Math.max(h * 0.3, r.top - c.top - 12); viewTo.y = (h - free) / 2; if (walk || ui.card.classList.contains('open')) viewTo.z = free / h; }
     }
@@ -920,9 +943,15 @@ export function mount(root, items, opts = {}) {
     hallPose: k => overview(k).cam.toArray(),
     screenOf(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return null; camera.updateMatrixWorld(); const v = pos[i].clone(); v.y += heightOf(list[i]) * 0.5; v.project(camera); return [v.x, v.y, v.z]; },
     items: () => list.map(d => ({ ...d })),
+    // Độ sáng vùng sáng dưới pháp khí chọn dọc bán kính (từ tâm ra mép, 64 mẫu, đọc từ chính ảnh tô)
+    spotProfile() {
+      const c = spotTex.image, N = c.width, d = c.getContext('2d').getImageData(0, N / 2, N, 1).data, profile = [];
+      for (let k = 0; k < 64; k++) { const x = Math.min(N - 1, Math.round(N / 2 + k * (N / 2 - 1) / 63)); profile.push(d[x * 4 + 3] / 255); }
+      return { profile, opacity: marker.material.opacity, visible: marker.visible };
+    },
     sound: () => ({ state: snd.ctx ? snd.ctx.state : null, gain: snd.gain ? snd.gain.gain.value : 0, target: snd.on ? 0.05 : 0 }),
     // Toạ độ màn hình (−1…1) của điểm giữa và đỉnh pháp khí số n
-    screenPts(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return []; camera.updateMatrixWorld(); return [0.5, 1].map(f => { const v = pos[i].clone(); v.y += heightOf(list[i]) * f + (cur[i] ? cur[i].lift : 0); v.project(camera); return [v.x, v.y]; }); },
+    screenPts(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return []; camera.updateMatrixWorld(); return [0, 0.5, 1].map(f => { const v = pos[i].clone(); v.y += heightOf(list[i]) * f + (cur[i] ? cur[i].lift : 0); v.project(camera); return [v.x, v.y]; }); },
     // Độ sáng đích của mọi trụ khác (trừ trụ đang chọn), chia cho độ sáng thường của trụ đó
     dimRange() { const r = list.map((d, i) => i === sel ? null : lum(tgt[i].c) / lum(new THREE.Color(baseColor(i, d)))).filter(x => x != null); return [Math.min(...r), Math.max(...r)]; },
     focusLevels() {

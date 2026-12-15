@@ -155,6 +155,27 @@ async function light(browser, vp) {
   await find(page, '0'); worst = Math.max(worst, await lum());
   await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-so0.png`) });
   await find(page, '89'); worst = Math.max(worst, await lum());
+  // Không tia sáng / nón sáng: khi đang chọn pháp khí, mọi lớp trong suốt cộng sáng (trừ ánh hắt chân tường) đều phẳng trên sàn;
+  // vùng sáng dưới pháp khí chọn tắt dần về 0 ở mép, không có bước nhảy (không viền cứng)
+  await page.waitForTimeout(1200);
+  const sh = await page.evaluate(() => {
+    const { scene, THREE } = window.__g3d, tall = [], box = new THREE.Box3();
+    scene.traverse(o => {
+      if (!o.isMesh || !o.visible || o.name === 'wash' || o.name === 'wall-veil') return;
+      const m = [].concat(o.material)[0]; if (!m || !m.transparent || m.opacity === 0) return;
+      if (!(m.blending === THREE.AdditiveBlending || m.map)) return;
+      let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return;
+      // Chiều cao của chính lớp đó (hình học × tỉ lệ thế giới); lớp nhân bản (vũng sáng từng trụ) đo từng bản, không gộp độ cao các bệ
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox, sc = new THREE.Vector3(); o.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+      const ext = new THREE.Vector3().subVectors(bb.max, bb.min).multiply(sc).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+      if (Math.abs(ext.y) > 0.05) tall.push((o.name || o.type) + ' cao ' + Math.abs(ext.y).toFixed(2));
+    });
+    return { tall, spot: window.__g3d.spotProfile() };
+  });
+  ok(t + 'không tia / nón sáng khi chọn pháp khí (chỉ còn lớp sáng phẳng trên sàn)', !sh.tall.length, sh.tall.join(', '));
+  const prof = sh.spot.profile, step = Math.max(...prof.slice(1).map((v, i) => Math.abs(v - prof[i])));
+  ok(t + 'vùng sáng dưới pháp khí chọn: mép tắt hẳn, chuyển tiếp mềm', sh.spot.visible && prof[prof.length - 1] < 0.01 && step < 0.06 && sh.spot.opacity <= 0.3, JSON.stringify({ visible: sh.spot.visible, edge: prof[prof.length - 1], step, opacity: sh.spot.opacity }));
   await page.screenshot({ path: path.join(SHOTS, `light-${vp.name}-89.png`) });
   ok(t + 'trụ sáng nhất không vượt ngà #E6D5B9', worst <= ivory + 1e-6, worst + ' > ' + ivory);
   // Phân cấp vũng sáng: vũng của pháp khí đang chọn ≤ 1.6 lần vũng thường
@@ -309,29 +330,60 @@ async function record(browser, vp) {
   cv = await coverCheck(page);
   ok(t + 'bảng không che pháp khí 089', !cv.covered && cv.visible, JSON.stringify(cv));
   await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-089.png`) });
-  // Độ dời khung nhìn tính theo chỗ bảng đứng yên (không theo lúc bảng còn trượt vào)
+  // Độ dời khung nhìn tính theo chỗ bảng đứng yên (không theo lúc bảng còn trượt vào).
+  // Màn rộng: pháp khí đứng ngay bên trái bảng nổi (cách 40–300 px). Tấm đáy: cảnh dời lên đúng nửa phần bảng chiếm.
   const off = await page.evaluate(() => {
     const cam = window.__g3d.camera, c = document.querySelector('.g3d canvas').getBoundingClientRect(), r = document.querySelector('.g3d-card').getBoundingClientRect();
-    const w = c.width, h = c.height, side = r.left - c.left > w * 0.45;
-    const want = side ? (w - Math.max(w * 0.4, r.left - c.left - 16)) / 2 : (h - Math.max(h * 0.3, r.top - c.top - 12)) / 2;
-    const got = cam.view && cam.view.enabled ? (side ? cam.view.offsetX : cam.view.offsetY) : 0;
-    return { want, got };
+    const w = c.width, h = c.height, side = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
+    if (side) { const [x] = window.__g3d.screenPts(window.__g3d.state().sel)[1]; const px = c.left + (x + 1) / 2 * w; return { side, gapPx: r.left - px }; }
+    const want = (h - Math.max(h * 0.3, r.top - c.top - 12)) / 2, got = cam.view && cam.view.enabled ? cam.view.offsetY : 0;
+    return { side, want, got };
   });
-  ok(t + 'độ dời khung nhìn khớp chỗ bảng đứng yên (±1.5 px)', Math.abs(off.want - off.got) <= 1.5, JSON.stringify(off));
+  ok(t + (off.side ? 'pháp khí đứng ngay cạnh bảng nổi (40–300 px)' : 'độ dời khung nhìn khớp chỗ bảng đứng yên (±1.5 px)'), off.side ? off.gapPx >= 40 && off.gapPx <= 300 : Math.abs(off.want - off.got) <= 1.5, JSON.stringify(off));
   // Bàn phím: ← → trong bảng giữ tiêu điểm trên nút vừa bấm
   await page.focus('.g3d-card [data-step="1"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   const fStep = await page.evaluate(() => { const a = document.activeElement; return a && a.matches('.g3d-card [data-step="1"]') ? 'ok' : (a && a.tagName); });
   ok(t + 'bàn phím: → trong bảng giữ tiêu điểm trên nút →', fStep === 'ok' && (await st(page)).sel === 90, fStep + ' sel ' + (await st(page)).sel);
   await page.focus('.g3d-card [data-step="-1"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500);
-  // Màn hẹp: "Đọc hồ sơ" mở trọn hồ sơ (cuộn được), pháp khí vẫn không bị che
-  if (await page.isVisible('.g3d-card [data-expand]')) {
+  // Bố cục bảng: màn rộng nằm ngang → bảng nổi bên cạnh pháp khí; còn lại → tấm đáy thu gọn sẵn
+  const side = await page.evaluate(() => matchMedia('(min-width:900px) and (orientation:landscape)').matches);
+  const geo = () => page.evaluate(() => {
+    const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+    const card = document.querySelector('.g3d-card'), body = card.querySelector('.g3d-body');
+    const over = ['.g3d-head', '.g3d-tools', '.g3d-walk', '.g3d-hint'].filter(s => { const e = document.querySelector(s); if (!e || e.hidden || getComputedStyle(e).display === 'none') return false; const a = R(e), b = R(card); return a.w && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; });
+    return { card: R(card), canvas: R(document.querySelector('.g3d canvas')), vh: innerHeight, body: !!body && getComputedStyle(body).display !== 'none', oy: body ? getComputedStyle(body).overflowY : '', over };
+  });
+  let g = await geo();
+  if (side) {
+    ok(t + 'màn rộng: bảng nổi rộng 300–340 px', g.card.w >= 300 && g.card.w <= 340, g.card.w);
+    ok(t + 'màn rộng: bảng nằm trong khung cảnh, cao theo màn hình, nội dung cuộn bên trong', g.card.t >= g.canvas.t && g.card.b <= g.canvas.b && /auto|scroll/.test(g.oy), JSON.stringify(g.card) + ' ' + g.oy);
+    ok(t + 'màn rộng: bảng không đè lên tiêu đề / thanh công cụ', !g.over.length, g.over.join(','));
+    ok(t + 'màn rộng: bảng ở cạnh pháp khí (không ở mép phải màn hình)', g.card.r < g.canvas.r - 120, JSON.stringify(g.card));
+    ok(t + 'màn rộng: mở sẵn đủ nội dung', g.body, '');
+    await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(900);
+    const g2 = await geo(); cv = await coverCheck(page);
+    ok(t + 'màn rộng: Thu gọn ẩn nội dung, bảng thấp lại, pháp khí vẫn không bị che', !g2.body && g2.card.h < g.card.h && !cv.covered && cv.visible, JSON.stringify({ h0: g.card.h, h1: g2.card.h, cv }));
+    await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(900);
+  } else {
+    ok(t + 'màn hẹp: tấm đáy thu gọn sẵn', !g.body, '');
+    ok(t + 'màn hẹp: không đè lên thanh công cụ', !g.over.length, g.over.join(','));
     await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(1800);
-    cv = await coverCheck(page);
-    const vis = await page.isVisible('.g3d-card .g3d-ke');
-    ok(t + 'mở "Đọc hồ sơ": hiện kệ, pháp khí 089 vẫn không bị che', vis && !cv.covered && cv.visible, JSON.stringify(cv) + ' kệ ' + vis);
+    g = await geo(); cv = await coverCheck(page);
+    const kev = await page.isVisible('.g3d-card .g3d-ke');
+    ok(t + 'màn hẹp: mở "Đọc hồ sơ" cao ≤ 40% màn hình, cuộn bên trong', g.body && kev && g.card.h <= g.vh * 0.4 + 1 && /auto|scroll/.test(g.oy), JSON.stringify({ h: g.card.h, vh: g.vh, kev, oy: g.oy }));
+    ok(t + 'màn hẹp: mở trọn mà thân và chân pháp khí 089 vẫn thấy rõ', !cv.covered && cv.visible, JSON.stringify(cv));
     await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-089-open.png`) });
+    // Bảng đang mở vẫn xoay được cảnh (kéo trên phần cảnh còn trống)
+    const c0 = (await st(page)).cam;
+    const dp = { x: g.canvas.l + g.canvas.w * 0.5, y: g.canvas.t + Math.max(30, (g.card.t - g.canvas.t) * 0.5) };
+    await page.mouse.move(dp.x, dp.y); await page.mouse.down();
+    for (let k = 1; k <= 10; k++) { await page.mouse.move(dp.x + 12 * k, dp.y); await page.waitForTimeout(20); }
+    await page.mouse.up(); await page.waitForTimeout(600);
+    const c1 = (await st(page)).cam, moved = Math.hypot(c1[0] - c0[0], c1[2] - c0[2]);
+    ok(t + 'màn hẹp: bảng mở vẫn xoay được cảnh', moved > 0.05 && (await st(page)).mode === 'detail', moved);
     await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(600);
   }
+  if (vp.width <= 820) { const hh = await page.$eval('.g3d-head', e => e.getBoundingClientRect().height); ok(t + 'điện thoại / máy tính bảng dọc: bỏ chữ "Phòng trưng bày" to', hh <= 1, hh); }
   await find(page, '0');
   r = await recText(page);
   cv = await coverCheck(page);
