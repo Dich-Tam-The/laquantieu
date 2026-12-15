@@ -641,6 +641,12 @@ export function mount(root, items, opts = {}) {
       else slot = ((Math.round(-Math.atan2(camera.position.x, camera.position.z) / (Math.PI * 2 / PER_RING)) % PER_RING) + PER_RING) % PER_RING;
     }
     if (walk && walk.k === k && mode === 'explore') { walkTo(slot); return; }
+    // Đang mở hồ sơ trong lúc khám phá cùng vòng: Khám phá nghĩa là đóng hồ sơ, ở lại khám phá
+    // (không cất thêm trạng thái hồ sơ vào ngăn trở về, để Thoát khám phá vẫn thoát ngay một lần)
+    if (walk && walk.k === k && mode === 'detail') {
+      const top = back[back.length - 1];
+      if (top && top.mode === 'explore' && top.walk && top.walk.k === k) { goBack(); walkTo(slot); return; }
+    }
     if (mode !== 'explore') pushBack();
     walk = { k, s: slot, v: 0, t: slot }; hall = k; pressHall(k);
     setMode('explore'); mark(-1); recolor(true);
@@ -978,6 +984,7 @@ export function mount(root, items, opts = {}) {
       const keepN = sel >= 0 && list[sel] ? list[sel].n : null; sel = -1; hover = -1;
       build(data, false);
       if (keepN != null) { const i = list.findIndex(d => d.n === keepN); if (i >= 0) mark(i); }
+      if (walk) { shownSlot = -1; showWalk(); }   // chỉ báo khám phá lấy tên mới
     },
     focus(n) { const i = list.findIndex(d => d.n === n); if (i >= 0) goDetail(i); },
     // Khám phá vòng k (0–2), đứng trước ô slot (0–49); bỏ trống slot thì chọn ô gần nhất

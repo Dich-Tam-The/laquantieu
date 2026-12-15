@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'perf', 'motion', 'e2e'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'perf', 'motion', 'e2e', 'edge'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -487,6 +487,25 @@ async function ui(browser, vp) {
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
 }
+// Lỗi rà soát cuối: bấm Khám phá khi đang mở hồ sơ trong khám phá; chỉ báo sau khi dữ liệu Sheet đổi tên
+async function uiEdge(browser) {
+  const t = 'ui[biên]: ', page = await openUi(browser, VIEWPORTS[0]);
+  await page.click('.g3d-halls [data-ring="1"]'); await settle(page);
+  await page.click('[data-act="explore"]'); await settle(page); await walkSettle(page);
+  await page.evaluate(() => window.__g3d.api.focus(57)); await settle(page); await walkSettle(page);
+  await page.click('[data-act="explore"]'); await settle(page); await walkSettle(page);
+  let s = await st(page);
+  ok(t + 'mở hồ sơ trong khám phá rồi bấm Khám phá: đóng hồ sơ, ở lại khám phá trước 057', s.mode === 'explore' && s.walk.n === 57 && await page.$eval('.g3d-card', e => e.hidden), s.mode + ' ' + JSON.stringify(s.walk));
+  await page.click('[data-act="exit"]'); await settle(page); s = await st(page);
+  ok(t + '… rồi Thoát khám phá: về Gian II ngay một lần bấm', s.mode === 'hall', s.mode + ' sel ' + s.sel);
+  await page.evaluate(() => window.__g3d.api.explore(1, 6)); await settle(page); await walkSettle(page);
+  await page.evaluate(() => { const it = window.__g3d.items(); it.find(d => d.n === 57).name = 'Tên Mới <i>x</i>'; window.__g3d.api.update(it); });
+  await page.waitForTimeout(300);
+  const p = await page.$eval('.g3d-pos', e => e.textContent);
+  ok(t + 'dữ liệu đổi tên khi đang đứng yên: chỉ báo cập nhật ngay (nguyên văn)', p === 'Gian II · 057 · Tên Mới <i>x</i>' && !(await page.$('.g3d-pos i')), p);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
 async function uiSound(browser) {
   const t = 'ui[âm thanh]: ', page = await openUi(browser, VIEWPORTS[0]);
   const snd = () => page.evaluate(() => ({ n: window.__acCount, ...window.__g3d.sound() }));
@@ -685,6 +704,7 @@ async function motion(browser) {
     if (want('perf')) await perf(browser);
     if (want('motion')) await motion(browser);
     if (want('ui')) { for (const vp of [...VIEWPORTS, { name: 'laptop', width: 1280, height: 720 }]) await ui(browser, vp); await uiSound(browser); }
+    if (want('ui') || want('edge')) await uiEdge(browser);
     if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); await lifecycle(browser); }
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }
   await browser.close();
