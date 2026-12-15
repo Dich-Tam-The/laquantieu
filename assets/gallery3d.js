@@ -1,7 +1,7 @@
 /* Không gian trưng bày 3D · La Quán Tiêu
    ------------------------------------------------------------
    Một phòng trưng bày tròn: pháp khí số 0 (Shaku Hachi) ở trung tâm, các cây tiêu đứng trên các vòng,
-   mỗi vòng là một gian 50 pháp khí (001–050, 051–100, 101–150…). Thêm pháp khí mới thì tự thêm vòng.
+   mỗi vòng là một gian 50 pháp khí (001–050, 051–100, 101–150…). Từ số 151 trở đi, pháp khí được đặt rải rác quanh phòng, ngoài vòng thứ ba.
    Mỗi trụ đứng là VỊ TRÍ của một pháp khí, không phải hình dáng của nó. Khi cột L trong Sheet có
    link mô hình .glb/.gltf, mô hình thật được tải và mọc lên ở đúng vị trí, thay cho trụ.
 
@@ -22,6 +22,9 @@ const C = {
   hover: '#E3D3BD', pick: '#FFEDD7', mark: '#E2671F', plinth: '#26190F', label: '#BCAD9C'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
+// 150 cây đầu đứng trên ba vòng; từ số 151 trở đi đặt rải rác quanh phòng, ngoài vòng thứ ba
+const RINGS = 3, LAST = RINGS * PER_RING, R_OUT = R0 + (RINGS - 1) * GAP + 1.5;
+const GOLD = Math.PI * (3 - Math.sqrt(5));
 const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
 // Nhịp chuyển động: kéo xong thì phòng còn trôi chậm rồi dừng (quán tính); cuộn thì lại gần / lùi xa từ từ
 const DAMP = 0.035, SPIN = 0.3, ZOOM_RATE = 3;
@@ -59,7 +62,7 @@ export function mount(root, items, opts = {}) {
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
-    enableDamping: !reduce, dampingFactor: DAMP, enablePan: false, minDistance: 2.6, maxDistance: 26,
+    enableDamping: !reduce, dampingFactor: DAMP, enablePan: false, minDistance: 2.6, maxDistance: 30,
     minPolarAngle: THREE.MathUtils.degToRad(12), maxPolarAngle: THREE.MathUtils.degToRad(84),
     rotateSpeed: 0.42, zoomSpeed: 0.7, autoRotateSpeed: 0
   });
@@ -80,12 +83,19 @@ export function mount(root, items, opts = {}) {
 
   function place(d) {
     if (d.n === 0) return new THREE.Vector3(0, 0.3, 0);
+    if (d.n > LAST) {
+      // Vị trí cố định theo số hiệu: thêm pháp khí mới không làm xê dịch pháp khí đã có
+      const j = d.n - LAST - 1, jit = ((Math.sin(d.n * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      const r = R_OUT + 0.38 * Math.sqrt(j) + (jit - 0.5) * 0.5, th = 0.4 + j * GOLD;
+      return new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
+    }
     const k = Math.floor((d.n - 1) / PER_RING), i = (d.n - 1) % PER_RING, r = R0 + k * GAP;
     const th = -i * (Math.PI * 2 / PER_RING);
     return new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
   }
-  const ringOf = d => d.n === 0 ? -1 : Math.floor((d.n - 1) / PER_RING);
-  const slotOf = d => d.n === 0 ? 0 : (d.n - 1) % PER_RING;
+  const ringOf = d => d.n === 0 ? -1 : d.n > LAST ? RINGS : Math.floor((d.n - 1) / PER_RING);
+  const slotOf = d => d.n === 0 ? 0 : d.n > LAST ? d.n - LAST - 1 : (d.n - 1) % PER_RING;
+  let rFar = R0 + (RINGS - 1) * GAP;       // bán kính xa nhất có pháp khí
   const heightOf = d => d.n === 0 ? 1.9 : ROD_H;
   const radiusOf = d => d.n === 0 ? 0.045 : ROD_R;
 
@@ -124,7 +134,10 @@ export function mount(root, items, opts = {}) {
     world.clear(); plan = [];
     list = data.slice().sort((a, b) => a.n - b.n); pos = list.map(place);
     for (const [n, m] of models) { const d = list.find(x => x.n === n); if (!d || d.model !== m.url) models.delete(n); }
-    const rings = Math.max(1, ...list.map(d => ringOf(d) + 1)), rMax = R0 + (rings - 1) * GAP;
+    const rings = Math.min(RINGS, Math.max(1, ...list.map(d => ringOf(d) + 1)));
+    rFar = Math.max(R0 + (rings - 1) * GAP, ...pos.map(p => Math.hypot(p.x, p.z)));
+    const rMax = rFar;
+    scene.fog.far = Math.max(34, 26 + rFar);
 
     const floor = new THREE.Mesh(new THREE.CircleGeometry(rMax + 2.4, 128), new THREE.MeshStandardMaterial({ color: C.floor, roughness: 1 }));
     floor.rotation.x = -Math.PI / 2; world.add(floor);
@@ -158,7 +171,7 @@ export function mount(root, items, opts = {}) {
       cur.push({ h: fresh && !reduce ? 0 : 1, lift: 0, c: new THREE.Color(base) });
       tgt.push({ h: fresh && !reduce ? 0 : 1, lift: 0, c: new THREE.Color(base) });
       // Nhịp mọc lên: số 0 trước, rồi mỗi gian quét một vòng, các gian nối nhau
-      if (fresh) schedule(i, { h: 1 }, entrance ? (d.n === 0 ? 0.15 : 0.5 + ringOf(d) * 0.45 + slotOf(d) * 0.018) : 0.2);
+      if (fresh) schedule(i, { h: 1 }, entrance ? (d.n === 0 ? 0.15 : 0.5 + ringOf(d) * 0.45 + (d.n > LAST ? slotOf(d) * 0.06 : slotOf(d) * 0.018)) : 0.2);
       known.add(d.n);
     });
     world.add(rods, bases, proxies);
@@ -177,7 +190,7 @@ export function mount(root, items, opts = {}) {
       const c = new THREE.Color(colorFor(i, d));
       if (c.equals(tgt[i].c)) return;
       let delay = 0;
-      if (sweep && !reduce) { const s = slotOf(d); delay = Math.min(s, PER_RING - s) * 0.012 + Math.max(0, ringOf(d)) * 0.08; }
+      if (sweep && !reduce) { const s = slotOf(d) % PER_RING; delay = Math.min(s, PER_RING - s) * 0.012 + Math.max(0, ringOf(d)) * 0.08; }
       schedule(i, { c }, delay);
     });
     dirty = true;
@@ -227,7 +240,10 @@ export function mount(root, items, opts = {}) {
   /* ---------- Máy quay: bay theo cung tròn quanh điểm nhìn ---------- */
   const fit = () => Math.pow(Math.max(1, 0.95 / (camera.aspect || 1)), 0.7);
   function overview(k) {
-    const r = k >= 0 ? R0 + k * GAP : R0 + 2 * GAP, f = fit();
+    const f = fit();
+    // Nhìn quanh phòng: máy quay cao hơn, chúc xuống để thấy hết các pháp khí đặt rải rác
+    if (k >= RINGS) return { target: new THREE.Vector3(0, 0.3, 0), cam: new THREE.Vector3(0, (rFar * 1.5 + 3) * f, (rFar * 1.3 + 3) * f) };
+    const r = k >= 0 ? R0 + k * GAP : Math.max(R0 + 2 * GAP, rFar * 0.85);
     return { target: new THREE.Vector3(0, 0.6, 0), cam: new THREE.Vector3(0, (r * 0.95 + 2.5) * f, (r * 1.55 + 5) * f) };
   }
   function closeup(i) {
@@ -318,7 +334,7 @@ export function mount(root, items, opts = {}) {
   }
   // Nhịp gợn: trụ được chọn nhấc lên, ba trụ mỗi bên gợn theo rồi lắng xuống
   function ripple(i) {
-    const d = list[i]; if (!d || d.n === 0 || reduce) return;
+    const d = list[i]; if (!d || d.n === 0 || d.n > LAST || reduce) return;
     const ring = ringOf(d), s = slotOf(d);
     for (let k = 1; k <= 3; k++) for (const dir of [-1, 1]) {
       const n = ring * PER_RING + ((s + dir * k + PER_RING) % PER_RING) + 1, j = list.findIndex(x => x.n === n);

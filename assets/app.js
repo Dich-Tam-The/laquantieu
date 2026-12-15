@@ -40,14 +40,14 @@ const dname=d=>d.name.replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i,
 const label=d=>d.n===0?'Pháp khí số 0 · Shaku Hachi':'Pháp khí số '+pad(d.n);
 const kind=d=>d.n===0?'Shaku Hachi':'Tiêu';
 
-// Số hiệu chính thức lấy từ cột P. Nếu cột P chưa đủ, tự quy đổi: Shaku Hachi = 0, các cây còn lại 1–150 theo thứ tự cột A.
+// Số hiệu chính thức lấy từ cột P. Nếu cột P chưa đủ, tự quy đổi: Shaku Hachi = 0, các cây còn lại 1, 2, 3… theo thứ tự cột A.
 function number(items){
   items.sort((a,b)=>a.src-b.src);
   if(items.every(d=>/^\d+$/.test(d.so)))items.forEach(d=>d.n=+d.so);
   else{let k=1;items.forEach(d=>{d.n=isShaku(d)?0:k++})}
   items.sort((a,b)=>a.n-b.n);
-  const ok=items.length===151&&items.every((d,i)=>d.n===i);
-  if(!ok)console.warn('Số hiệu không khớp cấu trúc 0 + 1–150',items.map(d=>[d.src,d.n,d.name]));
+  const ok=items.every((d,i)=>d.n===i);
+  if(!ok)console.warn('Số hiệu không liền mạch từ 0 (thiếu hoặc trùng số)',items.map(d=>[d.src,d.n,d.name]));
   return items;
 }
 let DATA=number((window.TIEU_SNAPSHOT||[]).map(toItem));
@@ -341,14 +341,14 @@ function renderGallery(){
   const el=$('v-3d');
   el.style.setProperty('--mh',document.querySelector('.mast').offsetHeight+'px');
   if(!el.firstElementChild){
-    const rings=Math.ceil(FLUTES().reduce((a,d)=>Math.max(a,d.n),0)/50),R=['I','II','III','IV','V','VI'];
+    const top=FLUTES().reduce((a,d)=>Math.max(a,d.n),0),rings=Math.min(3,Math.ceil(top/50)),scat=top>150,R=['I','II','III'];
     el.innerHTML=`<div class="g3d">
-      <canvas tabindex="0" role="img" aria-label="Không gian trưng bày 3D: pháp khí số 0 ở trung tâm, các cây tiêu đứng trên ${rings} vòng. Phím mũi tên để chọn pháp khí, Enter để mở hồ sơ."></canvas>
+      <canvas tabindex="0" role="img" aria-label="Không gian trưng bày 3D: pháp khí số 0 ở trung tâm, các cây tiêu đứng trên ${rings} vòng${scat?', các cây từ số 151 đặt rải rác quanh phòng':''}. Phím mũi tên để chọn pháp khí, Enter để mở hồ sơ."></canvas>
       <div class="g3d-tag" aria-hidden="true" hidden></div>
       <header class="g3d-head"><p class="eyebrow">Không gian 3D</p><h1 class="title-m">Phòng trưng bày</h1>
         <p class="g3d-note">Mỗi trụ đứng đánh dấu vị trí của một pháp khí. Mô hình 3D của từng pháp khí sẽ lần lượt thay vào.</p></header>
       <div class="g3d-tools">
-        <div class="g3d-halls" role="group" aria-label="Chọn gian"><button type="button" data-ring="-1" aria-pressed="true">Toàn bộ</button><button type="button" data-ring="-2" aria-pressed="false">Số 0</button>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}</div>
+        <div class="g3d-halls" role="group" aria-label="Chọn gian"><button type="button" data-ring="-1" aria-pressed="true">Toàn bộ</button><button type="button" data-ring="-2" aria-pressed="false">Số 0</button>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}${scat?'<button type="button" data-ring="3" aria-pressed="false">Quanh phòng</button>':''}</div>
         <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Đến số hoặc tên…" aria-label="Tìm pháp khí trong không gian 3D" autocomplete="off"></label>
       </div>
       <aside class="g3d-card" aria-live="polite" hidden></aside>
