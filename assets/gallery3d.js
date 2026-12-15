@@ -740,8 +740,11 @@ export function mount(root, items, opts = {}) {
     else if (e.key === 'Escape') { e.preventDefault(); goBack(); }
   });
   ui.card.addEventListener('click', e => {
-    const b = e.target.closest('[data-step]'); if (b) { wake(); goDetail((sel + +b.dataset.step + list.length) % list.length); return; }
-    if (e.target.closest('[data-close]')) { wake(); goBack(); return; }
+    // Bảng được dựng lại / ẩn đi: giữ tiêu điểm bàn phím ở chỗ dùng tiếp được (nút vừa bấm, hoặc khung 3D)
+    const had = ui.card.contains(document.activeElement);
+    const b = e.target.closest('[data-step]');
+    if (b) { const st = b.dataset.step; wake(); goDetail((sel + +st + list.length) % list.length); if (had) ui.card.querySelector(`[data-step="${st}"]`)?.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-close]')) { wake(); goBack(); if (had) canvas.focus({ preventScroll: true }); return; }
     const x = e.target.closest('[data-expand]');
     if (x) { const o = ui.card.classList.toggle('open'); x.setAttribute('aria-expanded', o); x.textContent = o ? 'Thu gọn' : 'Đọc hồ sơ'; frameFree(); }
   });
@@ -781,7 +784,8 @@ export function mount(root, items, opts = {}) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     viewTo.x = 0; viewTo.y = w < h ? h * 0.1 : 0; viewTo.z = 1;
     if (!ui.card.hidden) {
-      const c = canvas.getBoundingClientRect(), r = ui.card.getBoundingClientRect();
+      // Đo hộp bố cục (offset*), không đo hộp đang trượt vào (transform của hoạt ảnh m-rise): số đúng ngay từ đầu
+      const c = { left: canvas.offsetLeft, top: canvas.offsetTop }, r = { left: ui.card.offsetLeft, top: ui.card.offsetTop };
       if (r.left - c.left > w * 0.45) viewTo.x = (w - Math.max(w * 0.4, r.left - c.left - 16)) / 2;
       // Chỉ thu khung khi đứng ở tầm mắt (khám phá: pháp khí gần và cao) hoặc khi bảng mở trọn; nhìn cận từ trên cao thì dời lên là đủ
       else if (r.top - c.top > h * 0.2) { const free = Math.max(h * 0.3, r.top - c.top - 12); viewTo.y = (h - free) / 2; if (walk || ui.card.classList.contains('open')) viewTo.z = free / h; }

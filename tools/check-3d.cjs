@@ -309,6 +309,20 @@ async function record(browser, vp) {
   cv = await coverCheck(page);
   ok(t + 'bảng không che pháp khí 089', !cv.covered && cv.visible, JSON.stringify(cv));
   await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-089.png`) });
+  // Độ dời khung nhìn tính theo chỗ bảng đứng yên (không theo lúc bảng còn trượt vào)
+  const off = await page.evaluate(() => {
+    const cam = window.__g3d.camera, c = document.querySelector('.g3d canvas').getBoundingClientRect(), r = document.querySelector('.g3d-card').getBoundingClientRect();
+    const w = c.width, h = c.height, side = r.left - c.left > w * 0.45;
+    const want = side ? (w - Math.max(w * 0.4, r.left - c.left - 16)) / 2 : (h - Math.max(h * 0.3, r.top - c.top - 12)) / 2;
+    const got = cam.view && cam.view.enabled ? (side ? cam.view.offsetX : cam.view.offsetY) : 0;
+    return { want, got };
+  });
+  ok(t + 'độ dời khung nhìn khớp chỗ bảng đứng yên (±1.5 px)', Math.abs(off.want - off.got) <= 1.5, JSON.stringify(off));
+  // Bàn phím: ← → trong bảng giữ tiêu điểm trên nút vừa bấm
+  await page.focus('.g3d-card [data-step="1"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  const fStep = await page.evaluate(() => { const a = document.activeElement; return a && a.matches('.g3d-card [data-step="1"]') ? 'ok' : (a && a.tagName); });
+  ok(t + 'bàn phím: → trong bảng giữ tiêu điểm trên nút →', fStep === 'ok' && (await st(page)).sel === 90, fStep + ' sel ' + (await st(page)).sel);
+  await page.focus('.g3d-card [data-step="-1"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500);
   // Màn hẹp: "Đọc hồ sơ" mở trọn hồ sơ (cuộn được), pháp khí vẫn không bị che
   if (await page.isVisible('.g3d-card [data-expand]')) {
     await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(1800);
@@ -332,7 +346,10 @@ async function record(browser, vp) {
   ok(t + 'hồ sơ mở khi khám phá: bảng không che pháp khí 054', !cv.covered && cv.visible, JSON.stringify(cv));
   await page.screenshot({ path: path.join(SHOTS, `record-${vp.name}-explore-054.png`) });
   // Khám phá: pháp khí đang đến gần sáng hơn (≤ 1.6), xa hơn 6 ô thì dịu
-  await page.click('.g3d-card [data-close]'); await settle(page); await walkSettle(page); await page.waitForTimeout(1200);
+  // Đóng hồ sơ bằng bàn phím (Tab tới nút, Enter): tiêu điểm về khung 3D để ← → Escape vẫn dùng được
+  await page.focus('.g3d-card [data-close]'); await page.keyboard.press('Enter'); await settle(page); await walkSettle(page); await page.waitForTimeout(1200);
+  const fClose = await page.evaluate(() => document.activeElement && document.activeElement.matches('.g3d canvas'));
+  ok(t + 'bàn phím: Đóng hồ sơ trả tiêu điểm về khung 3D', fClose, String(fClose));
   const foc = await page.evaluate(() => window.__g3d.focusLevels());
   ok(t + 'khám phá: pháp khí trước mặt sáng hơn (1.2–1.6), xa thì dịu (0.4–0.6)', foc.near >= 1.2 && foc.near <= 1.6 + 1e-6 && foc.far >= 0.4 - 1e-6 && foc.far <= 0.6 + 1e-6, JSON.stringify(foc));
   ok(t + 'nút Đóng hồ sơ về khám phá', (await st(page)).mode === 'explore', (await st(page)).mode);
