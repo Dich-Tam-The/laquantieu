@@ -1,4 +1,4 @@
-/* 150 Cây Tiêu & 01 Shaku Hachi
+/* La Quán Tiêu
    Dữ liệu: Google Sheets "Tiêu Sách" (Sheet1), dự phòng bằng data/snapshot.js.
    Giao diện chỉ hiển thị những gì có trong dữ liệu. Không tạo nội dung thay thế. */
 (()=>{
@@ -8,7 +8,7 @@ const CONFIG={
   sheetId:'1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I',
   sheetName:'Sheet1',
   range:'A2:P',
-  site:'150 Cây Tiêu & 01 Shaku Hachi'
+  site:'La Quán Tiêu'
 };
 
 /* ---------- Tiện ích ---------- */
@@ -298,7 +298,7 @@ function renderBo(){
   $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
     document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
   rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
-  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 /* ---------- Chỉ mục Kệ ---------- */
@@ -311,7 +311,7 @@ function renderKe(){
       return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${esc(first)}</blockquote></a>`}).join('')}</div>
   </div>`;
   rv(document.querySelectorAll('#v-ke .index-head>*,#v-ke .verses a'));
-  setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 /* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
@@ -329,7 +329,7 @@ function renderArchive(){
     </table></div>
   </div>`;
   rv(document.querySelectorAll('#v-luu-tru .index-head>*,#v-luu-tru .archive-sum,#v-luu-tru tbody tr'));
-  setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Lưu trữ — ${CONFIG.site}`,'Sổ đăng ký tư liệu của bộ sưu tập La Quán Tiêu.');
 }
 
 
@@ -356,7 +356,7 @@ function renderGallery(){
       <div class="g3d-fail" hidden><p>Thiết bị này chưa hiển thị được không gian 3D.</p><a class="go" href="#danh-muc">Xem danh mục pháp khí</a></div>
     </div>`;
   }
-  setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập 150 Cây Tiêu & 01 Shaku Hachi.');
+  setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
   import('./gallery3d.js').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})

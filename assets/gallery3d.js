@@ -1,4 +1,4 @@
-/* Không gian trưng bày 3D · 150 Cây Tiêu & 01 Shaku Hachi
+/* Không gian trưng bày 3D · La Quán Tiêu
    ------------------------------------------------------------
    Một phòng trưng bày tròn: pháp khí số 0 (Shaku Hachi) ở trung tâm, các cây tiêu đứng trên các vòng,
    mỗi vòng là một gian 50 pháp khí (001–050, 051–100, 101–150…). Thêm pháp khí mới thì tự thêm vòng.
