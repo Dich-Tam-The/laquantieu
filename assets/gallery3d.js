@@ -24,7 +24,26 @@ const C = {
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 // 150 cây đầu đứng trên ba vòng; từ số 151 trở đi đặt rải rác quanh phòng, ngoài vòng thứ ba
 const RINGS = 3, LAST = RINGS * PER_RING, R_OUT = R0 + (RINGS - 1) * GAP + 1.5;
-const GOLD = Math.PI * (3 - Math.sqrt(5));
+// Số giả ngẫu nhiên cố định theo số hiệu: mỗi lần mở trang, pháp khí vẫn đứng đúng chỗ cũ
+const rnd = (n, t) => { const x = Math.sin(n * 127.1 + t * 311.7) * 43758.5453; return x - Math.floor(x); };
+// Đặt rải rác: thử nhiều chỗ ngẫu nhiên quanh phòng, chọn chỗ đủ xa các pháp khí đã đặt (chỉ xét số nhỏ hơn,
+// nên thêm pháp khí mới không làm xê dịch pháp khí cũ)
+function scatter(ns) {
+  const out = new Map(), done = [];
+  ns.slice().sort((a, b) => a - b).forEach(n => {
+    const band = 3.2 + done.length * 0.05;
+    let best = null, bestD = -1;
+    for (let t = 0; t < 48; t++) {
+      const th = rnd(n, t * 2) * Math.PI * 2, r = R_OUT + Math.sqrt(rnd(n, t * 2 + 1)) * band;
+      const p = new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
+      const d = done.reduce((m, q) => Math.min(m, Math.hypot(p.x - q.x, p.z - q.z)), Infinity);
+      if (d >= 1.6) { best = p; break; }
+      if (d > bestD) { bestD = d; best = p; }
+    }
+    done.push(best); out.set(n, best);
+  });
+  return out;
+}
 const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
 // Nhịp chuyển động: kéo xong thì phòng còn trôi chậm rồi dừng (quán tính); cuộn thì lại gần / lùi xa từ từ
 const DAMP = 0.035, SPIN = 0.3, ZOOM_RATE = 3;
@@ -83,19 +102,14 @@ export function mount(root, items, opts = {}) {
 
   function place(d) {
     if (d.n === 0) return new THREE.Vector3(0, 0.3, 0);
-    if (d.n > LAST) {
-      // Vị trí cố định theo số hiệu: thêm pháp khí mới không làm xê dịch pháp khí đã có
-      const j = d.n - LAST - 1, jit = ((Math.sin(d.n * 12.9898) * 43758.5453) % 1 + 1) % 1;
-      const r = R_OUT + 0.38 * Math.sqrt(j) + (jit - 0.5) * 0.5, th = 0.4 + j * GOLD;
-      return new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
-    }
+    if (d.n > LAST) return scattered.get(d.n).clone();
     const k = Math.floor((d.n - 1) / PER_RING), i = (d.n - 1) % PER_RING, r = R0 + k * GAP;
     const th = -i * (Math.PI * 2 / PER_RING);
     return new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
   }
   const ringOf = d => d.n === 0 ? -1 : d.n > LAST ? RINGS : Math.floor((d.n - 1) / PER_RING);
   const slotOf = d => d.n === 0 ? 0 : d.n > LAST ? d.n - LAST - 1 : (d.n - 1) % PER_RING;
-  let rFar = R0 + (RINGS - 1) * GAP;       // bán kính xa nhất có pháp khí
+  let rFar = R0 + (RINGS - 1) * GAP, scattered = new Map();       // bán kính xa nhất có pháp khí
   const heightOf = d => d.n === 0 ? 1.9 : ROD_H;
   const radiusOf = d => d.n === 0 ? 0.045 : ROD_R;
 
@@ -132,7 +146,8 @@ export function mount(root, items, opts = {}) {
     const old = new Map(list.map((d, i) => [d.n, { c: cur[i], t: tgt[i] }]));
     const oldPlan = plan.map(p => ({ ...p, n: list[p.i] && list[p.i].n }));
     world.clear(); plan = [];
-    list = data.slice().sort((a, b) => a.n - b.n); pos = list.map(place);
+    list = data.slice().sort((a, b) => a.n - b.n);
+    scattered = scatter(list.filter(d => d.n > LAST).map(d => d.n)); pos = list.map(place);
     for (const [n, m] of models) { const d = list.find(x => x.n === n); if (!d || d.model !== m.url) models.delete(n); }
     const rings = Math.min(RINGS, Math.max(1, ...list.map(d => ringOf(d) + 1)));
     rFar = Math.max(R0 + (rings - 1) * GAP, ...pos.map(p => Math.hypot(p.x, p.z)));
