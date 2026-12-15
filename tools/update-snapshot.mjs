@@ -14,11 +14,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 const SHEET_ID = '1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I';
 const SHEET_NAME = 'Sheet1';
 const RANGE = 'A2:P';
+const SPIN_SHEET = 'Anh360';   // trang ảnh xoay 360° (không bắt buộc)
 const OUT = new URL('../data/snapshot.js', import.meta.url);
 
 const HEADER = `// Bản lưu dự phòng của bảng tính "Tiêu Sách" (Sheet1), dùng khi không đọc được Google Sheets.
 // Mỗi dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng/ứng dụng, H ghi chú,
 //            J ảnh, K video Thầy đọc kệ, L ảnh 360°, N bộ, O nhóm chức năng, P số hiệu, I mã web (mã QR)]
+// TIEU_SPIN: trang "Anh360", { số hiệu: { f: [link ảnh theo thứ tự xoay], l: true nếu xoay ngược } }.
 // Không sửa tay nội dung ở đây: tệp này được tools/update-snapshot.mjs làm mới tự động từ Google Sheets.
 `;
 
@@ -45,22 +47,47 @@ function toRows(txt) {
       v(c[9]), v(c[10]), v(c[11]), v(c[13]), v(c[14]), v(c[15]), v(c[8])]);
 }
 
-async function previousRows() {
+// Trang Anh360, cùng cách với parseSpin() trong assets/app.js. Trả về null nếu không đọc được (giữ bản cũ).
+const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+async function loadSpin() {
+  if (process.argv[2]) return null;
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(SPIN_SHEET)}&range=A1:AZ`;
+    const txt = await (await fetch(url, { headers: { 'cache-control': 'no-cache' } })).text();
+    const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    if (!j.table) return null;
+    const v = c => c == null || c.v == null ? '' : String(c.v).trim();
+    const links = s => s.split(/[\s,]+/).filter(x => /^https?:\/\//.test(x));
+    const rows = j.table.rows.map(r => r.c || []);
+    if (!rows.length || !fold(v(rows[0][1])).startsWith('ten') || fold(v(rows[0][5])) !== 'anh 1') return null;
+    const out = {};
+    rows.slice(1).forEach(c => {
+      const n = v(c[0]).replace(/\.0$/, ''); if (!/^\d+$/.test(n)) return;
+      const f = c.slice(5).flatMap(x => links(v(x))); if (f.length) out[+n] = { f, l: /^tr/.test(fold(v(c[4]))) };
+    });
+    return out;
+  } catch { return null; }
+}
+
+async function previous() {
   try {
     const s = await readFile(OUT, 'utf8');
-    const i = s.indexOf('window.TIEU_SNAPSHOT=');
-    return JSON.parse(s.slice(i + 'window.TIEU_SNAPSHOT='.length).trim().replace(/;$/, ''));
-  } catch { return []; }
+    const get = k => { const m = s.match(new RegExp('^window\\.' + k + '=(.*);$', 'm')); return m ? JSON.parse(m[1]) : null; };
+    return { rows: get('TIEU_SNAPSHOT') || [], spin: get('TIEU_SPIN') || {} };
+  } catch { return { rows: [], spin: {} }; }
 }
 
 const rows = toRows(await loadText());
 if (!rows.length) fail('không có dòng nào có tên pháp khí');
 const zeros = rows.filter(r => r[12] === 0 || r[12] === '0').length;
 if (zeros !== 1) fail(`cần đúng một pháp khí số 0, nhận được ${zeros}`);
-const prev = await previousRows();
+const old = await previous(), prev = old.rows;
 if (rows.length < prev.length) fail(`số pháp khí giảm từ ${prev.length} xuống ${rows.length}`);
+const spin = (await loadSpin()) ?? old.spin;
 
 // So sánh dữ liệu, không so sánh văn bản, để không tạo commit khi Sheet không đổi.
-if (JSON.stringify(prev) === JSON.stringify(rows)) { console.log(`Bản lưu đã trùng với Sheet (${rows.length} pháp khí).`); process.exit(0); }
-await writeFile(OUT, HEADER + 'window.TIEU_SNAPSHOT=' + JSON.stringify(rows) + ';\n');
-console.log(`Đã làm mới bản lưu: ${prev.length} → ${rows.length} pháp khí.`);
+if (JSON.stringify(prev) === JSON.stringify(rows) && JSON.stringify(old.spin) === JSON.stringify(spin)) {
+  console.log(`Bản lưu đã trùng với Sheet (${rows.length} pháp khí).`); process.exit(0);
+}
+await writeFile(OUT, HEADER + 'window.TIEU_SNAPSHOT=' + JSON.stringify(rows) + ';\n' + 'window.TIEU_SPIN=' + JSON.stringify(spin) + ';\n');
+console.log(`Đã làm mới bản lưu: ${prev.length} → ${rows.length} pháp khí; ${Object.keys(spin).length} pháp khí có ảnh xoay 360°.`);
