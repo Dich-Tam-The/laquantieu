@@ -110,6 +110,7 @@ export function mount(root, items, opts = {}) {
   });
   controls.target.set(0, 0.7, 0);
 
+  let simT = 0;                              // thời gian của cảnh (giây), dùng để đo nhịp chuyển động khi kiểm tra
   let dirty = true, visible = false, raf = 0, anim = null, lastT = 0, idleAt = performance.now();
   controls.addEventListener('change', () => { dirty = true; placeTag(); });
   controls.addEventListener('start', () => wake());
@@ -429,15 +430,17 @@ export function mount(root, items, opts = {}) {
     return { target: new THREE.Vector3(R * Math.sin(th), 0.8, R * Math.cos(th)), cam: new THREE.Vector3(rc * Math.sin(th + back), 1.15, rc * Math.cos(th + back)) };
   }
   const sph = v => new THREE.Spherical().setFromVector3(v);
-  function fly(to) {
-    if (reduce) { controls.target.copy(to.target); camera.position.copy(to.cam); controls.update(); dirty = true; return; }
+  const FOV = 35, FOV_WALK = 50;
+  function setFov(f) { if (Math.abs(camera.fov - f) > 1e-6) { camera.fov = f; camera.updateProjectionMatrix(); } }
+  function fly(to, fov = FOV, done = null) {
+    if (reduce) { controls.target.copy(to.target); camera.position.copy(to.cam); setFov(fov); controls.update(); dirty = true; anim = null; if (done) done(); return; }
     const ft = controls.target.clone(), fc = camera.position.clone();
     // Nội suy quanh tâm phòng theo toạ độ cầu: góc quay đi đường ngắn nhất, nên máy quay lượn vòng chứ không cắt ngang
     const a = sph(fc), b = sph(to.cam);
     let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
     const span = Math.abs(dth) * Math.max(a.radius, b.radius) + fc.distanceTo(to.cam);
     const dur = Math.min(3400, Math.max(1500, 900 + span * 110));
-    anim = { t0: performance.now(), dur, ft, a, dth, b, to };
+    anim = { t0: performance.now(), dur, ft, a, dth, b, to, f0: camera.fov, f1: fov, done };
     controls.autoRotate = false; spin = 0; zoomTo = 0;
   }
   const S = new THREE.Spherical(), V = new THREE.Vector3();
@@ -447,7 +450,8 @@ export function mount(root, items, opts = {}) {
     controls.target.lerpVectors(anim.ft, anim.to.target, k);
     S.set(THREE.MathUtils.lerp(anim.a.radius, anim.b.radius, k), THREE.MathUtils.lerp(anim.a.phi, anim.b.phi, k), anim.a.theta + anim.dth * k);
     camera.position.setFromSpherical(S);
-    if (k >= 1) { camera.position.copy(anim.to.cam); anim = null; idleAt = now; }
+    setFov(THREE.MathUtils.lerp(anim.f0, anim.f1, k));
+    if (k >= 1) { const done = anim.done; camera.position.copy(anim.to.cam); anim = null; idleAt = now; if (done) done(); }
     dirty = true; placeTag();
   }
 
@@ -520,14 +524,22 @@ export function mount(root, items, opts = {}) {
       schedule(j, { lift: 0 }, k * 0.07 + 0.32);
     }
   }
-  function select(i, move = true) {
-    const prev = sel; sel = i;
-    if (prev >= 0 && list[prev]) schedule(prev, { lift: 0, c: new THREE.Color(colorFor(prev, list[prev])) });
+  /* ---------- Năm trạng thái máy quay ----------
+     enter (vào phòng) → overview (toàn cảnh) ⇄ hall (chọn gian, nhìn từ trên cao) ⇄ explore (đi dọc một vòng ở tầm mắt)
+     ⇄ detail (hồ sơ một pháp khí). Mỗi lần đi sâu hơn, trạng thái hiện tại được cất vào ngăn `back`;
+     Escape / đóng hồ sơ / thoát khám phá lấy ra và bay về đúng tư thế, góc nhìn, gian, chỗ đứng cũ (RETURN).
+     Toàn cảnh xoá ngăn. Chỉ `go*` và `stepWalk` đổi máy quay. */
+  let mode = 'enter', back = [], walk = null, shownSlot = -1;   // walk: { k vòng, s vị trí liên tục (ô), v vận tốc, t ô đích }
+  const BACK_MAX = 8;
+  function setMode(m) { mode = m; root.dataset.state = m; controls.enabled = !walk; if (!walk) { shownSlot = -1; root.dataset.walk = ''; } }
+  function snapshot() {
+    return { mode, hall, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, walk: walk && { k: walk.k, t: walk.t } };
+  }
+  function pushBack() { back.push(snapshot()); if (back.length > BACK_MAX) back.shift(); }
+  const pressHall = v => ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.ring === String(v)));
+
+  function showCard(i) {
     const d = list[i];
-    root.classList.toggle('sel', !!d); root.dataset.state = d ? 'detail' : 'overview'; placeMarker();
-    if (!d) { ui.card.hidden = true; placeTag(); dirty = true; return; }
-    schedule(i, { lift: 0.16, c: new THREE.Color(C.pick) });
-    ripple(i);
     ui.card.hidden = false;
     ui.card.innerHTML = `<p class="g3d-no">${d.n === 0 ? 'Pháp khí số 0 · Shaku Hachi' : 'Pháp khí số ' + pad(d.n)}</p>
       <h2>${esc(d.name)}</h2>${d.the ? `<p class="g3d-the">${esc(d.the)}</p>` : ''}
@@ -535,19 +547,112 @@ export function mount(root, items, opts = {}) {
       <div class="g3d-act"><a class="go" href="${d.href}">Xem hồ sơ</a>
       <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span></div>`;
     ui.card.classList.remove('in'); void ui.card.offsetWidth; ui.card.classList.add('in');
-    placeTag(); dirty = true;
-    if (move) fly(closeup(i));
   }
-  function wake() { idleAt = performance.now(); controls.autoRotate = false; spin = 0; anim = null; }
+  // Đặt pháp khí đang chọn (màu, nhấc, vòng đánh dấu, thẻ); không đụng tới máy quay
+  function mark(i) {
+    const prev = sel; sel = i;
+    if (prev >= 0 && list[prev]) schedule(prev, { lift: 0, c: new THREE.Color(colorFor(prev, list[prev])) });
+    const d = list[i];
+    root.classList.toggle('sel', !!d); placeMarker();
+    if (!d) { ui.card.hidden = true; placeTag(); dirty = true; return; }
+    schedule(i, { lift: 0.16, c: new THREE.Color(C.pick) });
+    ripple(i); showCard(i); placeTag(); dirty = true;
+  }
+
+  // DETAIL: mở hồ sơ. Đang khám phá mà pháp khí cùng vòng: giữ tư thế đi bộ và đi tới đứng trước nó.
+  function goDetail(i, { move = true, push = true } = {}) {
+    const d = list[i]; if (!d) return;
+    const inRing = walk && d.n > 0 && d.n <= LAST && ringOf(d) === walk.k;
+    if (push && mode !== 'detail') {
+      pushBack();
+      // Đóng hồ sơ thì trở lại khám phá ngay trước pháp khí vừa xem
+      if (inRing) back[back.length - 1].walk.t = slotOf(d);
+    }
+    if (!inRing && walk) { walk = null; }
+    setMode('detail'); mark(i);
+    if (inRing) walkTo(slotOf(d));
+    else if (move) fly(closeup(i), FOV);
+  }
+  function goOverview() {
+    back = []; walk = null; hall = -1; pressHall(-1);
+    setMode('overview'); mark(-1); recolor(true); fly(overview(-1), FOV);
+  }
+  function goHall(k) {
+    if (mode !== 'hall') pushBack();
+    walk = null; hall = k; pressHall(k);
+    setMode('hall'); mark(-1); recolor(true); fly(overview(k), FOV);
+  }
+  // EXPLORE: vào vòng k ở ô slot (mặc định: ô của pháp khí đang chọn trong vòng, hoặc ô gần hướng máy quay nhất)
+  function goExplore(k, slot) {
+    if (k < 0 || k >= RINGS) return;
+    if (slot == null) {
+      const d = list[sel];
+      if (d && d.n > 0 && d.n <= LAST && ringOf(d) === k) slot = slotOf(d);
+      else slot = ((Math.round(-Math.atan2(camera.position.x, camera.position.z) / (Math.PI * 2 / PER_RING)) % PER_RING) + PER_RING) % PER_RING;
+    }
+    if (walk && walk.k === k && mode === 'explore') { walkTo(slot); return; }
+    if (mode !== 'explore') pushBack();
+    walk = { k, s: slot, v: 0, t: slot }; hall = k; pressHall(k);
+    setMode('explore'); mark(-1); recolor(true);
+    fly(eyePose(k, slot), FOV_WALK);
+  }
+  // RETURN: về trạng thái trước
+  function goBack() {
+    const b = back.pop();
+    if (!b) { if (mode !== 'overview') goOverview(); return; }
+    hall = b.hall; pressHall(b.mode === 'overview' ? -1 : b.hall);
+    walk = b.walk ? { k: b.walk.k, s: b.walk.t, v: 0, t: b.walk.t } : null;
+    setMode(b.mode); mark(b.sel == null ? -1 : list.findIndex(d => d.n === b.sel)); recolor(true);
+    fly(walk ? eyePose(walk.k, walk.s) : { cam: b.cam, target: b.target }, b.fov);
+  }
+
+  /* ---------- Đi dọc vòng ----------
+     Vị trí s (đơn vị ô) theo sau ô đích t bằng một lò xo tắt dần tới hạn: khởi đầu êm, dừng êm, không vọt quá.
+     Tốc độ tối đa 1.2 ô mỗi giây khi bước từng ô; nhảy xa (bấm số, tìm) thì nhanh hơn để tới nơi trong khoảng 3 giây.
+     Không có lệnh nào thì đứng yên: không tự đi, không tự xoay. */
+  const WALK_W = 3.2, WALK_VMAX = 1.2, wrapD = d => ((d % PER_RING) + PER_RING * 1.5) % PER_RING - PER_RING / 2;
+  function walkTo(t) { if (!walk) return; walk.t = t; walk.vmax = Math.max(WALK_VMAX, Math.abs(wrapD(t - walk.s)) / 1.6); if (reduce) { walk.s = t; walk.v = 0; applyWalk(); } }
+  function walkStep(dir) {
+    if (!walk) return;
+    // Giữ phím: chỉ nhận bước mới khi gần tới ô đích, nên đi liền mà không nhanh hơn nhịp chậm
+    const t = Math.round(walk.t);
+    if (!reduce && Math.abs(wrapD(walk.t - walk.s)) > 0.5) return;
+    walkTo(((t + dir) % PER_RING + PER_RING) % PER_RING);
+  }
+  function applyWalk() {
+    const p = eyePose(walk.k, walk.s); camera.position.copy(p.cam); controls.target.copy(p.target); dirty = true; placeTag(); showWalk();
+  }
+  function stepWalk(dt) {
+    if (!walk || anim) return;
+    const d = wrapD(walk.t - walk.s);
+    if (Math.abs(d) < 1e-4 && Math.abs(walk.v) < 1e-4) { if (walk.s !== walk.t) { walk.s = walk.t; walk.v = 0; applyWalk(); } return; }
+    // Lò xo tắt dần tới hạn, tích phân theo bước nhỏ để ổn định ở mọi tốc độ khung hình
+    for (let h = dt, n = Math.ceil(dt / 0.008), q = h / n, j = 0; j < n; j++) {
+      const e = wrapD(walk.t - walk.s);
+      walk.v += (WALK_W * WALK_W * e - 2 * WALK_W * walk.v) * q;
+      const vm = walk.vmax || WALK_VMAX; walk.v = Math.max(-vm, Math.min(vm, walk.v));
+      walk.s = ((walk.s + walk.v * q) % PER_RING + PER_RING) % PER_RING;
+    }
+    // Còn cách dưới 0.003 ô (khoảng 1–2 mm) và gần như đứng yên: đặt đúng vào ô, ngừng vẽ lại
+    if (Math.abs(wrapD(walk.t - walk.s)) < 0.003 && Math.abs(walk.v) < 0.01) { walk.s = walk.t; walk.v = 0; walk.vmax = 0; }
+    applyWalk();
+  }
+  const walkSlot = () => walk ? ((Math.round(walk.s) % PER_RING) + PER_RING) % PER_RING : -1;
+  function showWalk() { const sl = walkSlot(); if (sl === shownSlot) return; shownSlot = sl; root.dataset.walk = sl < 0 ? '' : pad(walk.k * PER_RING + sl + 1); }
+
+  function wake() { idleAt = performance.now(); controls.autoRotate = false; spin = 0; if (!walk) anim = null; }
 
   // Cuộn chuột: không nhảy theo từng nấc mà trôi dần tới khoảng cách đích.
   // Bắt sự kiện ở phần tử cha (pha bắt) để thao tác thu phóng bằng hai ngón trên màn cảm ứng vẫn do OrbitControls lo.
-  let zoomTo = 0, spin = 0;
+  // Khi khám phá: mỗi nấc cuộn là một bước, tối đa một bước mỗi 450 ms.
+  let zoomTo = 0, spin = 0, wheelAt = 0;
   const Z = new THREE.Vector3();
   canvas.parentElement.addEventListener('wheel', e => {
     if (e.target !== canvas) return;
     e.preventDefault(); e.stopPropagation();
-    idleAt = performance.now(); controls.autoRotate = false; spin = 0; anim = null;
+    idleAt = performance.now(); controls.autoRotate = false; spin = 0;
+    if (walk) { const now = performance.now(); if (Math.abs(e.deltaY) > 2 && now - wheelAt > 450) { wheelAt = now; walkStep(Math.sign(e.deltaY)); } return; }
+    anim = null;
     const dy = THREE.MathUtils.clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160);
     const r = zoomTo || camera.position.distanceTo(controls.target);
     zoomTo = THREE.MathUtils.clamp(r * Math.exp(dy * 0.0011), controls.minDistance, controls.maxDistance);
@@ -561,38 +666,55 @@ export function mount(root, items, opts = {}) {
     dirty = true; placeTag();
   }
 
+  // Kéo ngang khi khám phá: 90 px (chuột) hoặc 60 px (chạm) cho một ô, kéo sang trái là đi tới; thả tay thì dừng ở ô gần nhất
   let down = null;
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; wake(); });
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) setHover(pick(e)); });
-  canvas.addEventListener('pointerleave', () => setHover(-1));
-  canvas.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
-    const i = pick(e); if (i >= 0) select(i); down = null;
+  canvas.addEventListener('pointerdown', e => {
+    down = { x: e.clientX, y: e.clientY, px: e.pointerType === 'mouse' ? 90 : 60, t: walk ? walk.t : 0, id: e.pointerId };
+    if (walk) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+    wake();
   });
+  canvas.addEventListener('pointermove', e => {
+    if (walk && down && e.pointerId === down.id && !anim) {
+      const ds = (down.x - e.clientX) / down.px;
+      if (Math.abs(down.x - e.clientX) > 6) { walk.t = ((down.t + ds) % PER_RING + PER_RING) % PER_RING; walk.vmax = WALK_VMAX * 2; down.moved = true; if (reduce) { walk.s = walk.t; applyWalk(); } }
+      return;
+    }
+    if (e.pointerType === 'mouse' && !e.buttons) setHover(pick(e));
+  });
+  canvas.addEventListener('pointerleave', () => setHover(-1));
+  const endDrag = e => {
+    if (!down) return;
+    const moved = down.moved || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6;
+    if (walk && down.moved) walkTo(Math.round(walk.t) % PER_RING);
+    if (!moved && e.type === 'pointerup') { const i = pick(e); if (i >= 0) goDetail(i); }
+    down = null;
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('keydown', e => {
     wake();
     const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (k) { e.preventDefault(); select(((sel < 0 ? 0 : sel + k) + list.length) % list.length); }
+    if (k && mode === 'explore') { e.preventDefault(); walkStep(k); }
+    else if (k) { e.preventDefault(); goDetail(((sel < 0 ? 0 : sel + k) + list.length) % list.length); }
     else if (e.key === 'Enter' && sel >= 0) location.hash = list[sel].href;
-    else if (e.key === 'Escape') { select(-1, false); fly(overview(hall)); }
+    else if (e.key === 'Escape') { e.preventDefault(); goBack(); }
   });
-  ui.card.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { wake(); select((sel + +b.dataset.step + list.length) % list.length); } });
+  ui.card.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { wake(); goDetail((sel + +b.dataset.step + list.length) % list.length); } });
   ui.halls.addEventListener('click', e => {
     const b = e.target.closest('[data-ring]'); if (!b) return;
     wake();
     const k = +b.dataset.ring;
-    ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (k === -2) { hall = -1; recolor(true); select(list.findIndex(d => d.n === 0)); }
-    else { hall = k; select(-1, false); recolor(true); fly(overview(k)); }
+    if (k === -1) goOverview();
+    else if (k === -2) goDetail(list.findIndex(d => d.n === 0));
+    else goHall(k);
   });
   ui.find.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return; e.preventDefault(); wake();
     const q = fold(ui.find.value.trim()); if (!q) return;
     const i = /^\d+$/.test(q) ? list.findIndex(d => d.n === +q) : list.findIndex(d => fold(d.name + ' ' + d.the).includes(q));
     if (i >= 0) {
-      if (hall >= 0) { hall = -1; recolor(true); }
-      ui.halls.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.ring === '-1'));
-      select(i);
+      if (!walk && hall >= 0) { hall = -1; recolor(true); pressHall(-1); }
+      goDetail(i);
     } else { ui.find.setCustomValidity('Không tìm thấy'); ui.find.reportValidity(); setTimeout(() => ui.find.setCustomValidity(''), 1500); }
   });
 
@@ -607,28 +729,34 @@ export function mount(root, items, opts = {}) {
   new ResizeObserver(resize).observe(canvas);
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now;
+    const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now; simT += dt;
     stepCamera(now);
+    stepWalk(dt);
     stepRods(now, dt);
     stepGrooves(dt);
     stepZoom(dt);
     // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng bắt đầu xoay, tăng tốc dần trong vài giây
-    const want = !reduce && !anim && sel < 0 && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
+    const want = !reduce && !anim && mode === 'overview' && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
     spin += (want - spin) * (1 - Math.exp(-dt * 0.7));
     if (spin < 1e-3 && !want) spin = 0;
     controls.autoRotateSpeed = spin; controls.autoRotate = spin > 0;
     // Quán tính giống nhau trên màn 60 Hz hay 120 Hz
     controls.dampingFactor = 1 - Math.pow(1 - DAMP, dt * 60);
-    if (controls.update(dt)) dirty = true;
+    // Khi đi dọc vòng, OrbitControls tạm nghỉ: máy quay tự hướng về điểm nhìn (kể cả trong lúc bay vào / bay ra)
+    if (walk) { if (dirty) camera.lookAt(controls.target); }
+    else if (controls.update(dt)) dirty = true;
     if (dirty) { renderer.render(scene, camera); dirty = false; }
   }
 
   build(items, true);
-  root.dataset.state = 'overview';
+  setMode('enter');
   // Móc kiểm tra: chỉ bật khi địa chỉ có ?test3d (tools/check-3d.cjs đọc cảnh và máy quay qua đây)
   if (/[?&]test3d\b/.test(location.search)) window.__g3d = {
     THREE, scene, renderer, camera, controls,
-    state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim }),
+    state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim, simT,
+      back: back.length, walk: walk && { k: walk.k, s: walk.s, t: walk.t, n: walk.k * PER_RING + walkSlot() + 1 } }),
+    // Toạ độ màn hình (−1…1) của điểm giữa pháp khí số n theo máy quay hiện tại; z > 1 là ở sau lưng máy quay
+    screenOf(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return null; camera.updateMatrixWorld(); const v = pos[i].clone(); v.y += heightOf(list[i]) * 0.5; v.project(camera); return [v.x, v.y, v.z]; },
     rodLum: () => Math.max(...cur.map(c => lum(c.c)), ...tgt.map(t => lum(t.c))),
     poolRatio: () => Math.max(...tgt.map(t => poolLevel(t.c))),
     // Xem thử ở tầm mắt trên lối đi sát mép trong vòng k, nhìn pháp khí ở ô slot (khung nhìn khám phá đã duyệt)
@@ -666,14 +794,15 @@ export function mount(root, items, opts = {}) {
     if (intro) return; intro = true;
     const start = overview(-1);
     controls.target.copy(start.target);
-    if (reduce) { camera.position.copy(start.cam); controls.update(); return; }
-    // Máy quay hạ dần từ trên cao xuống, lượn nửa vòng, cùng lúc các trụ mọc lên
+    const ready = () => { if (mode === 'enter') setMode('overview'); };
+    if (reduce) { camera.position.copy(start.cam); controls.update(); ready(); return; }
+    // VÀO PHÒNG: máy quay hạ dần từ trên cao xuống, lượn nửa vòng, cùng lúc các trụ mọc lên
     camera.position.copy(start.cam).applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI * 0.35).multiplyScalar(1.7);
     camera.position.y *= 1.6;
-    controls.update(); fly(start); anim.dur = 3200;
+    controls.update(); fly(start, FOV, ready); anim.dur = 3200;
   }
 
-  return {
+  const api = {
     show() { if (visible) return; visible = true; lastT = 0; idleAt = performance.now(); resize(); begin(); dirty = true; raf = requestAnimationFrame(loop); },
     hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; },
     // Dữ liệu mới từ Google Sheets: pháp khí mới mọc lên, mô hình mới được tải, phần còn lại giữ nguyên
@@ -682,8 +811,14 @@ export function mount(root, items, opts = {}) {
       if (sig(data) === sig(list)) { list = list.map(d => data.find(x => x.n === d.n) || d); return; }
       const keepN = sel >= 0 && list[sel] ? list[sel].n : null; sel = -1; hover = -1;
       build(data, false);
-      if (keepN != null) { const i = list.findIndex(d => d.n === keepN); if (i >= 0) select(i, false); }
+      if (keepN != null) { const i = list.findIndex(d => d.n === keepN); if (i >= 0) mark(i); }
     },
-    focus(n) { const i = list.findIndex(d => d.n === n); if (i >= 0) select(i); }
+    focus(n) { const i = list.findIndex(d => d.n === n); if (i >= 0) goDetail(i); },
+    // Khám phá vòng k (0–2), đứng trước ô slot (0–49); bỏ trống slot thì chọn ô gần nhất
+    explore(k, slot) { wake(); goExplore(k, slot); },
+    overview() { wake(); goOverview(); },
+    back() { wake(); goBack(); }
   };
+  if (window.__g3d) window.__g3d.api = api;
+  return api;
 }
