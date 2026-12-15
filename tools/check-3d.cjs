@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'perf', 'motion', 'e2e'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -587,6 +587,91 @@ async function exploreReduced(browser) {
   await page.close();
 }
 
+// Kịch bản đầu-cuối (Completion Criteria của kế hoạch): đi qua trang thật bằng nút, phím, bấm chuột lên cảnh
+async function e2e(browser) {
+  const t = 'e2e: ', page = await openUi(browser, VIEWPORTS[0]);
+  let s = await st(page);
+  ok(t + '1. vào phòng, kết thúc ở toàn cảnh', s.mode === 'overview' && !s.anim, s.mode);
+  await page.click('.g3d-halls [data-ring="1"]'); await settle(page); s = await st(page);
+  ok(t + '2. Chọn vòng Gian II, nhìn từ trên cao', s.mode === 'hall' && s.cam[1] > 5, s.mode + ' y=' + s.cam[1]);
+  await page.click('[data-act="explore"]'); await settle(page); await walkSettle(page);
+  const pr = await page.$eval('.g3d-prog', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.5 / 50, y: r.top + r.height / 2 }; });
+  await page.mouse.click(pr.x, pr.y); await walkSettle(page);
+  await page.focus('.g3d canvas');
+  for (let k = 0; k < 3; k++) { await page.keyboard.press('ArrowRight'); await walkSettle(page); }
+  s = await st(page);
+  ok(t + '3. Khám phá, đi 3 ô tới 054', s.mode === 'explore' && s.walk.k === 1 && s.walk.n === 54 && (await page.$eval('.g3d-pos', e => e.textContent)).startsWith('Gian II · 054'), JSON.stringify(s.walk));
+  const at = await page.evaluate(() => { const [x, y] = window.__g3d.screenOf(54), c = document.querySelector('.g3d canvas').getBoundingClientRect(); return { x: c.left + (x + 1) / 2 * c.width, y: c.top + (1 - y) / 2 * c.height }; });
+  await page.mouse.click(at.x, at.y); await settle(page); await walkSettle(page); await page.waitForTimeout(1500);
+  s = await st(page); const cv = await coverCheck(page);
+  ok(t + '4. bấm pháp khí 054: hồ sơ mở, không che vật', s.mode === 'detail' && s.sel === 54 && !cv.covered && cv.visible, s.mode + ' ' + s.sel + ' ' + JSON.stringify(cv));
+  await page.click('[data-act="close"]'); await settle(page); await walkSettle(page); s = await st(page);
+  ok(t + '5. Đóng hồ sơ: về khám phá trước 054', s.mode === 'explore' && s.walk.n === 54 && s.walk.s === s.walk.t, JSON.stringify(s.walk));
+  await page.click('[data-act="exit"]'); await settle(page); s = await st(page);
+  const pressed = await page.$$eval('.g3d-halls button[aria-pressed=true]', b => b.map(x => x.dataset.ring).join());
+  ok(t + '6. Thoát khám phá: về Gian II', s.mode === 'hall' && pressed === '1', s.mode + ' ' + pressed);
+  await page.click('[data-act="center"]'); await settle(page); s = await st(page);
+  ok(t + '7. Trở về tâm: hồ sơ "Pháp khí số 0 · Shaku Hachi"', s.mode === 'detail' && s.sel === 0 && (await page.textContent('.g3d-card .g3d-no')) === 'Pháp khí số 0 · Shaku Hachi', s.mode + ' ' + s.sel);
+  await page.click('[data-act="overview"]'); await settle(page); s = await st(page);
+  ok(t + '8. Toàn cảnh', s.mode === 'overview' && s.sel === null && await page.$eval('.g3d-card', e => e.hidden), s.mode);
+  await page.click('[data-act="sound"]'); await page.waitForFunction(() => window.__g3d.sound().state === 'running', null, { timeout: 5000 }).catch(() => {});
+  const on = (await page.evaluate(() => window.__g3d.sound())).state;
+  await page.click('[data-act="sound"]'); await page.waitForFunction(() => window.__g3d.sound().state === 'suspended', null, { timeout: 4000 }).catch(() => {});
+  const off = (await page.evaluate(() => window.__g3d.sound())).state;
+  ok(t + '9. bật rồi tắt âm thanh', on === 'running' && off === 'suspended', on + ' → ' + off);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+
+// Hiệu năng: chỉ vẽ khi có thay đổi; tỉ lệ điểm ảnh theo loại màn hình
+const frames = page => page.evaluate(() => window.__g3d.renderer.info.render.frame);
+async function idleFrames(page, t, what) {
+  // Để mọi thứ lắng (nhịp gợn, màu, rãnh, khung nhìn): chờ 5 s thời gian cảnh (máy kiểm tra không GPU chạy cảnh chậm hơn đồng hồ thật)
+  await page.evaluate(() => new Promise(r => { const t0 = window.__g3d.state().simT, f = () => window.__g3d.state().simT - t0 >= 5 ? r() : requestAnimationFrame(f); f(); }));
+  const a = await frames(page); await page.waitForTimeout(3000); const b = await frames(page);
+  ok(t + what + ': đứng yên 3 s không vẽ lần nào', b === a, (b - a) + ' lần vẽ');
+}
+async function perf(browser) {
+  const t = 'perf: ', page = await open3d(browser, VIEWPORTS[0]);
+  await page.evaluate(() => window.__g3d.api.overview()); await settle(page);
+  const calls = await page.evaluate(() => { const g = window.__g3d; g.renderer.render(g.scene, g.camera); return g.renderer.info.render.calls; });
+  ok(t + 'toàn cảnh ≤ 20 lượt vẽ', calls <= 20, calls);
+  await find(page, '27'); await idleFrames(page, t, 'hồ sơ 027');
+  await page.evaluate(() => window.__g3d.api.explore(1, 4)); await settle(page); await walkSettle(page); await idleFrames(page, t, 'khám phá');
+  await page.evaluate(() => window.__g3d.api.focus(0)); await settle(page); await idleFrames(page, t, 'hồ sơ số 0');
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+  const dk = await open3d(browser, VIEWPORTS[0], { deviceScaleFactor: 2 });
+  ok(t + 'máy tính (chuột, màn 2×): tỉ lệ điểm ảnh 2', (await dk.evaluate(() => window.__g3d.renderer.getPixelRatio())) === 2, await dk.evaluate(() => window.__g3d.renderer.getPixelRatio()));
+  await dk.close();
+  const ph = await open3d(browser, VIEWPORTS[2], { isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  const pr = await ph.evaluate(() => [matchMedia('(pointer: coarse)').matches, window.__g3d.renderer.getPixelRatio()]);
+  ok(t + 'điện thoại (chạm, màn 3×): tỉ lệ điểm ảnh tối đa 1.5', pr[0] && pr[1] === 1.5, JSON.stringify(pr));
+  await ph.close();
+}
+// Giảm chuyển động: mọi chuyển trạng thái xong trong một khung hình (sau đó máy quay không còn nhúc nhích)
+async function motion(browser) {
+  const t = 'motion[giảm chuyển động]: ', page = await open3d(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
+  const raf2 = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const steps = [
+    ['Gian II', () => document.querySelector('.g3d-halls [data-ring="1"]').click()],
+    ['Khám phá', () => document.querySelector('[data-act="explore"]').click()],
+    ['đi một ô', () => window.__g3d.api.explore(1, 9)],
+    ['Trở về tâm', () => document.querySelector('[data-act="center"]').click()],
+    ['Đóng hồ sơ', () => document.querySelector('[data-act="close"]').click()],
+    ['Thoát khám phá', () => document.querySelector('[data-act="exit"]').click()],
+    ['Toàn cảnh', () => document.querySelector('[data-act="overview"]').click()]
+  ];
+  for (const [name, fn] of steps) {
+    await page.evaluate(fn); await raf2();
+    const a = await st(page); await page.waitForTimeout(600); const b = await st(page);
+    const still = JSON.stringify([a.cam, a.target, a.fov, a.mode]) === JSON.stringify([b.cam, b.target, b.fov, b.mode]);
+    ok(t + name + ': xong ngay trong một khung hình', !a.anim && still && (!a.walk || a.walk.s === a.walk.t), JSON.stringify({ a: [a.mode, a.cam, a.fov], b: [b.mode, b.cam, b.fov] }));
+  }
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -596,6 +681,9 @@ async function exploreReduced(browser) {
     if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);
     if (want('wall')) await wall(browser);
     if (want('record')) { for (const vp of VIEWPORTS) await record(browser, vp); await recordData(browser); }
+    if (want('e2e')) await e2e(browser);
+    if (want('perf')) await perf(browser);
+    if (want('motion')) await motion(browser);
     if (want('ui')) { for (const vp of [...VIEWPORTS, { name: 'laptop', width: 1280, height: 720 }]) await ui(browser, vp); await uiSound(browser); }
     if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); await lifecycle(browser); }
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }

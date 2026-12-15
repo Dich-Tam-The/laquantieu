@@ -88,7 +88,8 @@ export function mount(root, items, opts = {}) {
     ui.fail.hidden = false; canvas.hidden = true;
     return { show() {}, hide() {}, update() {}, focus() {} };
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  // Màn cảm ứng (điện thoại, máy tính bảng) vẽ tối đa 1.5× để nhẹ máy, đỡ nóng; màn chuột tối đa 2×
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
