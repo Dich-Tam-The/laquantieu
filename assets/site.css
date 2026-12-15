@@ -655,15 +655,15 @@ a.vit{display:block}
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
 /* Lớp xa: quầng ấm rộng ở góc trên trái */
 .catalogue .shafts::before{content:"";position:absolute;left:-20%;top:-30%;width:90%;height:110%;
-  background:radial-gradient(closest-side,rgba(226,103,31,.17),rgba(226,103,31,.06) 55%,transparent);filter:blur(20px)}
+  background:radial-gradient(closest-side,rgba(226,103,31,.14),rgba(226,103,31,.05) 55%,transparent);filter:blur(20px)}
 /* Lớp gần: hai vệt nắng xiên, mờ dần xuống dưới */
 .catalogue .shafts i{position:absolute;top:-25%;height:150%;transform-origin:top center;rotate:-24deg;filter:blur(18px);
-  background:linear-gradient(180deg,rgba(255,226,190,.23),rgba(255,226,190,.09) 45%,transparent 85%)}
+  background:linear-gradient(180deg,rgba(255,226,190,.18),rgba(255,226,190,.07) 45%,transparent 85%)}
 .catalogue .shafts i:nth-child(1){left:10%;width:clamp(120px,14vw,220px)}
 .catalogue .shafts i:nth-child(2){left:27%;width:clamp(50px,5vw,90px);opacity:.7}
 .catalogue .shafts i:nth-child(3){left:38%;width:clamp(160px,18vw,280px);opacity:.45;filter:blur(30px)}
 /* Bụi trong vệt nắng: chấm rất nhỏ, rất mờ */
-.catalogue .shafts b{position:absolute;left:8%;top:0;width:40%;height:70%;opacity:.75;
+.catalogue .shafts b{position:absolute;left:8%;top:0;width:40%;height:70%;opacity:.62;
   background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,237,215,.5),transparent),radial-gradient(1px 1px at 36% 42%,rgba(255,237,215,.35),transparent),
     radial-gradient(1.5px 1.5px at 58% 26%,rgba(255,237,215,.3),transparent),radial-gradient(1px 1px at 72% 64%,rgba(255,237,215,.4),transparent),
     radial-gradient(1px 1px at 24% 70%,rgba(255,237,215,.3),transparent),radial-gradient(1.5px 1.5px at 46% 84%,rgba(255,237,215,.25),transparent)}
@@ -676,7 +676,7 @@ a.vit{display:block}
 
 /* Đèn rọi từ nóc tủ: vùng sáng ấm phía trên, tắt dần xuống đáy */
 .entry .vit::before,.zero .vit::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(70% 55% at 50% 0,rgba(255,226,190,.14),rgba(255,226,190,.035) 60%,transparent),
+  background:radial-gradient(70% 55% at 50% 0,rgba(255,226,190,.12),rgba(255,226,190,.03) 60%,transparent),
     linear-gradient(180deg,rgba(255,226,190,.05),transparent 2px);transition:opacity 400ms var(--m-ease)}
 @media (hover:hover) and (pointer:fine){
   .entry .vit::before{opacity:.7}
