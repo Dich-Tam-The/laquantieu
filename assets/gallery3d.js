@@ -16,6 +16,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
+import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
@@ -246,18 +247,32 @@ export function mount(root, items, opts = {}) {
       const r = R0 + k * GAP;
       const g = new THREE.Mesh(new THREE.RingGeometry(r - 0.05, r + 0.05, 256), new THREE.MeshBasicMaterial({ color: C.groove }));
       g.rotation.x = -Math.PI / 2; g.position.y = 0.0015; g.name = 'groove'; world.add(g);
-      const core = new THREE.Mesh(new THREE.RingGeometry(r - 0.012, r + 0.012, 256), washMat(C.gold, 0, THREE.FrontSide));
-      fade(core.geometry, () => 1); core.rotation.x = -Math.PI / 2; core.position.y = 0.0025; core.renderOrder = 1;
-      const halo = new THREE.Mesh(fade(new THREE.RingGeometry(r - 0.16, r + 0.16, 256, 4), (x, y) => { const d = Math.abs(Math.hypot(x, y) - r) / 0.16; return (1 - d) * (1 - d); }), washMat(C.gold, 0, THREE.FrontSide));
-      halo.rotation.x = -Math.PI / 2; halo.position.y = 0.002; halo.renderOrder = 1;
-      world.add(core, halo);
-      grooves.push({ core, halo, a: 0, t: grooveTarget(k) });
+      // Lõi sáng mảnh (độ sáng 1) và quầng loang (0.4, nhạt dần theo bình phương) gộp chung một lưới, một lượt vẽ
+      const core = fade(new THREE.RingGeometry(r - 0.012, r + 0.012, 256), () => 1); core.translate(0, 0, 0.0005);
+      const halo = fade(new THREE.RingGeometry(r - 0.16, r + 0.16, 256, 4), (x, y) => { const d = Math.abs(Math.hypot(x, y) - r) / 0.16; return 0.4 * (1 - d) * (1 - d); });
+      const glow = new THREE.Mesh(mergeGeometries([core, halo]), washMat(C.gold, 0, THREE.FrontSide));
+      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; glow.renderOrder = 1; world.add(glow);
+      grooves.push({ glow, a: 0, t: grooveTarget(k) });
     }
     // Tường gỗ cong thấp, chỉ vẽ mặt trong (BackSide): từ ngoài nhìn vào, nửa tường gần máy quay không vẽ nên không bao giờ che cảnh
-    wallMesh = new THREE.Mesh(new THREE.CylinderGeometry(R_WALL, R_WALL, WALL_H, 200, 1, true),
-      new THREE.MeshStandardMaterial({ color: '#9A7D62', map: woodTex, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
+    // Thân tường giữ vân gỗ; từ khoảng giữa trở lên tối dần (vẫn đặc, không trong suốt) để mép trên hoà vào nền, không thành đường viền
+    const wallGeo = fade(new THREE.CylinderGeometry(R_WALL, R_WALL, WALL_H, 200, 10, true), (x, y) => {
+      const h = (y + WALL_H / 2) / WALL_H, t = Math.min(1, Math.max(0, (h - 0.4) / 0.6)), e = t * t * (3 - 2 * t);
+      return 1 - 0.45 * e;
+    });
+    wallMesh = new THREE.Mesh(wallGeo,
+      new THREE.MeshStandardMaterial({ color: '#9A7D62', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
     woodTex.repeat.set(Math.round(R_WALL * 1.2), 1);
     wallMesh.position.y = WALL_H / 2; wallMesh.name = 'wall'; world.add(wallMesh);
+    // Lớp phủ đúng màu nền ở nửa trên mặt tường (tường gỗ phía sau vẫn đặc): mép trên tan vào nền đen nâu, không còn đường viền
+    const veilGeo = new THREE.CylinderGeometry(R_WALL - 0.005, R_WALL - 0.005, WALL_H, 200, 10, true), vp = veilGeo.attributes.position, va = new Float32Array(vp.count * 4);
+    for (let i = 0; i < vp.count; i++) {
+      const h = (vp.getY(i) + WALL_H / 2) / WALL_H, t = Math.min(1, Math.max(0, (h - 0.42) / 0.58));
+      va[i * 4] = va[i * 4 + 1] = va[i * 4 + 2] = 1; va[i * 4 + 3] = t * t * (3 - 2 * t);
+    }
+    veilGeo.setAttribute('color', new THREE.BufferAttribute(va, 4));
+    const veil = new THREE.Mesh(veilGeo, new THREE.MeshBasicMaterial({ color: C.bg, vertexColors: true, transparent: true, depthWrite: false, side: THREE.BackSide }));
+    veil.position.y = WALL_H / 2; veil.renderOrder = 2; veil.name = 'wall-veil'; world.add(veil);
     // Hắt sáng từ khe giấu dưới chân tường: loang lên mặt tường và ra mặt sàn, mờ dần, không thấy nguồn
     const up = new THREE.Mesh(fade(new THREE.CylinderGeometry(R_WALL - 0.01, R_WALL - 0.01, 0.95, 200, 6, true), (x, y) => { const k = 1 - (y + 0.475) / 0.95; return k * k; }),
       washMat('#C9A97E', 0.3, THREE.BackSide));
@@ -272,9 +287,9 @@ export function mount(root, items, opts = {}) {
   function stepGrooves(dt) {
     for (let k = 0; k < grooves.length; k++) {
       const g = grooves[k]; g.t = grooveTarget(k);
-      if (Math.abs(g.t - g.a) < 1e-3 && g.core.material.opacity) continue;
+      if (Math.abs(g.t - g.a) < 1e-3 && g.glow.material.opacity) continue;
       g.a = reduce ? g.t : g.a + (g.t - g.a) * (1 - Math.exp(-dt * 2.5));
-      g.core.material.opacity = 0.17 * g.a; g.halo.material.opacity = 0.07 * g.a; dirty = true;
+      g.glow.material.opacity = 0.17 * g.a; dirty = true;
     }
   }
 
