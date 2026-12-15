@@ -139,7 +139,7 @@ export function mount(root, items, opts = {}) {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const POOL = new THREE.Color('#FFC98F');
+  const POOL = new THREE.Color('#E6CDAE');  // ấm nhưng ngả kem, không tươi
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const beamTex = (() => {
@@ -151,7 +151,7 @@ export function mount(root, items, opts = {}) {
   })();
   const beamGeo = new THREE.CylinderGeometry(0.06, 0.42, 4.2, 40, 1, true); beamGeo.translate(0, 2.1, 0);
   // Ba lớp nón lồng nhau cùng một chất liệu: chồng lên nhau ở lõi, mỏng dần ra mép, nên luồng sáng không có viền cứng
-  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: '#FFD6A3', transparent: true, opacity: 0, depthWrite: false,
+  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: '#E9D5BC', transparent: true, opacity: 0, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.FrontSide, toneMapped: false });
   const beam = new THREE.Group();
   [0.45, 0.72, 1].forEach(k => { const m = new THREE.Mesh(beamGeo, beamMat); m.scale.set(k, 1, k); beam.add(m); });
@@ -160,7 +160,7 @@ export function mount(root, items, opts = {}) {
   function poolOf(i) {
     // Độ sáng lấy theo màu trụ (đã chuyển màu mượt): trụ thường ~0.23, rê chuột ~0.37, đang chọn ~0.48, trụ bị làm mờ ~0.02
     const s = cur[i], l = 0.2126 * s.c.r + 0.7152 * s.c.g + 0.0722 * s.c.b;
-    return PC.copy(POOL).multiplyScalar(l * l * 0.8 * Math.max(0, Math.min(1, s.h)));
+    return PC.copy(POOL).multiplyScalar(l * l * 0.5 * Math.max(0, Math.min(1, s.h)));
   }
   function placeMarker() {
     const i = sel; markT = i >= 0 && list[i] ? 1 : 0;
@@ -168,7 +168,7 @@ export function mount(root, items, opts = {}) {
     const p = pos[i], r = list[i].n === 0 ? 0.74 : 0.17;
     marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
     beam.position.set(p.x, list[i].n === 0 ? 0.3 : 0, p.z); beam.scale.set(list[i].n === 0 ? 2.2 : 1, 1, list[i].n === 0 ? 2.2 : 1);
-    if (reduce) { markA = 1; marker.material.opacity = 0.9; beam.material.opacity = BEAM; beam.visible = true; }
+    if (reduce) { markA = 1; marker.material.opacity = 0.65; beam.material.opacity = BEAM; beam.visible = true; }
     dirty = true;
   }
 
@@ -355,7 +355,7 @@ export function mount(root, items, opts = {}) {
     if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; pools.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
     if (Math.abs(markT - markA) > 1e-3) {
       markA += (markT - markA) * (1 - Math.exp(-dt * 8)); if (Math.abs(markT - markA) <= 1e-3) markA = markT;
-      marker.material.opacity = markA * 0.9; marker.visible = markA > 0;
+      marker.material.opacity = markA * 0.65; marker.visible = markA > 0;
       beam.material.opacity = markA * BEAM; beam.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
