@@ -99,16 +99,23 @@ const imgSrc=(u,w=1600)=>{const d=driveId(u);return d?'https://lh3.googleusercon
 const imgSet=(u,ws)=>driveId(u)?ws.map(w=>imgSrc(u,w)+' '+w+'w').join(', '):'';
 const ytId=u=>(u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
 let mvLoaded=false;
-function loadMV(){if(mvLoaded)return;mvLoaded=true;const s=document.createElement('script');s.type='module';s.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';document.head.appendChild(s)}
+function loadMV(){if(mvLoaded)return;mvLoaded=true;const s=document.createElement('script');s.type='module';s.crossOrigin='anonymous';
+  // Mã băm SRI: trình duyệt từ chối chạy nếu tệp trên CDN bị thay đổi.
+  s.integrity='sha384-Ftcjj/GNLxPvzNDftO/oryXB9aGxsGZY9JGqsXG0uUKgQDl9RfDgsx9NJ/4IVNPe';
+  s.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';document.head.appendChild(s)}
+// Bảo mật: chỉ nhúng đường dẫn http(s). Chặn javascript:, data:… nhập vào Sheet (tránh chèn mã độc vào trang).
+const safeURL=u=>/^https?:\/\/[^\s"'<>]+$/i.test(u);
+const hostIs=(u,re)=>{try{return re.test(new URL(u).hostname)}catch(e){return false}};
 function mediaHTML(u,kind,title){
   const y=ytId(u);if(y)return `<iframe src="https://www.youtube-nocookie.com/embed/${esc(y)}?rel=0${kind==='v360'?'&loop=1&playlist='+esc(y):''}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(title)}"></iframe>`;
   const d=driveId(u);if(d&&kind!=='img')return `<iframe src="https://drive.google.com/file/d/${esc(d)}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="${esc(title)}"></iframe>`;
+  if(!safeURL(u))return '';
   if(/\.(glb|gltf)(\?|$)/i.test(u)){loadMV();return `<model-viewer src="${esc(u)}" camera-controls touch-action="pan-y" shadow-intensity="0.6" exposure="0.9" alt="${esc(title)}"></model-viewer>`}
   let m=u.match(/sketchfab\.com\/(?:3d-models\/[^/]*-|models\/)([0-9a-f]{32})/);if(m)return `<iframe src="https://sketchfab.com/models/${m[1]}/embed?autostart=1&ui_theme=dark" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen title="${esc(title)}"></iframe>`;
   m=u.match(/poly\.cam\/capture\/([\w-]+)/);if(m)return `<iframe src="https://poly.cam/capture/${esc(m[1])}/embed" allowfullscreen title="${esc(title)}"></iframe>`;
   if(kind==='img'||/\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(u))return `<img src="${esc(imgSrc(u,1600))}" srcset="${esc(imgSet(u,[800,1200,1600,2400]))}" sizes="(max-width:900px) 100vw, 58vw" alt="${esc(title)}" decoding="async">`;
-  if(/kuula\.co|momento360|matterport|vimeo/.test(u)){const v=u.match(/vimeo\.com\/(\d+)/);return `<iframe src="${esc(v?'https://player.vimeo.com/video/'+v[1]:u)}" allow="autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer" allowfullscreen title="${esc(title)}"></iframe>`}
-  return `<div class="ext"><p>Tư liệu này được lưu ở trang ngoài.</p><a class="go" href="${esc(u)}" target="_blank" rel="noopener">Mở tư liệu</a></div>`;
+  if(hostIs(u,/(^|\.)(kuula\.co|momento360\.com|matterport\.com|vimeo\.com)$/i)){const v=u.match(/vimeo\.com\/(\d+)/);return `<iframe src="${esc(v?'https://player.vimeo.com/video/'+v[1]:u)}" allow="autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer" allowfullscreen title="${esc(title)}"></iframe>`}
+  return `<div class="ext"><p>Tư liệu này được lưu ở trang ngoài.</p><a class="go" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Mở tư liệu</a></div>`;
 }
 
 /* ---------- Sảnh ---------- */
