@@ -95,6 +95,8 @@ const ytId=u=>(u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)|
 let mvLoaded=false;
 function loadMV(){if(mvLoaded)return;mvLoaded=true;const s=document.createElement('script');s.type='module';s.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';document.head.appendChild(s)}
 function mediaHTML(u,kind,title){
+  // Chỉ nhận đường dẫn http(s): ô Sheet ghi sai (vd. javascript:…) không bao giờ thành src/href
+  if(!/^https?:\/\//i.test(String(u||'').trim()))return '';
   const y=ytId(u);if(y)return `<iframe src="https://www.youtube-nocookie.com/embed/${esc(y)}?rel=0${kind==='v360'?'&loop=1&playlist='+esc(y):''}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(title)}"></iframe>`;
   const d=driveId(u);if(d&&kind!=='img')return `<iframe src="https://drive.google.com/file/d/${esc(d)}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="${esc(title)}"></iframe>`;
   if(/\.(glb|gltf)(\?|$)/i.test(u)){loadMV();return `<model-viewer src="${esc(u)}" camera-controls touch-action="pan-y" shadow-intensity="0.6" exposure="0.9" alt="${esc(title)}"></model-viewer>`}
@@ -220,8 +222,8 @@ function renderDetail(n){
   const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
   const items=links(d.anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
-  const v=links(d.v360)[0]||d.v360;if(d.v360)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
-  const vid=links(d.video)[0]||d.video;
+  const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
+  const vid=links(d.video)[0]||'';
   const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
   const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
   const docs=[['Ảnh',d.anh],['360°',d.v360],['Kệ',d.ke],['Video',d.video]];
@@ -284,7 +286,9 @@ function renderBo(){
   const m=new Map();
   DATA.filter(d=>d.bo).forEach(d=>{if(!m.has(d.bo))m.set(d.bo,[]);m.get(d.bo).push(d)});
   const groups=[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi'));
-  const slug=t=>'bo-'+fold(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  // Mã neo duy nhất cho mỗi bộ, kể cả khi hai tên chỉ khác hoa/thường hay dấu
+  const used=new Map(),ids=new Map(groups.map(([t])=>{const s='bo-'+fold(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),k=used.get(s)||0;used.set(s,k+1);return [t,k?s+'-'+(k+1):s]}));
+  const slug=t=>ids.get(t);
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
     <p class="lede">${groups.length?`${groups.length} bộ, xếp theo nhóm chức năng.`:'Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) sẽ hiện ở đây khi cột “Bộ” trong bảng tính được điền.'}</p>
@@ -443,6 +447,8 @@ document.querySelector('[data-find]').addEventListener('click',e=>{e.preventDefa
 $('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)});
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
+// "Bỏ qua điều hướng": đưa tiêu điểm vào nội dung của trang đang xem, không đổi đường dẫn (nếu đổi, bộ định tuyến sẽ đưa về trang chủ)
+document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true});m.scrollIntoView()});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';

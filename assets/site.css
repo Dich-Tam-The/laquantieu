@@ -307,7 +307,7 @@ a.vit{display:block}
 /* Hồ sơ: số hiệu & danh xưng trước, tư liệu thị giác, rồi các trường */
 .sheet{grid-template-areas:"vis head" "vis facts";grid-template-rows:auto 1fr}
 .sheet .head{grid-area:head}
-.sheet .visual{grid-area:vis;position:sticky;top:var(--s4)}
+.sheet .visual{grid-area:vis;position:sticky;top:calc(var(--mh,73px) + var(--s4))}
 .sheet .facts-wrap{grid-area:facts}
 @media(max-width:900px){.sheet{grid-template-areas:"head" "vis" "facts";grid-template-rows:none}.sheet .visual{position:static}.visual .vit{aspect-ratio:1;max-height:none}}
 .facts{margin-top:var(--s2)}
@@ -572,9 +572,7 @@ a.vit{display:block}
 .motion .vit img.ld,.motion .hall .object img.ld{opacity:1;transform:none}
 /* Tương tác nhỏ */
 .entry .vit img.ld{transition:opacity .7s ease,transform .8s var(--ease)}
-.motion .entry:hover .vit img.ld{transform:scale(1.03)}
 .cta::after,.go::after{transition:transform .35s var(--ease)}
-.cta:hover::after,.go:hover::after{transform:translateX(4px)}
 
 /* Số đứng (lining) ở mọi nơi; Cormorant mặc định dùng số kiểu cổ. !important vì font: viết gộp đặt lại giá trị này. */
 *,*::before,*::after{font-variant-numeric:lining-nums!important}
@@ -609,7 +607,7 @@ a.vit{display:block}
 .go{border-bottom-color:var(--line-2);background:linear-gradient(var(--tx),var(--tx)) right bottom/0 1px no-repeat;transition:background-size var(--m-out) var(--m-ease)}
 .go:hover,.go:focus-visible{border-bottom-color:var(--line-2);background-position:left bottom;background-size:100% 1px;transition-duration:var(--m-in)}
 .cta::after,.go::after{transition:transform var(--m-out) var(--m-ease)}
-.cta:hover::after,.go:hover::after{transform:translateX(3px);transition-duration:var(--m-in)}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.cta:hover::after,.go:hover::after{transform:translateX(3px);transition-duration:var(--m-in)}}
 
 /* Điều hướng: chữ sáng lên và một đường 1px vẽ dưới chữ */
 .nav a:not(.find){position:relative}
@@ -696,3 +694,4 @@ a.vit{display:block}
 .bo-toc small,.bo-group h2 small{font:400 12px/1 var(--sans);letter-spacing:.08em;color:var(--accent-l)}
 .bo-group{padding-top:var(--s6);scroll-margin-top:96px}
 .bo-group h2{display:flex;align-items:baseline;gap:14px;font:500 clamp(16px,1.4vw,19px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--tx-l);padding-bottom:var(--s3);border-bottom:1px solid var(--line-l2)}
+main:focus{outline:none}
