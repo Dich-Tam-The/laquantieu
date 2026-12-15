@@ -75,8 +75,9 @@ export function mount(root, items, opts = {}) {
   scene.background = new THREE.Color(C.bg);
   scene.fog = new THREE.Fog(C.bg, 16, 34);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight('#FFE6C9', '#140B05', 1.05));
-  const key = new THREE.DirectionalLight('#FFF1DE', 1.45); key.position.set(4, 10, 7); scene.add(key);
+  // Phòng tối hơn trước để vũng đèn rọi dưới từng trụ hiện rõ; ánh sáng chính rọi gần như thẳng từ trên xuống
+  scene.add(new THREE.HemisphereLight('#FFE6C9', '#140B05', 0.6));
+  const key = new THREE.DirectionalLight('#FFF1DE', 1.15); key.position.set(1.5, 12, 3); scene.add(key);
   const rim = new THREE.DirectionalLight('#E2671F', 0.55); rim.position.set(-6, 3, -8); scene.add(rim);  // viền ấm phía sau như ánh đèn phòng tối
 
   const controls = new OrbitControls(camera, canvas);
@@ -93,7 +94,7 @@ export function mount(root, items, opts = {}) {
 
   /* ---------- Bố cục ---------- */
   let list = [], pos = [], world = new THREE.Group(); scene.add(world);
-  let rods, proxies, bases, hall = -1, hover = -1, sel = -1;
+  let rods, proxies, bases, pools, hall = -1, hover = -1, sel = -1;
   let models = new Map();                   // số hiệu → { wrap, scale, i }
   const known = new Set();                  // số hiệu đã có mặt (để chỉ pháp khí MỚI mới mọc lên khi cập nhật)
   // Trạng thái từng trụ: hiện tại (cur) và đích (tgt); lịch thay đổi (plan) để tạo nhịp
@@ -126,12 +127,48 @@ export function mount(root, items, opts = {}) {
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
   let markA = 0, markT = 0;
+  /* ---------- Đèn rọi từng trụ ----------
+     Mỗi trụ có một vũng sáng ấm trên sàn (một lớp phẳng cộng sáng, không phải đèn thật, nên nhẹ máy).
+     Độ sáng theo trạng thái trụ: đang mọc lên thì sáng dần, rê chuột / chọn thì sáng hơn, ngoài gian đang xem thì tắt bớt.
+     Pháp khí đang chọn có thêm một luồng sáng mờ rọi từ trên xuống. */
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)');
+    gr.addColorStop(0.7, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const POOL = new THREE.Color('#FFC98F');
+  const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
+  const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const beamTex = (() => {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,.35)'); gr.addColorStop(0.88, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.2)');  // mờ ở chân để mép nón không in vệt trên sàn
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const beamGeo = new THREE.CylinderGeometry(0.06, 0.42, 4.2, 40, 1, true); beamGeo.translate(0, 2.1, 0);
+  // Ba lớp nón lồng nhau cùng một chất liệu: chồng lên nhau ở lõi, mỏng dần ra mép, nên luồng sáng không có viền cứng
+  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: '#FFD6A3', transparent: true, opacity: 0, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.FrontSide, toneMapped: false });
+  const beam = new THREE.Group();
+  [0.45, 0.72, 1].forEach(k => { const m = new THREE.Mesh(beamGeo, beamMat); m.scale.set(k, 1, k); beam.add(m); });
+  beam.material = beamMat; beam.visible = false; scene.add(beam);
+  const PC = new THREE.Color(), BEAM = 0.045;
+  function poolOf(i) {
+    // Độ sáng lấy theo màu trụ (đã chuyển màu mượt): trụ thường ~0.23, rê chuột ~0.37, đang chọn ~0.48, trụ bị làm mờ ~0.02
+    const s = cur[i], l = 0.2126 * s.c.r + 0.7152 * s.c.g + 0.0722 * s.c.b;
+    return PC.copy(POOL).multiplyScalar(l * l * 0.8 * Math.max(0, Math.min(1, s.h)));
+  }
   function placeMarker() {
     const i = sel; markT = i >= 0 && list[i] ? 1 : 0;
-    if (!markT) { if (reduce) { markA = 0; marker.visible = false; dirty = true; } return; }
+    if (!markT) { if (reduce) { markA = 0; marker.visible = false; beam.visible = false; dirty = true; } return; }
     const p = pos[i], r = list[i].n === 0 ? 0.74 : 0.17;
     marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
-    if (reduce) { markA = 1; marker.material.opacity = 0.9; }
+    beam.position.set(p.x, list[i].n === 0 ? 0.3 : 0, p.z); beam.scale.set(list[i].n === 0 ? 2.2 : 1, 1, list[i].n === 0 ? 2.2 : 1);
+    if (reduce) { markA = 1; marker.material.opacity = 0.9; beam.material.opacity = BEAM; beam.visible = true; }
     dirty = true;
   }
 
@@ -175,6 +212,7 @@ export function mount(root, items, opts = {}) {
     rods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 1 }), n);
     proxies = new THREE.InstancedMesh(rodGeo, new THREE.MeshBasicMaterial({ visible: false }), n);
+    pools = new THREE.InstancedMesh(poolGeo, poolMat, n); pools.renderOrder = 1;
     cur = []; tgt = [];
     list.forEach((d, i) => {
       const p = pos[i], h = heightOf(d), fresh = entrance || !known.has(d.n);
@@ -189,7 +227,11 @@ export function mount(root, items, opts = {}) {
       if (fresh) schedule(i, { h: 1 }, entrance ? (d.n === 0 ? 0.15 : 0.5 + ringOf(d) * 0.45 + (d.n > LAST ? slotOf(d) * 0.06 : slotOf(d) * 0.018)) : 0.2);
       known.add(d.n);
     });
-    world.add(rods, bases, proxies);
+    list.forEach((d, i) => {
+      const p = pos[i], w = d.n === 0 ? 2.2 : 0.62;
+      tmp.position.set(p.x, p.y + 0.003, p.z); tmp.rotation.set(0, 0, 0); tmp.scale.set(w, 1, w); tmp.updateMatrix(); pools.setMatrixAt(i, tmp.matrix);
+    });
+    world.add(rods, bases, proxies, pools);
     if (!entrance) oldPlan.forEach(p => { const i = list.findIndex(d => d.n === p.n); if (i >= 0) plan.push({ at: p.at, i, props: p.props }); });
     models.forEach(m => world.add(m.wrap));
     applyAll(); loadModels(); placeMarker(); dirty = true;
@@ -214,6 +256,7 @@ export function mount(root, items, opts = {}) {
   function applyAll() {
     list.forEach((d, i) => applyOne(i));
     rods.instanceMatrix.needsUpdate = true; if (rods.instanceColor) rods.instanceColor.needsUpdate = true;
+    if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
   }
   function applyOne(i) {
     const d = list[i], s = cur[i], p = pos[i], m = models.get(d.n);
@@ -225,7 +268,7 @@ export function mount(root, items, opts = {}) {
       tmp.position.set(p.x, p.y + s.lift, p.z); tmp.rotation.set(0, 0, 0);
       tmp.scale.set(r, Math.max(0.0001, heightOf(d) * s.h), r); tmp.updateMatrix(); rods.setMatrixAt(i, tmp.matrix);
     }
-    rods.setColorAt(i, s.c);
+    rods.setColorAt(i, s.c); pools.setColorAt(i, poolOf(i));
   }
 
   // Mô hình thật (.glb/.gltf ở cột L): dựng đứng theo chiều dài nhất, co bằng chiều cao trụ, mọc lên khi tải xong
@@ -309,10 +352,11 @@ export function mount(root, items, opts = {}) {
       if (dc < 1e-4) c.c.copy(t.c); else c.c.lerp(t.c, kC);
       applyOne(i); moved = true;
     }
-    if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
+    if (moved) { rods.instanceMatrix.needsUpdate = true; rods.instanceColor.needsUpdate = true; pools.instanceColor.needsUpdate = true; dirty = true; if (hover >= 0) placeTag(); }
     if (Math.abs(markT - markA) > 1e-3) {
       markA += (markT - markA) * (1 - Math.exp(-dt * 8)); if (Math.abs(markT - markA) <= 1e-3) markA = markT;
-      marker.material.opacity = markA * 0.9; marker.visible = markA > 0; dirty = true;
+      marker.material.opacity = markA * 0.9; marker.visible = markA > 0;
+      beam.material.opacity = markA * BEAM; beam.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
       if (lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
