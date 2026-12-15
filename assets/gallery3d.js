@@ -44,6 +44,18 @@ function scatter(ns) {
   });
   return out;
 }
+// Bố cục thuần (không phụ thuộc cảnh): số hiệu → toạ độ sàn, vòng, ô. Số 0 ở tâm; 1–150 trên ba vòng; từ 151 rải rác.
+export function layout(items) {
+  const out = new Map(), sc = scatter(items.map(d => d.n).filter(n => n > LAST));
+  for (const d of items) {
+    const n = d.n;
+    if (n === 0) { out.set(n, { x: 0, z: 0, ring: -1, slot: 0 }); continue; }
+    if (n > LAST) { const p = sc.get(n); out.set(n, { x: p.x, z: p.z, ring: RINGS, slot: n - LAST - 1 }); continue; }
+    const k = Math.floor((n - 1) / PER_RING), i = (n - 1) % PER_RING, r = R0 + k * GAP, th = -i * (Math.PI * 2 / PER_RING);
+    out.set(n, { x: r * Math.sin(th), z: r * Math.cos(th), ring: k, slot: i });
+  }
+  return out;
+}
 const IDLE_MS = 7000;                       // đứng yên bao lâu thì phòng bắt đầu xoay chậm
 // Nhịp chuyển động: kéo xong thì phòng còn trôi chậm rồi dừng (quán tính); cuộn thì lại gần / lùi xa từ từ
 const DAMP = 0.035, SPIN = 0.3, ZOOM_RATE = 3;
@@ -101,16 +113,9 @@ export function mount(root, items, opts = {}) {
   let cur = [], tgt = [], plan = [];
   const tmp = new THREE.Object3D(), col = new THREE.Color(), M0 = new THREE.Matrix4().makeScale(0, 0, 0);
 
-  function place(d) {
-    if (d.n === 0) return new THREE.Vector3(0, 0.3, 0);
-    if (d.n > LAST) return scattered.get(d.n).clone();
-    const k = Math.floor((d.n - 1) / PER_RING), i = (d.n - 1) % PER_RING, r = R0 + k * GAP;
-    const th = -i * (Math.PI * 2 / PER_RING);
-    return new THREE.Vector3(r * Math.sin(th), 0, r * Math.cos(th));
-  }
   const ringOf = d => d.n === 0 ? -1 : d.n > LAST ? RINGS : Math.floor((d.n - 1) / PER_RING);
   const slotOf = d => d.n === 0 ? 0 : d.n > LAST ? d.n - LAST - 1 : (d.n - 1) % PER_RING;
-  let rFar = R0 + (RINGS - 1) * GAP, scattered = new Map();       // bán kính xa nhất có pháp khí
+  let rFar = R0 + (RINGS - 1) * GAP;       // bán kính xa nhất có pháp khí
   const heightOf = d => d.n === 0 ? 1.9 : ROD_H;
   const radiusOf = d => d.n === 0 ? 0.045 : ROD_R;
 
@@ -184,7 +189,7 @@ export function mount(root, items, opts = {}) {
     const oldPlan = plan.map(p => ({ ...p, n: list[p.i] && list[p.i].n }));
     world.clear(); plan = [];
     list = data.slice().sort((a, b) => a.n - b.n);
-    scattered = scatter(list.filter(d => d.n > LAST).map(d => d.n)); pos = list.map(place);
+    const L = layout(list); pos = list.map(d => { const q = L.get(d.n); return new THREE.Vector3(q.x, d.n === 0 ? 0.3 : 0, q.z); });
     for (const [n, m] of models) { const d = list.find(x => x.n === n); if (!d || d.model !== m.url) models.delete(n); }
     const rings = Math.min(RINGS, Math.max(1, ...list.map(d => ringOf(d) + 1)));
     rFar = Math.max(R0 + (rings - 1) * GAP, ...pos.map(p => Math.hypot(p.x, p.z)));
@@ -406,7 +411,7 @@ export function mount(root, items, opts = {}) {
     const prev = sel; sel = i;
     if (prev >= 0 && list[prev]) schedule(prev, { lift: 0, c: new THREE.Color(colorFor(prev, list[prev])) });
     const d = list[i];
-    root.classList.toggle('sel', !!d); placeMarker();
+    root.classList.toggle('sel', !!d); root.dataset.state = d ? 'detail' : 'overview'; placeMarker();
     if (!d) { ui.card.hidden = true; placeTag(); dirty = true; return; }
     schedule(i, { lift: 0.16, c: new THREE.Color(C.pick) });
     ripple(i);
@@ -505,6 +510,12 @@ export function mount(root, items, opts = {}) {
   }
 
   build(items, true);
+  root.dataset.state = 'overview';
+  // Móc kiểm tra: chỉ bật khi địa chỉ có ?test3d (tools/check-3d.cjs đọc cảnh và máy quay qua đây)
+  if (/[?&]test3d\b/.test(location.search)) window.__g3d = {
+    THREE, scene, renderer, camera, controls,
+    state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim })
+  };
   let intro = false;
   function begin() {
     if (intro) return; intro = true;
