@@ -399,7 +399,7 @@ function renderGallery(){
   setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
-  import('./gallery3d.js?v=20261216a').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  import('./gallery3d.js?v=20261216b').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
