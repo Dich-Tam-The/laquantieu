@@ -182,9 +182,15 @@ async function wall(browser) {
 // Chế độ khám phá: đi dọc vòng, chậm, chỉ khi người xem thao tác, trở về đúng chỗ cũ
 // Đo bằng thời gian của cảnh (simT): máy kiểm tra không có GPU chỉ vẽ ~8 khung/giây ở 1440×900, mỗi khung bị giới hạn 0.05 s,
 // nên đồng hồ thật chạy nhanh hơn cảnh; trên máy thật 60 khung/giây hai đồng hồ trùng nhau
-const walkSettle = page => page.evaluate(() => new Promise(res => {
-  const t0 = window.__g3d.state().simT;
-  const tick = () => { const s = window.__g3d.state(), w = s.walk; if (w && !s.anim && Math.abs(w.s - w.t) < 0.02) res((s.simT - t0) * 1000); else requestAnimationFrame(tick); };
+// Có hạn 15 s thời gian thật: nếu không bao giờ ổn định (ví dụ walk bị mất), báo lỗi kèm trạng thái thay vì treo
+const walkSettle = page => page.evaluate(() => new Promise((res, rej) => {
+  const t0 = window.__g3d.state().simT, limit = performance.now() + 15000;
+  const tick = () => {
+    const s = window.__g3d.state(), w = s.walk;
+    if (w && !s.anim && Math.abs(w.s - w.t) < 0.02) res((s.simT - t0) * 1000);
+    else if (performance.now() > limit) rej(new Error('walkSettle quá 15 s: ' + JSON.stringify(s)));
+    else requestAnimationFrame(tick);
+  };
   requestAnimationFrame(tick);
 }));
 const st = page => page.evaluate(() => window.__g3d.state());
@@ -264,6 +270,56 @@ async function exploreTouch(browser) {
   ok('explore[chạm]: không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
 }
+// Vòng đời máy trạng thái: ngắt đường bay mở màn, tìm từ một gian, kéo / cuộn khi đang mở hồ sơ trong khám phá
+async function lifecycle(browser) {
+  const vp = VIEWPORTS[0], t = 'lifecycle: ';
+  let page = await open(browser, vp);
+  await page.goto(BASE + '?test3d#khong-gian-3d');
+  await page.waitForFunction(() => window.__g3d && window.__g3d.state().anim, null, { timeout: 20000 });
+  await page.waitForTimeout(500);
+  await page.mouse.move(700, 600); await page.mouse.down(); await page.mouse.move(730, 600, { steps: 3 }); await page.mouse.up();
+  await page.waitForTimeout(4000);
+  let s = await st(page);
+  ok(t + 'kéo trong lúc vào phòng: vẫn kết thúc ở overview, fov 35', s.mode === 'overview' && Math.abs(s.fov - 35) < 0.01, s.mode + ' fov ' + s.fov);
+  await page.close();
+  page = await open(browser, vp);
+  await page.goto(BASE + '?test3d#khong-gian-3d');
+  await page.waitForFunction(() => window.__g3d && window.__g3d.state().anim, null, { timeout: 20000 });
+  await page.waitForTimeout(400);
+  await page.click('.g3d-halls button[data-ring="1"]'); await settle(page);
+  await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await settle(page);
+  s = await st(page);
+  ok(t + 'bấm gian trong lúc vào phòng rồi Escape: về overview (không kẹt enter)', s.mode === 'overview', s.mode);
+  // Gian II → tìm 27 → Escape: về đúng Gian II
+  await page.click('.g3d-halls button[data-ring="1"]'); await settle(page);
+  await find(page, '27');
+  await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await settle(page);
+  s = await st(page);
+  const pressed = await page.$$eval('.g3d-halls button[aria-pressed=true]', b => b.map(x => x.dataset.ring));
+  ok(t + 'tìm từ Gian II rồi Escape: về Gian II', s.mode === 'hall' && pressed.join() === '1', s.mode + ' ' + pressed.join());
+  // Hồ sơ mở trong khám phá: kéo / cuộn thì hồ sơ đi theo pháp khí đang đứng trước
+  await page.evaluate(() => window.__g3d.api.explore(1, 10)); await settle(page); await walkSettle(page);
+  await find(page, '62'); await walkSettle(page);
+  const box = await page.$eval('.g3d canvas', c => { const r = c.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + r.height * 0.25 }; });
+  await page.mouse.move(box.x, box.y); await page.mouse.down();
+  for (let k = 1; k <= 18; k++) { await page.mouse.move(box.x - 15 * k, box.y); await page.waitForTimeout(16); }
+  await page.mouse.up(); await walkSettle(page);
+  s = await st(page);
+  let card = (await page.textContent('.g3d-card .g3d-no')).trim();
+  ok(t + 'kéo 270 px khi đang mở hồ sơ 062: hồ sơ theo tới 065', s.mode === 'detail' && s.sel === 65 && s.walk.n === 65 && card === 'Pháp khí số 065', s.mode + ' ' + s.sel + ' ' + (s.walk && s.walk.n) + ' ' + card);
+  await page.mouse.move(box.x, box.y); await page.mouse.wheel(0, 100); await page.waitForTimeout(100); await walkSettle(page);
+  s = await st(page); card = (await page.textContent('.g3d-card .g3d-no')).trim();
+  ok(t + 'cuộn một nấc khi mở hồ sơ: hồ sơ theo tới 066', s.sel === 66 && s.walk.n === 66 && card === 'Pháp khí số 066', s.sel + ' ' + (s.walk && s.walk.n) + ' ' + card);
+  await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await settle(page);
+  s = await st(page);
+  ok(t + 'đóng hồ sơ: về khám phá trước 066', s.mode === 'explore' && s.walk.n === 66, s.mode + ' ' + JSON.stringify(s.walk));
+  // Thoát khám phá rồi chạm ngay giữa đường bay: góc nhìn vẫn về 35°
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500); await page.mouse.click(700, 500); await page.waitForTimeout(3000);
+  s = await st(page);
+  ok(t + 'chạm giữa đường bay ra khỏi khám phá: fov về 35', Math.abs(s.fov - 35) < 0.01 && !s.walk, 'fov ' + s.fov + ' ' + s.mode);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
 async function exploreReduced(browser) {
   const page = await open3d(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
   await page.evaluate(() => window.__g3d.api.explore(1, 0)); await page.waitForTimeout(150);
@@ -282,7 +338,7 @@ async function exploreReduced(browser) {
     if (want('legacy')) for (const vp of VIEWPORTS) await legacy(browser, vp);
     if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);
     if (want('wall')) await wall(browser);
-    if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); }
+    if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); await lifecycle(browser); }
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }
   await browser.close();
   if (failed) { console.log(failed + ' FAIL'); process.exit(1); }
