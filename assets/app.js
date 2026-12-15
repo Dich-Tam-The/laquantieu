@@ -343,7 +343,7 @@ let g3d=null,g3dLoading=false;
 const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||''}));
 function renderGallery(){
   const el=$('v-3d');
-  el.style.setProperty('--mh',document.querySelector('.mast').offsetHeight+'px');
+  setMh();
   if(!el.firstElementChild){
     const rings=Math.ceil(FLUTES().reduce((a,d)=>Math.max(a,d.n),0)/50),R=['I','II','III','IV','V','VI'];
     el.innerHTML=`<div class="g3d">
@@ -448,7 +448,7 @@ $('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)}
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
 $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
 // "Bỏ qua điều hướng": đưa tiêu điểm vào nội dung của trang đang xem, không đổi đường dẫn (nếu đổi, bộ định tuyến sẽ đưa về trang chủ)
-document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true});m.scrollIntoView()});
+document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true})});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
@@ -471,6 +471,9 @@ function navEdges(){const o=NAV.scrollWidth-NAV.clientWidth;NAV.classList.toggle
 function navInView(){const a=NAV.querySelector('[aria-current=page]');if(a&&NAV.scrollWidth>NAV.clientWidth){const r=a.getBoundingClientRect(),n=NAV.getBoundingClientRect();if(r.left<n.left+24||r.right>n.right-24)NAV.scrollLeft+=(r.left+r.right)/2-(n.left+n.right)/2}navEdges()}
 NAV.addEventListener('scroll',navEdges,{passive:true});window.addEventListener('resize',navInView);
 window.addEventListener('load',navInView);if(document.fonts)document.fonts.ready.then(navInView);
+// Chiều cao thật của thanh đầu trang (đổi khi menu xuống dòng) cho mọi trang: cột ảnh dính của hồ sơ, khung 3D
+function setMh(){document.documentElement.style.setProperty('--mh',document.querySelector('.mast').offsetHeight+'px')}
+setMh();window.addEventListener('resize',setMh);window.addEventListener('load',setMh);if(document.fonts)document.fonts.ready.then(setMh);
 
 /* ---------- Đồng bộ Google Sheets ---------- */
 async function live(){
