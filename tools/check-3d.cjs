@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'explore'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -88,7 +88,7 @@ async function legacy(browser, vp) {
   const size = await page.$eval('.g3d canvas', c => [c.width, c.height]);
   ok(t + 'canvas có kích thước', size[0] > 0 && size[1] > 0, size);
   ok(t + 'trạng thái đầu là overview', (await page.getAttribute('.g3d', 'data-state')) === 'overview', await page.getAttribute('.g3d', 'data-state'));
-  ok(t + 'có 6 nút gian', (await page.$$('.g3d-halls button')).length === 6, '');
+  ok(t + 'có 4 nút chọn vòng (Toàn bộ / Số 0 chuyển thành Toàn cảnh / Trở về tâm)', (await page.$$('.g3d-halls button')).length === 4, '');
   await page.screenshot({ path: path.join(SHOTS, `legacy-${vp.name}-overview.png`) });
 
   await find(page, '27');
@@ -388,6 +388,136 @@ async function recordData(browser) {
 }
 
 // Vòng đời máy trạng thái: ngắt đường bay mở màn, tìm từ một gian, kéo / cuộn khi đang mở hồ sơ trong khám phá
+// Thanh điều khiển, chỉ báo khám phá, âm thanh phòng tĩnh
+// Đếm số lần tạo AudioContext (bọc hàm khởi tạo trước khi trang chạy) để chứng minh âm thanh không tự phát
+const COUNT_AUDIO = () => {
+  window.__acCount = 0;
+  for (const k of ['AudioContext', 'webkitAudioContext']) {
+    const A = window[k]; if (!A) continue;
+    window[k] = class extends A { constructor(...a) { super(...a); window.__acCount++; window.__ac = this; } };
+  }
+};
+async function openUi(browser, vp, init) {
+  const page = await open(browser, vp);
+  await page.addInitScript(init || COUNT_AUDIO);
+  await page.goto(BASE + '?test3d#khong-gian-3d');
+  await page.waitForFunction(() => window.__g3d, null, { timeout: 20000 });
+  await settle(page);
+  return page;
+}
+const vis = (page, sel) => page.$eval(sel, e => !e.hidden && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0).catch(() => false);
+const label = (page, act) => page.$eval(`.g3d-bar [data-act="${act}"]`, e => e.textContent.trim()).catch(() => null);
+async function ui(browser, vp) {
+  const t = 'ui[' + vp.name + ']: ';
+  const page = await openUi(browser, vp);
+  const labels = {};
+  for (const a of ['overview', 'explore', 'exit', 'center', 'close', 'sound']) labels[a] = await label(page, a);
+  ok(t + 'đủ nút, đúng nhãn', JSON.stringify(labels) === JSON.stringify({ overview: 'Toàn cảnh', explore: 'Khám phá', exit: 'Thoát khám phá', center: 'Trở về tâm', close: 'Đóng hồ sơ', sound: 'Âm thanh' }), JSON.stringify(labels));
+  const halls = await page.$$eval('.g3d-halls button', b => b.map(x => x.textContent.trim()));
+  const hallLabel = await page.$eval('.g3d-halls', e => e.getAttribute('aria-label') + '|' + (e.querySelector('.g3d-lbl') || {}).textContent);
+  ok(t + 'Chọn vòng: Gian I, II, III, Quanh phòng', halls.join() === 'Gian I,Gian II,Gian III,Quanh phòng' && hallLabel === 'Chọn vòng|Chọn vòng', halls.join() + ' ' + hallLabel);
+  ok(t + 'ô Tìm pháp khí', (await page.getAttribute('.g3d-find input', 'aria-label')) === 'Tìm pháp khí', await page.getAttribute('.g3d-find input', 'aria-label'));
+  ok(t + 'toàn cảnh: ẩn Thoát khám phá và Đóng hồ sơ; Toàn cảnh đang bật', !(await vis(page, '[data-act="exit"]')) && !(await vis(page, '[data-act="close"]')) && (await page.getAttribute('[data-act="overview"]', 'aria-pressed')) === 'true', '');
+  ok(t + 'chưa tạo AudioContext nào', (await page.evaluate(() => window.__acCount)) === 0, String(await page.evaluate(() => window.__acCount)));
+  // KHÁM PHÁ không chọn gian: mặc định Gian I
+  await page.click('[data-act="explore"]'); await settle(page); await walkSettle(page);
+  let s = await st(page);
+  ok(t + 'Khám phá (chưa chọn gian) → explore Gian I', s.mode === 'explore' && s.walk.k === 0, s.mode + ' ' + JSON.stringify(s.walk));
+  ok(t + 'khám phá: hiện Thoát khám phá, ẩn Đóng hồ sơ', (await vis(page, '[data-act="exit"]')) && !(await vis(page, '[data-act="close"]')), '');
+  await page.click('[data-act="exit"]'); await settle(page);
+  ok(t + 'Thoát khám phá → về toàn cảnh', (await st(page)).mode === 'overview', (await st(page)).mode);
+  // CHỌN VÒNG Gian II → KHÁM PHÁ Gian II → chỉ báo
+  await page.click('.g3d-halls button[data-ring="1"]'); await settle(page);
+  ok(t + 'Gian II → hall', (await st(page)).mode === 'hall', (await st(page)).mode);
+  await page.evaluate(() => window.__g3d.api.explore(1, 6)); await settle(page); await walkSettle(page);
+  const name = n => page.evaluate(n => window.__g3d.items().find(d => d.n === n).name, n);
+  const pos = () => page.$eval('.g3d-walk .g3d-pos', e => e.textContent.trim());
+  let p = await pos();
+  ok(t + 'chỉ báo: Gian II · 057 · tên', p === 'Gian II · 057 · ' + await name(57), p);
+  ok(t + 'chỉ báo: aria-live polite', (await page.getAttribute('.g3d-walk .g3d-pos', 'aria-live')) === 'polite', '');
+  let cur = await page.$$eval('.g3d-prog i', e => [e.length, e.findIndex(x => x.classList.contains('on'))]);
+  ok(t + 'vạch tiến trình 50 ô, đang ở ô 7', cur[0] === 50 && cur[1] === 6, JSON.stringify(cur));
+  const hint = await page.$eval('.g3d-hint', e => e.innerText);
+  ok(t + 'gợi ý khi khám phá nói cách đi dọc vòng', /đi dọc vòng/.test(hint), hint);
+  // Chỉ báo không che pháp khí đang đứng trước (giữa và đỉnh)
+  const cov = await page.evaluate(() => {
+    const w = document.querySelector('.g3d-walk').getBoundingClientRect(), c = document.querySelector('.g3d canvas').getBoundingClientRect();
+    return window.__g3d.screenPts(window.__g3d.state().walk.n).map(([x, y]) => [c.left + (x + 1) / 2 * c.width, c.top + (1 - y) / 2 * c.height]).some(([x, y]) => x >= w.left && x <= w.right && y >= w.top && y <= w.bottom);
+  });
+  ok(t + 'chỉ báo không che pháp khí đang đứng trước', !cov, String(cov));
+  await page.screenshot({ path: path.join(SHOTS, `ui-${vp.name}-explore.png`) });
+  const hov = await page.evaluate(() => { const a = document.querySelector('.g3d-walk').getBoundingClientRect(), b = document.querySelector('.g3d-hint').getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; });
+  ok(t + 'gợi ý không đè lên chỉ báo', !hov, String(hov));
+  await page.focus('.g3d canvas'); await page.keyboard.press('ArrowRight'); await walkSettle(page);
+  p = await pos();
+  ok(t + 'đi một ô → chỉ báo đổi sang 058', p === 'Gian II · 058 · ' + await name(58), p);
+  // Bấm vào vạch tiến trình: đi tới ô đó
+  const box = await page.$eval('.g3d-prog', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width * (20.5 / 50), y: r.top + r.height / 2 }; });
+  await page.mouse.click(box.x, box.y); await walkSettle(page);
+  s = await st(page); p = await pos();
+  ok(t + 'bấm ô 21 trên vạch → đi tới 071', s.walk.n === 71 && p === 'Gian II · 071 · ' + await name(71), s.walk.n + ' ' + p);
+  // TRỞ VỀ TÂM → hồ sơ số 0; ĐÓNG HỒ SƠ (trên thanh) → về khám phá
+  await page.click('[data-act="center"]'); await settle(page);
+  s = await st(page);
+  ok(t + 'Trở về tâm → hồ sơ số 0', s.mode === 'detail' && s.sel === 0, s.mode + ' ' + s.sel);
+  ok(t + 'hồ sơ: hiện Đóng hồ sơ, ẩn Thoát khám phá và chỉ báo', (await vis(page, '[data-act="close"]')) && !(await vis(page, '[data-act="exit"]')) && !(await vis(page, '.g3d-walk')), '');
+  // Không phần tử điều khiển nào đè lên bảng hồ sơ; nút chạm ≥ 44 px
+  const lay = await page.evaluate(() => {
+    const card = document.querySelector('.g3d-card').getBoundingClientRect(), bad = [], small = [];
+    document.querySelectorAll('.g3d-tools button, .g3d-tools input, .g3d-walk, .g3d-hint').forEach(e => {
+      const r = e.getBoundingClientRect(); if (!r.width || getComputedStyle(e).visibility === 'hidden') return;
+      if (r.left < card.right && r.right > card.left && r.top < card.bottom && r.bottom > card.top) bad.push(e.className || e.dataset.act || e.tagName);
+      if (e.tagName === 'BUTTON' && (r.height < 44 || r.width < 44)) small.push((e.dataset.act || e.textContent.trim()) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
+    });
+    return { bad, small };
+  });
+  ok(t + 'không điều khiển nào đè lên bảng hồ sơ', !lay.bad.length, lay.bad.join(','));
+  ok(t + 'mọi nút ≥ 44 px', !lay.small.length, lay.small.join(', '));
+  await page.screenshot({ path: path.join(SHOTS, `ui-${vp.name}-center.png`) });
+  await page.click('[data-act="close"]'); await settle(page); await walkSettle(page);
+  s = await st(page);
+  ok(t + 'Đóng hồ sơ (thanh) → về khám phá 071', s.mode === 'explore' && s.walk.n === 71, s.mode + ' ' + JSON.stringify(s.walk));
+  await page.click('[data-act="overview"]'); await settle(page);
+  ok(t + 'Toàn cảnh → overview', (await st(page)).mode === 'overview', (await st(page)).mode);
+  await page.screenshot({ path: path.join(SHOTS, `ui-${vp.name}-overview.png`) });
+  // Tìm: giữ tìm không dấu và "Không tìm thấy"
+  await find(page, 'hat na');
+  ok(t + 'tìm "hat na" → 089', (await st(page)).sel === 89, (await st(page)).sel);
+  ok(t + 'vẫn chưa tạo AudioContext nào', (await page.evaluate(() => window.__acCount)) === 0, '');
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
+async function uiSound(browser) {
+  const t = 'ui[âm thanh]: ', page = await openUi(browser, VIEWPORTS[0]);
+  const snd = () => page.evaluate(() => ({ n: window.__acCount, ...window.__g3d.sound() }));
+  ok(t + 'nút âm thanh tắt lúc đầu', (await page.getAttribute('[data-act="sound"]', 'aria-pressed')) === 'false', '');
+  await page.click('[data-act="sound"]');
+  await page.waitForFunction(() => window.__g3d.sound().state === 'running', null, { timeout: 5000 }).catch(() => {});
+  let a = await snd();
+  ok(t + 'bấm: tạo đúng 1 AudioContext, đang chạy', a.n === 1 && a.state === 'running' && (await page.getAttribute('[data-act="sound"]', 'aria-pressed')) === 'true', JSON.stringify(a));
+  ok(t + 'âm lượng lên dần (chưa đủ ngay)', a.target === 0.05 && a.gain < 0.05, JSON.stringify(a));
+  await page.waitForTimeout(2800); a = await snd();
+  ok(t + 'sau 2.5 s âm lượng 0.05', Math.abs(a.gain - 0.05) < 0.003, JSON.stringify(a));
+  await page.click('[data-act="sound"]');
+  await page.waitForFunction(() => window.__g3d.sound().state === 'suspended', null, { timeout: 4000 }).catch(() => {});
+  a = await snd();
+  ok(t + 'bấm lại: tắt dần rồi suspended', a.state === 'suspended' && (await page.getAttribute('[data-act="sound"]', 'aria-pressed')) === 'false', JSON.stringify(a));
+  await page.click('[data-act="sound"]');
+  await page.waitForFunction(() => window.__g3d.sound().state === 'running', null, { timeout: 5000 }).catch(() => {});
+  a = await snd();
+  ok(t + 'bật lại: dùng lại AudioContext cũ', a.n === 1 && a.state === 'running', JSON.stringify(a));
+  await page.evaluate(() => { location.hash = '#danh-muc'; });
+  await page.waitForFunction(() => window.__g3d.sound().state === 'suspended', null, { timeout: 4000 }).catch(() => {});
+  a = await snd();
+  ok(t + 'rời trang 3D: âm thanh tắt', a.state === 'suspended' && (await page.getAttribute('[data-act="sound"]', 'aria-pressed')) === 'false', JSON.stringify(a));
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+  const p2 = await openUi(browser, VIEWPORTS[2], () => { delete window.AudioContext; delete window.webkitAudioContext; });
+  ok(t + 'trình duyệt không có AudioContext: ẩn nút', !(await vis(p2, '[data-act="sound"]')), '');
+  ok(t + 'không có AudioContext: không lỗi console', !p2.errs.length, p2.errs.join(' | '));
+  await p2.close();
+}
+
 async function lifecycle(browser) {
   const vp = VIEWPORTS[0], t = 'lifecycle: ';
   let page = await open(browser, vp);
@@ -466,6 +596,7 @@ async function exploreReduced(browser) {
     if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);
     if (want('wall')) await wall(browser);
     if (want('record')) { for (const vp of VIEWPORTS) await record(browser, vp); await recordData(browser); }
+    if (want('ui')) { for (const vp of [...VIEWPORTS, { name: 'laptop', width: 1280, height: 720 }]) await ui(browser, vp); await uiSound(browser); }
     if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); await lifecycle(browser); }
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }
   await browser.close();

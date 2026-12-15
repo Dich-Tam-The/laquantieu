@@ -66,6 +66,7 @@ const DAMP = 0.035, SPIN = 0.3, ZOOM_RATE = 3;
 const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const pad = n => String(n).padStart(3, '0');
+const ROMAN = ['I', 'II', 'III'];
 const isModel = u => /\.(glb|gltf)(\?|#|$)/i.test(u || '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -74,8 +75,11 @@ export function mount(root, items, opts = {}) {
   const canvas = root.querySelector('canvas');
   const ui = {
     card: root.querySelector('.g3d-card'), tag: root.querySelector('.g3d-tag'),
-    halls: root.querySelector('.g3d-halls'), find: root.querySelector('.g3d-find input'), fail: root.querySelector('.g3d-fail')
+    halls: root.querySelector('.g3d-halls'), find: root.querySelector('.g3d-find input'), fail: root.querySelector('.g3d-fail'),
+    tools: root.querySelector('.g3d-tools'), bar: root.querySelector('.g3d-bar'), walk: root.querySelector('.g3d-walk'),
+    pos: root.querySelector('.g3d-pos'), prog: root.querySelector('.g3d-prog')
   };
+  const act = a => ui.bar.querySelector(`[data-act="${a}"]`);
 
   let renderer;
   try {
@@ -553,7 +557,19 @@ export function mount(root, items, opts = {}) {
      Toàn cảnh xoá ngăn. Chỉ `go*` và `stepWalk` đổi máy quay. */
   let mode = 'enter', back = [], walk = null, shownSlot = -1;   // walk: { k vòng, s vị trí liên tục (ô), v vận tốc, t ô đích }
   const BACK_MAX = 8;
-  function setMode(m) { mode = m; root.dataset.state = m; controls.enabled = !walk; if (!walk) { shownSlot = -1; root.dataset.walk = ''; } }
+  function setMode(m) {
+    mode = m; root.dataset.state = m; controls.enabled = !walk;
+    if (!walk) { shownSlot = -1; root.dataset.walk = ''; } else { shownSlot = -1; showWalk(); }
+    syncBar();
+  }
+  // Thanh điều khiển theo trạng thái: Thoát khám phá chỉ khi khám phá, Đóng hồ sơ chỉ khi mở hồ sơ
+  function syncBar() {
+    act('overview').setAttribute('aria-pressed', mode === 'overview');
+    act('explore').setAttribute('aria-pressed', mode === 'explore');
+    act('exit').hidden = mode !== 'explore';
+    act('close').hidden = mode !== 'detail';
+    ui.walk.hidden = mode !== 'explore';
+  }
   function snapshot() {
     return { mode: mode === 'enter' ? 'overview' : mode, hall, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: (restPose ? restPose.cam : camera.position).clone(), target: (restPose ? restPose.target : controls.target).clone(), fov: fovTo, walk: walk && { k: walk.k, t: walk.t } };
   }
@@ -678,7 +694,17 @@ export function mount(root, items, opts = {}) {
     // Ô chưa có pháp khí: đóng hồ sơ, ở lại khám phá (bỏ ảnh chụp đã cất khi mở hồ sơ)
     back.pop(); setMode('explore'); mark(-1); recolor(false);
   }
-  function showWalk() { const sl = walkSlot(); if (sl === shownSlot) return; shownSlot = sl; root.dataset.walk = sl < 0 ? '' : pad(walk.k * PER_RING + sl + 1); if (list.length) recolor(false); }
+  function showWalk() {
+    const sl = walkSlot(); if (sl === shownSlot) return; shownSlot = sl;
+    root.dataset.walk = sl < 0 ? '' : pad(walk.k * PER_RING + sl + 1);
+    if (sl >= 0) {
+      // Chỉ báo vị trí: "Gian II · 057 · tên" và vạch 50 ô
+      const n = walk.k * PER_RING + sl + 1, d = list.find(x => x.n === n);
+      ui.pos.textContent = `Gian ${ROMAN[walk.k]} · ${pad(n)}` + (d ? ' · ' + d.name : '');
+      ui.prog.querySelectorAll('i').forEach((x, j) => x.classList.toggle('on', j === sl));
+    }
+    if (list.length) recolor(false);
+  }
 
   function wake() { idleAt = performance.now(); controls.autoRotate = false; spin = 0; if (!walk) stopAnim(); }
 
@@ -753,12 +779,53 @@ export function mount(root, items, opts = {}) {
   new ResizeObserver(() => frameFree()).observe(ui.card);
   ui.halls.addEventListener('click', e => {
     const b = e.target.closest('[data-ring]'); if (!b) return;
-    wake();
-    const k = +b.dataset.ring;
-    if (k === -1) goOverview();
-    else if (k === -2) goDetail(list.findIndex(d => d.n === 0));
-    else goHall(k);
+    wake(); goHall(+b.dataset.ring);
   });
+  ui.bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    wake();
+    const a = b.dataset.act;
+    if (a === 'overview') goOverview();
+    else if (a === 'explore') goExplore(hall >= 0 && hall < RINGS ? hall : 0);
+    else if (a === 'exit' || a === 'close') { goBack(); if (b.hidden) canvas.focus({ preventScroll: true }); }
+    else if (a === 'center') goDetail(list.findIndex(d => d.n === 0));
+    else if (a === 'sound') setSound(!snd.on);
+  });
+  // Bấm vào vạch tiến trình: đi tới ô đó
+  ui.prog.addEventListener('click', e => {
+    if (!walk) return;
+    const r = ui.prog.getBoundingClientRect(), sl = Math.max(0, Math.min(PER_RING - 1, Math.floor((e.clientX - r.left) / r.width * PER_RING)));
+    wake(); walkTo(sl);
+  });
+
+  /* ---------- Âm thanh phòng tĩnh ----------
+     Nhiễu nâu tự tạo, lọc thấp 380 Hz, rất nhỏ. Tắt sẵn; chỉ tạo AudioContext ở lần bấm đầu.
+     Bật: âm lượng lên dần trong 2.5 s tới 0.05. Tắt: xuống trong 1 s rồi tạm dừng. Rời trang 3D thì tắt. */
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const snd = { ctx: null, gain: null, on: false, off: 0 };
+  if (!AC) act('sound').hidden = true;
+  function setSound(on) {
+    if (!AC || on === snd.on) return;
+    snd.on = on; act('sound').setAttribute('aria-pressed', on);
+    if (on && !snd.ctx) {
+      const ctx = snd.ctx = new AC(), len = ctx.sampleRate * 6, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      let v = 0;
+      for (let i = 0; i < len; i++) { v = (v + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = v * 3.5; }
+      // Nối đầu cuối liền nhau để vòng lặp không có tiếng tách
+      const jump = d[len - 1] - d[0];
+      for (let i = 0; i < len; i++) d[i] -= jump * i / (len - 1);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+      snd.gain = ctx.createGain(); snd.gain.gain.value = 0;
+      src.connect(lp).connect(snd.gain).connect(ctx.destination); src.start();
+    }
+    if (!snd.ctx) return;
+    clearTimeout(snd.off);
+    const ctx = snd.ctx, g = snd.gain.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    if (on) { g.linearRampToValueAtTime(0.05, t + 2.5); ctx.resume(); }
+    else { g.linearRampToValueAtTime(0, t + 1); snd.off = setTimeout(() => { if (!snd.on) ctx.suspend(); }, 1050); }
+  }
   ui.find.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return; e.preventDefault(); wake();
     const q = fold(ui.find.value.trim()); if (!q) return;
@@ -774,12 +841,16 @@ export function mount(root, items, opts = {}) {
     renderer.setSize(w, h, false); camera.aspect = w / h;
     // Bảng dưới mở trọn cao nhất 58% vùng cảnh: luôn chừa phần trên cho pháp khí
     root.style.setProperty('--g3d-sheet', Math.round(h * 0.58) + 'px');
+    placeTop();
     frameFree(true); applyView(); dirty = true; placeTag();
   }
   /* Khung nhìn tránh bảng hồ sơ: bảng bên phải thì dời cảnh sang trái nửa phần bảng chiếm; bảng ở dưới thì dời lên
      (đang khám phá thì thu khung cho vừa phần cảnh còn trống phía trên bảng). Đổi dần (không giật) trong vòng vẽ.
      Không có bảng: màn hình dọc vẫn dời lên 10% như trước để chừa chỗ cho lời dẫn ở dưới. */
   const view = { x: 0, y: 0, z: 1 }, viewTo = { x: 0, y: 0, z: 1 };
+  // Bảng hồ sơ bên phải bắt đầu ngay dưới thanh công cụ (thanh cao thấp tuỳ số nút đang hiện)
+  function placeTop() { root.style.setProperty('--g3d-top', Math.round(ui.tools.offsetTop + ui.tools.offsetHeight + 12) + 'px'); }
+  new ResizeObserver(() => { placeTop(); frameFree(); }).observe(ui.tools);
   function frameFree(snap) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     viewTo.x = 0; viewTo.y = w < h ? h * 0.1 : 0; viewTo.z = 1;
@@ -842,6 +913,7 @@ export function mount(root, items, opts = {}) {
     hallPose: k => overview(k).cam.toArray(),
     screenOf(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return null; camera.updateMatrixWorld(); const v = pos[i].clone(); v.y += heightOf(list[i]) * 0.5; v.project(camera); return [v.x, v.y, v.z]; },
     items: () => list.map(d => ({ ...d })),
+    sound: () => ({ state: snd.ctx ? snd.ctx.state : null, gain: snd.gain ? snd.gain.gain.value : 0, target: snd.on ? 0.05 : 0 }),
     // Toạ độ màn hình (−1…1) của điểm giữa và đỉnh pháp khí số n
     screenPts(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return []; camera.updateMatrixWorld(); return [0.5, 1].map(f => { const v = pos[i].clone(); v.y += heightOf(list[i]) * f + (cur[i] ? cur[i].lift : 0); v.project(camera); return [v.x, v.y]; }); },
     // Độ sáng đích của mọi trụ khác (trừ trụ đang chọn), chia cho độ sáng thường của trụ đó
@@ -897,7 +969,7 @@ export function mount(root, items, opts = {}) {
 
   const api = {
     show() { if (visible) return; visible = true; lastT = 0; idleAt = performance.now(); resize(); begin(); dirty = true; raf = requestAnimationFrame(loop); },
-    hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; },
+    hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; setSound(false); },
     // Dữ liệu mới từ Google Sheets: pháp khí mới mọc lên, mô hình mới được tải, phần còn lại giữ nguyên
     update(data) {
       const sig = a => a.map(d => [d.n, d.name, d.the, d.model, d.giai, d.ung, d.ke].join('|')).sort().join('\n');
