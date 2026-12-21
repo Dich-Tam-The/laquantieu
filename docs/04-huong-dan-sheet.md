@@ -44,6 +44,7 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
 2. Bấm **+** cạnh “Tệp” → **Tập lệnh**, đặt tên `Anh360`, xoá nội dung mẫu, dán toàn bộ tệp script, bấm **Lưu**.
+   Nếu khi chạy báo không có quyền: vào **Cài đặt dự án** (bánh răng) → bật “Hiển thị tệp kê khai appsscript.json”, mở tệp `appsscript.json` và thay nội dung bằng [`tools/appsscript.json`](../tools/appsscript.json) (nếu tệp đã có danh sách `oauthScopes` của script khác thì chỉ thêm các dòng còn thiếu), rồi Lưu.
 3. Chọn hàm `anh360CaiDat` trên thanh công cụ → **Chạy** → cấp quyền khi Google hỏi (Google có thể báo “ứng dụng chưa được xác minh”: bấm Nâng cao → Đi tới… vì đây là script của chính bạn).
 
 Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một lần; trên bảng tính có thêm menu **Ảnh 360 → Đồng bộ… ngay**. Không cần nhập tệp `docs/bang-anh-360.xlsx` nữa (tệp này vẫn dùng được nếu muốn xem trước cấu trúc).

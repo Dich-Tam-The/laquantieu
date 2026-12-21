@@ -32,6 +32,9 @@ var ANH360 = {
 /** Chạy một lần: tạo các trình kích hoạt rồi đồng bộ lần đầu. */
 function anh360CaiDat() {
   var ss = SpreadsheetApp.getActive();
+  if (!ss) throw new Error('Hãy mở Apps Script từ trong bảng tính "Tiêu Sách" (Tiện ích mở rộng → Apps Script), không tạo dự án riêng ở script.google.com.');
+  try { DriveApp.getFolderById(ANH360.ROOT_FOLDER_ID).getName(); }
+  catch (e) { throw new Error('Không mở được thư mục "La Quán Tiêu – Ảnh 360" trên Drive. Hãy chạy bằng đúng tài khoản sở hữu thư mục và bảng tính, và kiểm tra tệp appsscript.json có quyền https://www.googleapis.com/auth/drive. Lỗi gốc: ' + e.message); }
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (/^anh360/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
@@ -39,6 +42,7 @@ function anh360CaiDat() {
   ScriptApp.newTrigger('anh360KhiMo').forSpreadsheet(ss).onOpen().create();
   ScriptApp.newTrigger('anh360DongBo').timeBased().everyMinutes(10).create();
   var kq = anh360DongBo();
+  Logger.log('Đã cài đặt. ' + kq);
   anh360ThongBao_('Đã cài đặt. ' + kq);
 }
 
@@ -139,16 +143,17 @@ function anh360TrangAnh360_(ss, flutes, folderByNumber) {
   if (last >= 2) {
     var ab = sh.getRange(2, 1, last - 1, 2).getValues();
     var rich = sh.getRange(2, 2, last - 1, 1).getRichTextValues();
+    var bForm = sh.getRange(2, 2, last - 1, 1).getFormulas();
     var formulas = sh.getRange(2, 3, last - 1, 1).getFormulas();
     ab.forEach(function (r, i) {
       if (r[0] !== '' && r[0] !== null && existing[+r[0]] === undefined)
-        existing[+r[0]] = { row: i + 2, name: String(r[1]), link: rich[i][0] ? rich[i][0].getLinkUrl() : null, formula: formulas[i][0] };
+        existing[+r[0]] = { row: i + 2, name: String(r[1]), link: anh360LinkCuaO_(bForm[i][0], rich[i][0]), formula: formulas[i][0] };
       if (r[0] !== '' || r[1] !== '') lastUsed = i + 2;
     });
   }
   var added = 0, updated = 0, next = lastUsed + 1;
   flutes.forEach(function (x) {
-    var url = folderByNumber[x.n] ? folderByNumber[x.n].getUrl() : '';
+    var url = folderByNumber[x.n] ? 'https://drive.google.com/drive/folders/' + folderByNumber[x.n].getId() : '';
     var e = existing[x.n];
     if (!e) {
       var r = next++;
@@ -164,10 +169,16 @@ function anh360TrangAnh360_(ss, flutes, folderByNumber) {
   return { added: added, updated: updated };
 }
 
+// Tên ở cột B là công thức HYPERLINK (giống các dòng đã tạo sẵn), để website đọc được chữ và người xem bấm được.
 function anh360DatTen_(range, name, url) {
-  var b = SpreadsheetApp.newRichTextValue().setText(name);
-  if (url) b.setLinkUrl(url);
-  range.setRichTextValue(b.build());
+  if (!url) { range.setValue(name); return; }
+  range.setFormula('=HYPERLINK("' + url + '","' + String(name).replace(/"/g, '""') + '")');
+}
+
+function anh360LinkCuaO_(formula, rich) {
+  var m = String(formula || '').match(/HYPERLINK\(\s*"([^"]+)"/i);
+  if (m) return m[1];
+  return rich ? rich.getLinkUrl() : null;
 }
 
 function anh360DatCongThuc_(sh, r) {
