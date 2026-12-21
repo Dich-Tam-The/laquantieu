@@ -19,7 +19,7 @@
  */
 
 var ANH360 = {
-  ROOT_FOLDER_ID: '1STMs-DsxaUyY2n5lQc9NRW2z217cuEGO', // thư mục "La Quán Tiêu – Ảnh 360"
+  ROOT_FOLDER_ID: '1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3', // thư mục "Ảnh 360" trong Drive dùng chung của công ty
   MAIN_SHEET: 'Sheet1',
   TAB: 'Anh360',
   COL_NAME: 3,     // C: tên tiêu

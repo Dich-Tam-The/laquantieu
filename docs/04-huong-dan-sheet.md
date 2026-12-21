@@ -59,7 +59,7 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 | F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Người quản trị |
 
 - Cần **ít nhất 8 ảnh** (mỗi lần xoay 45°); nên chụp **36 ảnh** (mỗi lần 10°) với máy ảnh cố định trên chân, hiện vật đặt trên bàn xoay, ánh sáng và khung hình không đổi.
-- **Thư mục ảnh đã tạo sẵn** trên Google Drive: [La Quán Tiêu – Ảnh 360](https://drive.google.com/drive/folders/1STMs-DsxaUyY2n5lQc9NRW2z217cuEGO), gồm 157 thư mục con “Số hiệu – Tên” (000 → 156), đã chia sẻ “Bất kỳ ai có đường liên kết”. Trong tệp Excel, tên ở cột B là đường dẫn tới đúng thư mục của cây đó. Pháp khí mới: tạo thêm thư mục con trong thư mục chính, quyền chia sẻ tự theo thư mục chính.
+- **Thư mục ảnh** nằm trong Drive dùng chung của công ty: [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3) (không tính vào dung lượng Drive cá nhân). Mỗi cây có một thư mục con “Số hiệu – Tên”, do script tự tạo; tên ở cột B trang Anh360 dẫn tới đúng thư mục của cây đó. Thư mục cũ “La Quán Tiêu – Ảnh 360” trên Drive cá nhân không còn dùng.
 - Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
 - Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
 
