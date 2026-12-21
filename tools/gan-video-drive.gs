@@ -6,7 +6,7 @@
  * Hướng dẫn đầy đủ: docs/05-video-drive.md
  *
  * Mỗi 10 phút script:
- *   1. Xem các tệp trong thư mục "Chờ gắn".
+ *   1. Xem các tệp trong thư mục chờ (CAU_HINH.thuMucCho, hoặc "Chờ gắn" do script tạo).
  *   2. Lấy số hiệu ở đầu tên tệp ("4.mp4", "004 Shaku.mov" → số 4; "0.mp4" → Shaku Hachi).
  *   3. Tìm dòng của Sheet1 có cột P (số hiệu) bằng số đó.
  *   4. Mở chia sẻ "Bất kỳ ai có đường liên kết đều có thể xem" cho video,
@@ -16,8 +16,11 @@
  */
 
 const CAU_HINH = {
+  // Thư mục Drive có sẵn để thả video (dán link hoặc mã thư mục). Để trống '' thì script tự tạo
+  // thư mục "Video đọc kệ (La Quán Tiêu)/Chờ gắn" trong Drive của người cài.
+  thuMucCho: 'https://drive.google.com/drive/folders/1qBoSUZjcFFv6YF5fNgAPrBEND5lT7TDg',
   thuMucGoc: 'Video đọc kệ (La Quán Tiêu)',
-  thuMucCho: 'Chờ gắn',
+  tenThuMucCho: 'Chờ gắn',
   thuMucXong: 'Đã gắn',
   thuMucLoi: 'Cần xem lại',
   trang: 'Sheet1',
@@ -36,7 +39,7 @@ const DUOI_VIDEO = /\.(mp4|mov|m4v|webm|avi|mkv|3gp|mpe?g|wmv)$/i;
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Video đọc kệ')
     .addItem('Gắn video ngay', 'ganVideoNgay')
-    .addItem('Mở thư mục "Chờ gắn"', 'moThuMucCho')
+    .addItem('Mở thư mục video', 'moThuMucCho')
     .addSeparator()
     .addItem('Cài đặt lần đầu', 'caiDat')
     .addItem('Tắt chạy tự động', 'tatTuDong')
@@ -49,8 +52,23 @@ function caiDat() {
   const p = PropertiesService.getScriptProperties();
   p.setProperty('bangTinh', ss.getId());
 
-  const goc = layThuMuc_(p, 'goc', () => DriveApp.getRootFolder(), CAU_HINH.thuMucGoc);
-  layThuMuc_(p, 'cho', () => goc, CAU_HINH.thuMucCho);
+  let goc;
+  const ma = String(CAU_HINH.thuMucCho || '').trim();
+  if (ma) {
+    // Thư mục có sẵn: video thả thẳng vào đây; "Đã gắn" và "Cần xem lại" là thư mục con của nó.
+    const id = (ma.match(/folders\/([\w-]+)/) || ma.match(/[?&]id=([\w-]+)/) || [, ma])[1];
+    try { goc = DriveApp.getFolderById(id); goc.getName(); } catch (e) {
+      SpreadsheetApp.getUi().alert('Không mở được thư mục ' + ma + '.\n\nTài khoản đang cài script phải là chủ ' +
+        'hoặc có quyền chỉnh sửa thư mục này.');
+      return;
+    }
+    if (p.getProperty('cho') !== goc.getId()) { p.deleteProperty('xong'); p.deleteProperty('loi'); }
+    p.setProperty('cho', goc.getId());
+  } else {
+    goc = layThuMuc_(p, 'goc', () => DriveApp.getRootFolder(), CAU_HINH.thuMucGoc);
+    if (p.getProperty('cho') === p.getProperty('goc')) { p.deleteProperty('cho'); p.deleteProperty('xong'); p.deleteProperty('loi'); }
+    layThuMuc_(p, 'cho', () => goc, CAU_HINH.tenThuMucCho);
+  }
   layThuMuc_(p, 'xong', () => goc, CAU_HINH.thuMucXong);
   layThuMuc_(p, 'loi', () => goc, CAU_HINH.thuMucLoi);
   trangNhatKy_(ss);
@@ -62,10 +80,10 @@ function caiDat() {
 
   SpreadsheetApp.getUi().alert(
     'Đã cài đặt xong.\n\n' +
-    'Thư mục trên Drive: "' + CAU_HINH.thuMucGoc + '"\n' +
-    'Thả video vào thư mục con "' + CAU_HINH.thuMucCho + '", đặt tên tệp bắt đầu bằng số hiệu ' +
+    'Thả video vào thư mục "' + DriveApp.getFolderById(p.getProperty('cho')).getName() +
+    '", đặt tên tệp bắt đầu bằng số hiệu ' +
     '(ví dụ 4.mp4). Cứ ' + CAU_HINH.soPhut + ' phút, script sẽ tự ghi link vào cột K.\n\n' +
-    'Link thư mục: ' + goc.getUrl());
+    'Link thư mục: ' + DriveApp.getFolderById(p.getProperty('cho')).getUrl());
 }
 
 function tatTuDong() {
@@ -80,7 +98,7 @@ function moThuMucCho() {
   if (!id) return SpreadsheetApp.getUi().alert('Chưa cài đặt. Chọn "Video đọc kệ → Cài đặt lần đầu".');
   const url = DriveApp.getFolderById(id).getUrl();
   SpreadsheetApp.getUi().showModelessDialog(
-    HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Thư mục "Chờ gắn":<br><a href="' + url +
+    HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Thả video vào thư mục:<br><a href="' + url +
       '" target="_blank">' + url + '</a></p>').setWidth(460).setHeight(110), 'Video đọc kệ');
 }
 
@@ -92,7 +110,7 @@ function ganVideoNgay() {
 
 /* ---------- Việc chính ---------- */
 
-/** Gắn các video trong thư mục "Chờ gắn". Trả về { xong, loi }, hoặc null nếu đang có lần chạy khác. */
+/** Gắn các video trong thư mục chờ. Trả về { xong, loi }, hoặc null nếu đang có lần chạy khác. */
 function ganVideo() {
   const khoa = LockService.getScriptLock();
   if (!khoa.tryLock(1000)) return null;
@@ -165,7 +183,7 @@ function xuLyTep_(f, duLieu) {
 
   const i = khop[0];
   const cu = String(duLieu[i][CAU_HINH.cotVideo - 1]).trim();
-  if (cu) return { loi: 'cột K của số ' + soHieu + ' đã có link (' + cu + '). Xoá ô K rồi chuyển video về "Chờ gắn" nếu muốn thay', soHieu };
+  if (cu) return { loi: 'cột K của số ' + soHieu + ' đã có link (' + cu + '). Xoá ô K rồi chuyển video về thư mục video nếu muốn thay', soHieu };
 
   return { chiSo: i, soHieu, tenPhapKhi: String(duLieu[i][CAU_HINH.cotTen - 1]).trim() };
 }
