@@ -50,7 +50,8 @@ Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 
 | F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Người quản trị |
 
 - Cần **ít nhất 8 ảnh** (mỗi lần xoay 45°); nên chụp **36 ảnh** (mỗi lần 10°) với máy ảnh cố định trên chân, hiện vật đặt trên bàn xoay, ánh sáng và khung hình không đổi.
-- Ảnh trên Google Drive phải chia sẻ “Bất kỳ ai có đường liên kết”. Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
+- **Thư mục ảnh đã tạo sẵn** trên Google Drive: [La Quán Tiêu – Ảnh 360](https://drive.google.com/drive/folders/1STMs-DsxaUyY2n5lQc9NRW2z217cuEGO), gồm 157 thư mục con “Số hiệu – Tên” (000 → 156), đã chia sẻ “Bất kỳ ai có đường liên kết”. Trong tệp Excel, tên ở cột B là đường dẫn tới đúng thư mục của cây đó. Pháp khí mới: tạo thêm thư mục con trong thư mục chính, quyền chia sẻ tự theo thư mục chính.
+- Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
 - Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
 
 ## Không gian 3D
