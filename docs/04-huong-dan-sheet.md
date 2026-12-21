@@ -38,6 +38,8 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 
 Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 360° ghép từ ảnh chụp**: chụp một loạt ảnh quanh hiện vật, dán link vào trang “Anh360”, website tự ghép lại để người xem kéo ngang mà xoay.
 
+Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 157 dòng, số hiệu 0–156, tên ở cột B dẫn tới thư mục ảnh của từng cây.
+
 **Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục, dòng hay link ảnh nào.
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
