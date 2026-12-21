@@ -79,11 +79,26 @@ function caiDat() {
   ScriptApp.newTrigger('ganVideo').timeBased().everyMinutes(CAU_HINH.soPhut).create();
 
   SpreadsheetApp.getUi().alert(
-    'Đã cài đặt xong.\n\n' +
+    'Đã cài đặt xong.\n\n' + noiLuu_(goc) +
     'Thả video vào thư mục "' + DriveApp.getFolderById(p.getProperty('cho')).getName() +
     '", đặt tên tệp bắt đầu bằng số hiệu ' +
     '(ví dụ 4.mp4). Cứ ' + CAU_HINH.soPhut + ' phút, script sẽ tự ghi link vào cột K.\n\n' +
     'Link thư mục: ' + DriveApp.getFolderById(p.getProperty('cho')).getUrl());
+}
+
+/**
+ * Cho biết video thả vào thư mục sẽ tính dung lượng của ai.
+ * Tệp trong Drive dùng chung (Shared drive) thuộc về công ty, không có chủ là cá nhân;
+ * tệp trong "Drive của tôi" luôn tính vào dung lượng của người tải lên, kể cả khi thư mục là của người khác.
+ */
+function noiLuu_(thuMuc) {
+  let chu = null;
+  try { chu = thuMuc.getOwner(); } catch (_) { /* Drive dùng chung không có chủ cá nhân */ }
+  if (!chu) return 'Thư mục nằm trong Drive dùng chung của công ty: video tải lên tính vào dung lượng của công ty, ' +
+    'không tính vào Drive cá nhân.\n\n';
+  return 'LƯU Ý: thư mục này nằm trong "Drive của tôi" của ' + chu.getEmail() + ', không phải Drive dùng chung. ' +
+    'Video ai tải lên thì người đó là chủ, nên vẫn tính vào dung lượng Drive của người tải lên. ' +
+    'Muốn không tốn dung lượng cá nhân, hãy dùng một thư mục trong Drive dùng chung (Shared drive) của công ty.\n\n';
 }
 
 function tatTuDong() {
@@ -138,7 +153,13 @@ function ganVideo() {
         soHieu = viec.soHieu;
         if (viec.loi) throw new Error(viec.loi);
 
-        f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        try {
+          f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        } catch (e) {
+          throw new Error('không mở được chia sẻ "Bất kỳ ai có đường liên kết" (' + e.message + '). ' +
+            'Drive của công ty có thể đang chặn chia sẻ ra ngoài: nhờ quản trị viên cho phép, ' +
+            'hoặc người cài script cần quyền Quản lý nội dung trở lên');
+        }
         const url = 'https://drive.google.com/file/d/' + f.getId() + '/view';
         sh.getRange(CAU_HINH.dongDau + viec.chiSo, CAU_HINH.cotVideo).setValue(url);
         duLieu[viec.chiSo][CAU_HINH.cotVideo - 1] = url;   // để tệp sau cùng số hiệu bị chặn

@@ -23,6 +23,19 @@ Script theo dõi thư mục video có sẵn ghi ở dòng `thuMucCho` đầu scr
 
 cùng trang **NhatKyVideo** trong bảng tính để ghi lại mọi việc.
 
+### Thư mục của công ty và dung lượng Drive
+
+Video tính vào dung lượng của ai phụ thuộc vào **loại thư mục**, không phụ thuộc vào ai tạo thư mục:
+
+| Thư mục nằm ở | Video tính dung lượng của |
+|---|---|
+| **Drive dùng chung** (Shared drives) của công ty | Công ty. Không tốn Drive cá nhân |
+| “Drive của tôi” của một người khác, được chia sẻ cho bạn (“Được chia sẻ với tôi”) | **Người tải video lên**, tức là vẫn tốn Drive của bạn |
+
+Khi chạy Cài đặt lần đầu, script cho biết thư mục thuộc loại nào. Nếu là Drive dùng chung, cần thêm hai điều:
+- Tài khoản cài script phải là thành viên của Drive dùng chung với vai trò **Quản lý nội dung** hoặc **Người quản lý**, để tạo thư mục con, di chuyển video và đổi chia sẻ.
+- Drive dùng chung phải cho phép chia sẻ tệp với người ngoài công ty. Nhiều công ty tắt quyền này. Khi đó script không mở được chia sẻ “Bất kỳ ai có đường liên kết”, website không phát được video, và video sẽ vào “Cần xem lại” kèm lý do. Cần nhờ quản trị viên Google Workspace của công ty bật quyền này.
+
 Muốn đổi thư mục: dán link thư mục mới vào `thuMucCho`, lưu, rồi chạy lại Cài đặt lần đầu. Để trống `thuMucCho: ''` thì script tự tạo thư mục “Video đọc kệ (La Quán Tiêu)/Chờ gắn” trong Drive của người cài.
 
 Người cài nên là chủ bảng tính, và phải là **chủ hoặc người có quyền chỉnh sửa** thư mục video. Script chạy dưới tên người cài: nếu người cài không có quyền chia sẻ một video (ví dụ video do người khác tải lên và chủ thư mục chặn chia sẻ lại), video đó sẽ vào “Cần xem lại”.
