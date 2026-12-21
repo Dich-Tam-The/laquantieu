@@ -1,0 +1,22 @@
+{
+  "name": "cross-review",
+  "version": "11.1.2",
+  "runtime": {
+    "runner": "scripts/review-runner.js",
+    "mcp_server": "scripts/mcp-server.js",
+    "dependencies": "package-lock.json"
+  },
+  "targets": {
+    "claude": "~/.claude/skills",
+    "codex": "~/.agents/skills",
+    "agy": "~/.gemini/config/plugins/cross-review"
+  },
+  "skills": [
+    "review-plan",
+    "review-impl",
+    "review-think",
+    "review-pr",
+    "loop-plan",
+    "loop-implement"
+  ]
+}
