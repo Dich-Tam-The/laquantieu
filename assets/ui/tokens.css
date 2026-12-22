@@ -1,0 +1,55 @@
+/* ============================================================
+   LA QUÁN TIÊU · Biến thiết kế “Dark Mineral – Inner Gold” (giai đoạn 1, 22/12/2026)
+   ------------------------------------------------------------
+   Nền đen ô liu như khoáng thạch; vàng trầm là ánh sáng bên trong, dùng ít: tương tác, số hiệu.
+   Xanh khoáng dành cho các phòng riêng (Kệ, phòng 3D). Không trắng, không kem, không đỏ.
+   Tên biến giữ như bản “Ngày và Đêm” để khung chung không phải đổi cấu trúc;
+   mọi biến mang tên MỚI, không trùng biến cũ của site.css (--bg, --tx, --accent, --serif…),
+   và không chạm tới phòng 3D (biến cũ của 3D cố định trong g3d.css).
+   Tỉ lệ tương phản ghi trong ngoặc là so với nền #0D0E0A (chữ thường cần ≥ 4.5).
+   ============================================================ */
+:root{
+  /* Gốc khoáng */
+  --ink-0:#080804;       /* đen sâu nhất: chân trang, đầu trang phòng 3D */
+  --teal:#122C2E;        /* xanh khoáng */
+  --teal-2:#0D2123;      /* xanh phòng Kệ */
+  --bronze:#6B5733;      /* đồng cổ: đường kẻ nhấn */
+  --gold:#B08E3A;        /* vàng trầm */
+  --gold-2:#C7A447;      /* vàng khi rê chuột, tiêu điểm */
+  /* Nền (giữ tên cũ) */
+  --giay:#0D0E0A;        /* nền chính */
+  --giay-2:#13140F;      /* dải nền, ô đang chọn */
+  --giay-3:#1A1B15;      /* nền nhấn */
+  --vach:#2A281E;        /* đường kẻ */
+  /* Chữ */
+  --muc:#DCD7CA;         /* chữ chính (13.5) */
+  --muc-2:#ABA897;       /* chữ phụ (8.1) */
+  --muc-3:#959384;       /* chú thích, siêu dữ liệu (6.3) */
+  --cham:#B08E3A;        /* tương tác: nút chính, liên kết, tiêu điểm (6.3) */
+  --cham-h:#C7A447;      /* tương tác khi rê chuột */
+  --son:#C7A447;         /* số hiệu và dấu nhận diện (8.1) */
+  /* Đêm sâu (chân trang, phòng 3D) */
+  --than:#080804;
+  --than-2:#13140F;
+  --than-vach:rgba(220,215,202,.14);
+  --nga:#DCD7CA;
+  --nga-2:#ABA897;
+  --nga-3:#959384;
+
+  /* Chữ */
+  --f-doc:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif;   /* tên, tiêu đề, kệ */
+  --f-ui:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;       /* giao diện */
+
+  /* Khoảng cách: bước 4 */
+  --k1:4px;--k2:8px;--k3:12px;--k4:16px;--k5:24px;--k6:32px;--k7:48px;--k8:64px;--k9:96px;--k10:128px;
+
+  /* Bố cục */
+  --khung:1240px;                          /* bề rộng tối đa của nội dung */
+  --le:clamp(16px,3.4vw,40px);             /* lề hai bên */
+  --head-h:72px;                           /* chiều cao đầu trang (cộng 1px đường kẻ = 73px như cũ trên máy tính) */
+
+  /* Chuyển động */
+  --t-1:120ms;--t-2:200ms;--t-3:320ms;--t-4:480ms;
+  --e-ui:cubic-bezier(.2,0,0,1);
+}
+@media(max-width:959px){:root{--head-h:60px}}

@@ -19,11 +19,12 @@ import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
+// Bản “Ấm 1” (22/12/2026): nền, đá, rãnh, đèn đất, sàn và tường ngả nhẹ sang đỏ rượu; đèn, vàng, ngà giữ nguyên.
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
 const C = {
-  bg: '#100B08', wood: '#211811', bronze: '#60452D', gold: '#B18A5C', ivory: '#E6D5B9',
+  bg: '#120A09', wood: '#211811', bronze: '#60452D', gold: '#B18A5C', ivory: '#E6D5B9',
   rod: '#B3A288', rodDim: '#4A3B2D', hover: '#D6C4A6', pick: '#E6D5B9',
-  stone: '#1C1510', groove: '#0B0705', plinth: '#3A2919', label: '#A8957A'
+  stone: '#1E1311', groove: '#0C0605', plinth: '#3A2919', label: '#A8957A'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 // 150 cây đầu đứng trên ba vòng; từ số 151 trở đi đặt rải rác quanh phòng, ngoài vòng thứ ba
@@ -103,7 +104,7 @@ export function mount(root, items, opts = {}) {
      D trung tâm: một đèn điểm ấm trên Shaku Hachi số 0, cùng vũng sáng lớn quanh bệ.
      E chân trụ: vũng sáng ấm dưới mỗi trụ (lớp cộng sáng phẳng, không phải đèn thật).
      F kiến trúc: ánh champagne hắt gián tiếp từ khe giấu dưới chân tường, loang lên tường và ra mặt sàn. */
-  scene.add(new THREE.HemisphereLight('#EADBC2', '#120C08', 0.45));
+  scene.add(new THREE.HemisphereLight('#EADBC2', '#140A09', 0.45));
   const key = new THREE.DirectionalLight('#EFDDC2', 0.85); key.position.set(1.5, 12, 3); scene.add(key);
   const center = new THREE.PointLight('#E8CFA6', 1.6, 5.5, 1.6); center.position.set(0, 3.6, 0); scene.add(center);
 
@@ -242,7 +243,7 @@ export function mount(root, items, opts = {}) {
     const rep = R_WALL / 2.2;
     stoneMap.repeat.set(rep, rep); stoneRough.repeat.set(rep, rep);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(R_WALL + 0.05, 160),
-      new THREE.MeshStandardMaterial({ color: '#3E332A', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
+      new THREE.MeshStandardMaterial({ color: '#433029', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; floor.name = 'floor'; world.add(floor);
     // Ba rãnh tròn đồng tâm đúng bán kính ba vòng: lòng rãnh tối, đáy rãnh có một dải sáng hắt rất mảnh, quanh đó loang nhẹ
     grooves = [];
@@ -264,7 +265,7 @@ export function mount(root, items, opts = {}) {
       return 1 - 0.45 * e;
     });
     wallMesh = new THREE.Mesh(wallGeo,
-      new THREE.MeshStandardMaterial({ color: '#9A7D62', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
+      new THREE.MeshStandardMaterial({ color: '#9C7564', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
     woodTex.repeat.set(Math.round(R_WALL * 1.2), 1);
     wallMesh.position.y = WALL_H / 2; wallMesh.name = 'wall'; world.add(wallMesh);
     // Lớp phủ đúng màu nền ở nửa trên mặt tường (tường gỗ phía sau vẫn đặc): mép trên tan vào nền đen nâu, không còn đường viền
