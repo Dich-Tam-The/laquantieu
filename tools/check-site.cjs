@@ -21,7 +21,7 @@ const BASE = `http://127.0.0.1:${port}/`;
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const ONLY = arg('--only') ? arg('--only').split(',') : null;
 const SHOTS = arg('--shots');
-const SECTIONS = ['data', 'routes', 'qr', 'search', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'meta', 'nav', 'motion', 'print', 'live', 'shots'];
+const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'meta', 'nav', 'motion', 'print', 'live', 'shots'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const want = s => s === 'shots' ? !!SHOTS && (!ONLY || ONLY.includes(s)) : !ONLY || ONLY.includes(s);
@@ -45,8 +45,15 @@ const SEL = {
   stage: '#stage', thumbs: '#v-detail .thumbs button',
   keItems: '#v-ke a[href^="#phap-khi-"]',
   archRows: '#v-luu-tru tbody tr',
-  navCurrent: '[data-nav][aria-current=page]',
-  find: '[data-find]',
+  // Đầu trang (giai đoạn 1): data-nav có thể gồm nhiều trang, ví dụ nút “Bộ sưu tập” = "catalogue bo"
+  navCurrent: k => `[data-nav~="${k}"][aria-current=page]`,
+  head: '.lq-head',
+  find: '[data-find]',                // nút mở hộp tra cứu (lấy nút đang hiện)
+  look: '#lq-look', lookInput: '#lq-look input', lookOpt: '#lq-look .lq-opt',
+  panelBtn: '[aria-controls=lq-panel]', panel: '#lq-panel',
+  menuBtn: '[data-menu]', menu: '#lq-menu',
+  shellHall: k => `#lq-panel [data-hall="${k}"]`, menuHall: k => `#lq-menu [data-hall="${k}"]`,
+  goto: '#lq-panel [data-goto]', menuGoto: '#lq-menu [data-goto]',
   skip: '.skip'
 };
 
@@ -54,10 +61,9 @@ let failed = 0, passed = 0, known = 0;
 const ok = (name, cond, why) => { if (cond) { passed++; console.log('PASS ' + name); } else { failed++; console.log('FAIL ' + name + ': ' + (why ?? '')); } };
 // Lỗi đã có trên website trước khi tái thiết kế (ghi nhận 22/12/2026). Không chặn cổng kiểm tra, nhưng in KNOWN
 // để thấy được; khi đã sửa thì in FIXED để chuyển thành kiểm tra thường.
-const KNOWN = {
-  'find-focus': 'Bấm kính lúp từ trang khác: chuyển tới danh mục nhưng ô tìm không nhận con trỏ',
-  'vt-skipped': 'Đổi trang liên tiếp nhanh: trình duyệt báo “Transition was skipped” (View Transition bị bỏ qua, không ảnh hưởng hiển thị)'
-};
+// Giai đoạn 1 đã xử lý cả hai lỗi ghi nhận ở giai đoạn 0: kính lúp nay mở hộp tra cứu; View Transition bị bỏ qua
+// không còn báo lỗi (đã thành kiểm tra thường trong phần routes).
+const KNOWN = {};
 const knownIssue = (key, stillBroken) => { if (stillBroken) { known++; console.log('KNOWN ' + KNOWN[key]); } else console.log('FIXED ' + KNOWN[key] + ' → chuyển thành kiểm tra thường'); };
 const noise = t => /docs\.google\.com|ERR_TUNNEL|ERR_FAILED|Failed to load resource|net::ERR/.test(t);
 const VT_SKIP = /Transition was skipped/;
@@ -124,7 +130,7 @@ async function routes(browser) {
     await go(page, h, 600);
     const vis = await visibleView(page);
     ok(t + `${h || '#'} → ${v}`, vis.length === 1 && vis[0] === v, vis.join(','));
-    ok(t + `${h || '#'}: mục menu đang mở “${nav}”`, await page.evaluate(s => document.querySelector(s)?.dataset.nav, SEL.navCurrent) === nav, '');
+    ok(t + `${h || '#'}: mục menu đang mở “${nav}”`, !!(await page.$(SEL.navCurrent(nav))), await page.$$eval('[aria-current=page]', a => a.map(x => x.dataset.nav).join(',')));
   }
   // Đường dẫn cũ đổi sang dạng mới, không tạo thêm mục lịch sử
   for (const [from, to] of [['#the-tanh', '#bo'], ['#hien-vat-005', '#phap-khi-005'], ['#cay-004', '#phap-khi-003'], ['#cay-001', '#phap-khi-001']]) {
@@ -143,7 +149,7 @@ async function routes(browser) {
   ok(t + 'số hiệu không tồn tại → về trang đầu', (await hash(page)) === '' && (await visibleView(page))[0] === '#v-home', await hash(page));
   ok(t + 'số hiệu không tồn tại → có thông báo', await page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && /Không tìm thấy/.test(e.textContent); }, SEL.notice), '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
-  knownIssue('vt-skipped', page.vtSkipped > 0);
+  ok(t + 'đổi trang liên tiếp nhanh: không báo “Transition was skipped” (sửa ở giai đoạn 1)', page.vtSkipped === 0, page.vtSkipped);
   await page.ctx.close();
 }
 
@@ -185,16 +191,104 @@ async function search(browser) {
   ok(t + 'dòng đếm “… pháp khí phù hợp”', /phù hợp/.test(await page.textContent(SEL.count)), await page.textContent(SEL.count));
   const all = await q('');
   ok(t + 'xoá ô tìm → về gian, số 0 không nằm trong danh mục', all.length > 0 && !all.includes('#phap-khi-000'), all.length);
-  // Nút kính lúp ở đầu trang: tại danh mục thì đưa con trỏ vào ô tìm; từ trang khác thì chuyển tới danh mục
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.click(SEL.find); await page.waitForTimeout(500);
-  ok(t + 'kính lúp (đang ở danh mục) → ô tìm có con trỏ', await page.evaluate(s => document.activeElement === document.querySelector(s), SEL.search), '');
+  // Hộp tra cứu ở đầu trang (giai đoạn 1): mở bằng nút kính lúp hoặc phím “/”, đi thẳng tới hồ sơ
+  const openLook = async how => { if (how === 'key') { await page.locator('body').focus().catch(() => {}); await page.keyboard.press('/'); } else await page.locator(SEL.find + ':visible').first().click(); await page.waitForTimeout(200); };
+  const isOpen = () => page.evaluate(s => document.querySelector(s).open, SEL.look);
   await go(page, '#ke', 500);
-  await page.click(SEL.find); await page.waitForTimeout(800);
-  ok(t + 'kính lúp từ trang Kệ → tới danh mục', (await hash(page)) === '#danh-muc', await hash(page));
-  knownIssue('find-focus', !(await page.evaluate(s => document.activeElement === document.querySelector(s), SEL.search)));
+  await openLook('click');
+  ok(t + 'kính lúp → mở hộp tra cứu, con trỏ ở ô nhập', (await isOpen()) && await page.evaluate(s => document.activeElement === document.querySelector(s), SEL.lookInput), '');
+  ok(t + 'hộp tra cứu trống: có gợi ý đi nhanh', (await page.$$(SEL.lookOpt)).length > 0, '');
+  await page.keyboard.type('42'); await page.waitForTimeout(150);
+  ok(t + 'tra “42”: dòng đầu là “Đi tới pháp khí số 042”', /Đi tới pháp khí số 042/.test(await page.textContent(SEL.lookOpt)) && (await page.getAttribute(SEL.lookOpt, 'aria-selected')) === 'true', '');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+  ok(t + 'Enter → hồ sơ 042, hộp đóng', (await hash(page)) === '#phap-khi-042' && !(await isOpen()), await hash(page));
+  await openLook('key');
+  ok(t + 'phím “/” mở hộp tra cứu', await isOpen(), '');
+  const lookFor = async q => { await page.fill(SEL.lookInput, q); await page.waitForTimeout(150); return page.$$eval(SEL.lookOpt, as => as.map(a => a.getAttribute('href'))); };
+  ok(t + 'tra không dấu “tanh khong” → số 104', (await lookFor('tanh khong')).includes('#phap-khi-104'), '');
+  ok(t + 'tra “ban nguyet” → số 002', (await lookFor('ban nguyet')).includes('#phap-khi-002'), '');
+  ok(t + 'tra một câu kệ “nay ai o dau xa” → số 002', (await lookFor('nay ai o dau xa')).includes('#phap-khi-002'), '');
+  ok(t + 'tra giải nghĩa “phap gioi” → số 104', (await lookFor('phap gioi')).includes('#phap-khi-104'), '');
+  const grp = await page.$$eval('#lq-look .lq-look__grp', g => g.map(x => x.textContent));
+  ok(t + 'kết quả chia nhóm', grp.length >= 1, grp.join(','));
+  ok(t + 'chỗ khớp được đánh dấu', !!(await page.$('#lq-look mark')), '');
+  await lookFor('zzzzqqq');
+  ok(t + 'không khớp → lời báo', /Không tìm thấy/.test(await page.textContent('#lq-look-res')), '');
+  await lookFor('tanh');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  ok(t + '↓ ↓ chọn dòng thứ ba', (await page.$$eval(SEL.lookOpt, as => as.findIndex(a => a.getAttribute('aria-selected') === 'true'))) === 2, '');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  ok(t + 'Esc đóng hộp tra cứu', !(await isOpen()), '');
+  // Phím “/” khi đang gõ trong ô tìm của danh mục: không mở hộp tra cứu
+  await go(page, '#danh-muc', 600);
+  await page.focus(SEL.search); await page.keyboard.type('1/2');
+  ok(t + '“/” trong ô tìm danh mục: vẫn gõ được, không mở hộp', !(await isOpen()) && (await page.inputValue(SEL.search)) === '1/2', await page.inputValue(SEL.search));
+  await page.fill(SEL.search, '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
+}
+
+/* ---------- Khung chung: bảng Bộ sưu tập, đi tới số hiệu, menu điện thoại, đầu trang ban đêm ---------- */
+async function shell(browser) {
+  const t = 'shell: ';
+  const page = await open(browser);
+  await go(page, '#ke', 600);
+  const vis = s => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; }, s);
+  ok(t + 'desktop: chiều cao đầu trang 73px như cũ (--mh)', (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mh').trim())) === '73px', await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mh')));
+  await page.click(SEL.panelBtn); await page.waitForTimeout(150);
+  ok(t + 'bấm Bộ sưu tập → mở bảng, aria-expanded', (await vis(SEL.panel)) && (await page.getAttribute(SEL.panelBtn, 'aria-expanded')) === 'true', '');
+  ok(t + 'bảng có 4 gian', (await page.$$('#lq-panel [data-hall]')).length === 4, (await page.$$('#lq-panel [data-hall]')).length);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  ok(t + 'Esc đóng bảng, tiêu điểm về nút', !(await vis(SEL.panel)) && await page.evaluate(s => document.activeElement === document.querySelector(s), SEL.panelBtn), '');
+  await page.click(SEL.panelBtn); await page.mouse.click(700, 800); await page.waitForTimeout(100);
+  ok(t + 'bấm ra ngoài đóng bảng', !(await vis(SEL.panel)), '');
+  await page.click(SEL.panelBtn); await page.click(SEL.shellHall(2)); await page.waitForTimeout(700);
+  ok(t + 'chọn Gian III → danh mục, bắt đầu từ 101', (await hash(page)) === '#danh-muc' && (await page.$$eval(SEL.results, as => as[0].getAttribute('href'))) === '#phap-khi-101' && !(await vis(SEL.panel)), await hash(page));
+  ok(t + 'tab gian trong danh mục cũng chuyển theo', (await page.$$eval(SEL.hallTab, b => b.findIndex(x => x.getAttribute('aria-selected') === 'true'))) === 2, '');
+  await page.click(SEL.panelBtn); await page.click(SEL.shellHall(0)); await page.waitForTimeout(500);
+  ok(t + 'đang ở danh mục, chọn Gian I → về 001', (await page.$$eval(SEL.results, as => as[0].getAttribute('href'))) === '#phap-khi-001', '');
+  const goto = async (sel, v) => { await page.fill(sel + ' input', v); await page.press(sel + ' input', 'Enter'); await page.waitForTimeout(500); };
+  await page.click(SEL.panelBtn); await goto(SEL.goto, '7');
+  ok(t + 'đi tới số “7” → hồ sơ 007', (await hash(page)) === '#phap-khi-007', await hash(page));
+  await page.click(SEL.panelBtn); await goto(SEL.goto, '0');
+  ok(t + 'đi tới số “0” → Shaku Hachi', (await hash(page)) === '#phap-khi-000', await hash(page));
+  await page.click(SEL.panelBtn); await goto(SEL.goto, '999');
+  ok(t + 'số không có → báo ngay trong bảng, không đổi trang', (await hash(page)) === '#phap-khi-000' && /Không có pháp khí số 999/.test(await page.textContent('#lq-panel .lq-msg')), await page.textContent('#lq-panel .lq-msg'));
+  await page.fill(SEL.goto + ' input', 'ab');
+  ok(t + 'ô số hiệu chỉ nhận chữ số', (await page.inputValue(SEL.goto + ' input')) === '', await page.inputValue(SEL.goto + ' input'));
+  await page.keyboard.press('Escape');
+  // Đầu trang ban đêm trên phòng 3D
+  await go(page, '#khong-gian-3d', 800);
+  // Màu chuẩn đọc từ biến trong ui/tokens.css (--than: đầu trang trên 3D, --giay: đầu trang thường), không ghi cứng
+  const tok = v => page.evaluate(v => { const d = document.createElement('i'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue(v); document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, v);
+  const bg = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head), than = await tok('--than');
+  ok(t + 'phòng 3D: đầu trang nền than', bg === than, bg + ' / ' + than);
+  ok(t + 'phòng 3D: nút Phòng 3D đánh dấu đang mở', !!(await page.$(SEL.navCurrent('3d'))), '');
+  await go(page, '#ke', 600);
+  const bg2 = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head), giay = await tok('--giay');
+  ok(t + 'rời phòng 3D: đầu trang về nền thường', bg2 === giay && bg2 !== than, bg2 + ' / ' + giay);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.ctx.close();
+
+  // Điện thoại: menu toàn màn hình
+  const m = await open(browser, VIEWPORTS[2]);
+  await go(m, '#ke', 600);
+  ok(t + 'điện thoại: đầu trang 61px (60 + đường kẻ)', (await m.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mh').trim())) === '61px', '');
+  ok(t + 'điện thoại: ẩn menu ngang, hiện nút menu', !(await m.locator('.lq-nav').isVisible()) && await m.locator(SEL.menuBtn).isVisible(), '');
+  await m.click(SEL.menuBtn); await m.waitForTimeout(150);
+  ok(t + 'điện thoại: mở menu, khoá cuộn trang', (await m.locator(SEL.menu).isVisible()) && (await m.getAttribute(SEL.menuBtn, 'aria-expanded')) === 'true' && await m.evaluate(() => document.body.classList.contains('lq-lock')), '');
+  await m.click(SEL.menuHall(1)); await m.waitForTimeout(700);
+  ok(t + 'điện thoại: chọn Gian II → danh mục 051, menu đóng', (await hash(m)) === '#danh-muc' && (await m.$$eval(SEL.results, as => as[0].getAttribute('href'))) === '#phap-khi-051' && !(await m.locator(SEL.menu).isVisible()) && !(await m.evaluate(() => document.body.classList.contains('lq-lock'))), '');
+  await m.click(SEL.menuBtn);
+  await m.fill(SEL.menuGoto + ' input', '12'); await m.press(SEL.menuGoto + ' input', 'Enter'); await m.waitForTimeout(500);
+  ok(t + 'điện thoại: đi tới số 12', (await hash(m)) === '#phap-khi-012' && !(await m.locator(SEL.menu).isVisible()), await hash(m));
+  await m.click(SEL.menuBtn); await m.keyboard.press('Escape'); await m.waitForTimeout(100);
+  ok(t + 'điện thoại: Esc đóng menu', !(await m.locator(SEL.menu).isVisible()), '');
+  await m.locator(SEL.find + ':visible').first().click(); await m.waitForTimeout(200);
+  const box = await m.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; }, SEL.look);
+  ok(t + 'điện thoại: hộp tra cứu phủ toàn màn hình', box[0] === 390 && box[1] === 844, box.join('×'));
+  ok(t + 'điện thoại: không lỗi console', !m.errs.length, m.errs.join(' | '));
+  await m.ctx.close();
 }
 
 /* ---------- Bộ lọc ---------- */
@@ -420,7 +514,7 @@ async function print(browser) {
   const page = await open(browser);
   await go(page, '#phap-khi-002', 600);
   await page.emulateMedia({ media: 'print' });
-  ok(t + 'khi in: ẩn đầu trang', await page.evaluate(() => getComputedStyle(document.querySelector('.mast')).display === 'none'), '');
+  ok(t + 'khi in: ẩn đầu trang', await page.evaluate(s => getComputedStyle(document.querySelector(s)).display === 'none', SEL.head), '');
   const pdf = await page.pdf({ format: 'A4' });
   ok(t + 'in ra PDF được', pdf.length > 5000, pdf.length);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
@@ -464,7 +558,7 @@ async function shots(browser) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const run = { data, routes, qr, search, filters, view, halls, record, media, indexes, meta, nav, motion, print, live, shots };
+  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, meta, nav, motion, print, live, shots };
   for (const s of SECTIONS) {
     if (!want(s)) continue;
     try { await run[s](browser); } catch (e) { ok(s + ': chạy xong', false, e.message.split('\n')[0]); }
