@@ -254,11 +254,12 @@ function renderDetail(n){
   if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
   const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
-  // Âm thanh tiêu (cột Q): mọi bản ghi. Cây chỉ có tiếng tiêu, chưa có kệ, thì phòng kệ thành phòng nghe tiếng tiêu.
+  // Âm thanh tiêu (cột Q), dành cho cây không có kệ: phòng kệ thành phòng nghe tiếng tiêu.
   const snd=links(d.tieng),onlySnd=!d.ke&&!vid&&snd.length>0;
   const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
   const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
-  const docs=[['Ảnh',d.anh],['360°',d.x360],...(onlySnd?[]:[['Kệ',d.ke],['Video đọc kệ',d.video]]),['Tiếng tiêu',d.tieng]];
+  // Cây có kệ: video Thầy đọc kệ (đã gồm tiếng tiêu). Cây không có kệ: chỉ âm thanh tiêu.
+  const docs=[['Ảnh',d.anh],['360°',d.x360],...(d.ke?[['Kệ',d.ke],['Video đọc kệ',d.video]]:d.tieng?[['Tiếng tiêu',d.tieng]]:[['Kệ',''],['Tiếng tiêu','']])];
   $('v-detail').innerHTML=`
   <div class="wrap">
     <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>

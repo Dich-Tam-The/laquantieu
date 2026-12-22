@@ -8,11 +8,9 @@
  *   2. Bảo đảm trang "Anh360" (bảng ảnh xoay 360° mà website đọc) có một dòng cho cây tiêu đó,
  *      tên ở cột B là đường dẫn tới thư mục của nó. Chưa có trang "Anh360" thì tự tạo.
  *   3. Video và âm thanh (5 phút một lần, hoặc menu "Ảnh 360 → Cập nhật video, âm thanh ngay"):
- *      trong thư mục của mỗi cây có hai thư mục con, script tự tạo:
- *        - "Video đọc kệ"  : chỉ tạo cho cây tiêu đã có kệ (cột E). Tệp ở đây → cột K của Sheet1.
- *        - "Âm thanh tiêu" : tạo cho mọi cây. Tệp ở đây → cột Q của Sheet1.
- *      Tệp video/âm thanh thả thẳng vào thư mục của cây (không vào thư mục con) thì xếp theo kệ:
- *      cây có kệ → cột K, cây chưa có kệ → cột Q.
+ *      tải tệp video hoặc âm thanh thẳng vào thư mục của cây, script xếp theo kệ ở cột E:
+ *        - cây có kệ        → video Thầy đọc kệ (đã có tiếng tiêu trong bài kệ) → cột K của Sheet1;
+ *        - cây không có kệ  → âm thanh tiêu                                     → cột Q của Sheet1.
  *      Link mới được thêm vào sau link đã có trong ô; tệp mới được bật "Bất kỳ ai có đường liên kết đều xem được".
  *   Script không xoá thư mục, không xoá dòng, không sửa hay xoá link đã điền.
  *
@@ -33,9 +31,7 @@ var ANH360 = {
   COL_NUMBER: 16,  // P: số hiệu (Shaku Hachi = 0)
   COL_KE: 5,       // E: kệ
   COL_VIDEO: 11,   // K: video Thầy đọc kệ
-  COL_AUDIO: 17,   // Q: âm thanh tiêu
-  SUB_VIDEO: 'Video đọc kệ',
-  SUB_AUDIO: 'Âm thanh tiêu',
+  COL_AUDIO: 17,   // Q: âm thanh tiêu (cây không có kệ)
   PHOTOS: 36,      // Ảnh 1 … Ảnh 36 ở cột F … AO
   FIRST_PHOTO: 6,
   MIN_PHOTOS: 8
@@ -242,48 +238,30 @@ function anh360QuetVideo() {
     var rows = anh360DongSheet1_(sh);
     if (!rows.length) return 'Sheet1 chưa có cây tiêu nào.';
 
-    // 1. Thư mục từng cây (đọc một lần qua Drive API, có kèm thư mục cha).
+    // 1. Thư mục từng cây (đọc qua Drive API, có kèm thư mục cha).
     var flute = {};   // id thư mục cây → số hiệu
     anh360DsDrive_("'" + ANH360.ROOT_FOLDER_ID + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false")
       .forEach(function (f) { var m = f.name.match(/^(\d{1,4})\s*[–-]/); if (m) flute[f.id] = +m[1]; });
-    var folderOf = {};  // số hiệu → id thư mục cây
-    Object.keys(flute).forEach(function (id) { if (folderOf[flute[id]] === undefined) folderOf[flute[id]] = id; });
 
-    // 2. Thư mục con "Video đọc kệ", "Âm thanh tiêu"; thiếu thì tạo.
-    var sub = {};       // id thư mục con → { n, kind: 'v' | 'a' }
-    var have = {};      // số hiệu → { v: true, a: true }
-    anh360DsTheoCha_(Object.keys(flute), "mimeType = 'application/vnd.google-apps.folder'").forEach(function (f) {
-      var n = flute[f.parent], kind = f.name.trim() === ANH360.SUB_VIDEO ? 'v' : f.name.trim() === ANH360.SUB_AUDIO ? 'a' : '';
-      if (n === undefined || !kind) return;
-      sub[f.id] = { n: n, kind: kind }; (have[n] = have[n] || {})[kind] = true;
-    });
-    var made = 0;
-    rows.forEach(function (r) {
-      var id = folderOf[r.n]; if (!id) return;
-      var h = have[r.n] || {}, parent = null;
-      if (!h.a) { parent = DriveApp.getFolderById(id); sub[parent.createFolder(ANH360.SUB_AUDIO).getId()] = { n: r.n, kind: 'a' }; made++; }
-      if (r.ke && !h.v) { parent = parent || DriveApp.getFolderById(id); sub[parent.createFolder(ANH360.SUB_VIDEO).getId()] = { n: r.n, kind: 'v' }; made++; }
-    });
-
-    // 3. Tệp video/âm thanh trong thư mục cây và thư mục con.
+    // 2. Tệp video/âm thanh trong thư mục từng cây: có kệ → K, không có kệ → Q.
     var byRow = {};
     rows.forEach(function (r) { byRow[r.n] = r; });
     var found = {};   // số hiệu → { v: [tệp], a: [tệp] }
-    anh360DsTheoCha_(Object.keys(flute).concat(Object.keys(sub)), "(mimeType contains 'video/' or mimeType contains 'audio/')").forEach(function (f) {
-      var s = sub[f.parent], n = s ? s.n : flute[f.parent], r = byRow[n];
+    anh360DsTheoCha_(Object.keys(flute), "(mimeType contains 'video/' or mimeType contains 'audio/')").forEach(function (f) {
+      var n = flute[f.parent], r = byRow[n];
       if (!r) return;
-      var kind = s ? s.kind : (r.ke ? 'v' : 'a');
       var g = found[n] = found[n] || { v: [], a: [] };
-      if (!g[kind].some(function (x) { return x.id === f.id; })) g[kind].push(f);
+      g[r.ke ? 'v' : 'a'].push(f);
     });
 
-    // 4. Ghi vào ô: thêm link mới vào sau link đã có, không xoá gì.
+    // 3. Ghi vào ô: thêm link mới vào sau link đã có, không xoá gì.
     var added = 0, unshared = 0;
     Object.keys(found).forEach(function (n) {
       var r = byRow[n], g = found[n];
+      var ids = anh360DriveIds_(r.video + ' ' + r.audio);   // tệp đã có ở K hoặc Q thì bỏ qua (kể cả khi đã chuyển tay sang cột kia)
       [['v', ANH360.COL_VIDEO, 'video'], ['a', ANH360.COL_AUDIO, 'audio']].forEach(function (k) {
         var files = g[k[0]].sort(function (a, b) { return a.createdTime < b.createdTime ? -1 : a.createdTime > b.createdTime ? 1 : 0; });
-        var cur = r[k[2]], ids = anh360DriveIds_(cur), more = [];
+        var cur = r[k[2]], more = [];
         files.forEach(function (f) {
           if (ids[f.id]) return;
           more.push('https://drive.google.com/file/d/' + f.id + '/view');
@@ -294,7 +272,7 @@ function anh360QuetVideo() {
         added += more.length;
       });
     });
-    var msg = 'Video, âm thanh: thêm ' + added + ' link' + (made ? ', tạo ' + made + ' thư mục con' : '') + '.';
+    var msg = 'Video, âm thanh: thêm ' + added + ' link.';
     if (unshared) msg += ' ' + unshared + ' tệp chưa bật chia sẻ "Bất kỳ ai có đường liên kết": hãy bật tay trên Drive, nếu không website không phát được.';
     return msg;
   } finally {
