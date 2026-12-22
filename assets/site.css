@@ -1,41 +1,46 @@
 /* ============================================================
-   150 CÂY TIÊU & 01 SHAKU HACHI · HỆ THỐNG "PHÒNG TỐI" (DARKROOM HERITAGE)
-   Pháp khí như hiện vật bảo tàng lơ lửng trong bóng tối ấm; chữ kem là trang trí duy nhất.
+   150 CÂY TIÊU & 01 SHAKU HACHI · THÂN TRANG “DARK MINERAL – INNER GOLD” (giai đoạn 2, 22/12/2026)
+   Pháp khí như hiện vật trong một phòng đá tối; vàng trầm là ánh sáng bên trong, dùng ít.
    ------------------------------------------------------------
-   - Nền walnut gần đen, ấm (#100904); chữ kem (#FFEDD7), không dùng trắng tinh hay đen tuyền.
-   - Chữ nhãn, điều hướng, tiêu đề mục: Be Vietnam Pro 500 viết hoa. Danh xưng, thể tánh, kệ, lời dẫn:
-     Cormorant Garamond, chữ thường, là "giọng" của pháp khí.
-   - Một màu nhấn ember (#E2671F) chỉ cho nhãn danh tính (Pháp khí số…) và dấu ấn nhỏ; không làm nền nút.
-   - Một nút đặc duy nhất mỗi màn hình (nền bark #382416, bo tròn hoàn toàn); còn lại là nút viền hoặc liên kết gạch chân.
-   - Phân cách mục bằng đường đứt nét mảnh; ảnh và tủ trưng bày giữ cạnh vuông.
-   - Một vệt sáng dọc duy nhất ở sảnh; không đổ bóng, không kính mờ.
-   Tương phản (WCAG):
-     #FFEDD7 / #100904 17.3:1   #BCAD9C / #100904 9.0:1   #9F9283 / #100904 6.5:1   #E2671F / #100904 5.8:1
-     #FFEDD7 / #382416 12.0:1   #24180F / #F4E8D8 15.6:1  #5A4E42 / #F4E8D8 6.6:1   #B54200 / #F4E8D8 4.6:1
+   - Nền đen ô liu (#0D0E0A); chữ ngà xám (#DCD7CA). Không trắng, không kem, không đỏ.
+   - Các phòng đọc (Kệ, Bộ, khối kệ trong hồ sơ): nền đen, ba tầng xanh chồng như lớp sơn: lớp xanh đen mờ
+     phủ rộng, các mảng xanh sâu loang ở rìa, một lõi sáng hơn trong mảng lớn; không phủ kín, không phủ vân.
+   - Vàng (#C7A447) chỉ cho nhãn danh tính (Pháp khí số…), số hiệu và dấu nhỏ; không làm nền rộng.
+   - Một nút đặc mỗi màn hình (nền óc chó #3A2513); còn lại là nút viền hoặc liên kết gạch chân.
+   - Tiêu đề lớn: Noto Serif Display, viết thường. Chữ có chân cho lời dẫn, kệ, danh xưng: Newsreader.
+     Cả hai đặt dấu tiếng Việt đúng ở cỡ lớn.
+   - Tên biến giữ như cũ để không đổi cấu trúc; phòng 3D có bản biến riêng, cố định trong g3d.css.
+   Tương phản (WCAG), trên #0D0E0A: chữ 13.5 · phụ 8.1 · siêu dữ liệu 6.3 · vàng 8.1.
+     Phòng đọc, ở lõi xanh sáng nhất #172B33: chữ 10.2 · phụ 6.1 · siêu dữ liệu 4.75 · vàng 6.2. Chữ #DCD7CA trên nút #3A2513: 10.0.
    ============================================================ */
 
 :root{
   color-scheme:dark;
-  --bg:#100904;           /* walnut: nền chính */
-  --bg-2:#1C130C;         /* tủ trưng bày, khung tư liệu */
-  --bark:#382416;         /* nền nút đặc duy nhất */
-  --light:#F4E8D8;        /* phòng đọc: giấy kem ấm */
-  --tx:#FFEDD7;           /* kem: chữ chính */
-  --tx-2:#BCAD9C;         /* chữ phụ */
-  --tx-3:#9F9283;         /* siêu dữ liệu */
-  --tx-l:#24180F;         /* chữ chính trên nền sáng */
-  --tx-l2:#5A4E42;        /* chữ phụ trên nền sáng */
-  --tx-l3:#5A4E42;
-  --accent:#E2671F;       /* ember: nhãn danh tính, rất ít */
-  --accent-l:#B54200;     /* ember trên nền sáng */
-  --line:rgba(255,237,215,.12);
-  --line-2:rgba(255,237,215,.24);
-  --cork:#40372E;         /* đường đứt nét phân mục */
-  --line-l:rgba(36,24,15,.14);
-  --line-l2:rgba(36,24,15,.28);
+  --bg:#0D0E0A;           /* đen ô liu: nền chính */
+  --bg-2:#13140F;         /* tủ trưng bày, khung tư liệu */
+  --bark:#3A2513;         /* óc chó: nền nút đặc duy nhất */
+  --light:#0B0C08;        /* phòng đọc: nền đen như toan vẽ (tên giữ như cũ) */
+  --teal-patch:#13242A;   /* mảng xanh sâu loang trên nền đen (chỗ sáng nhất của tranh tham chiếu) */
+  --teal-deep:#0C181B;    /* rìa mảng xanh, tan vào đen */
+  --teal-veil:#0A1417;    /* tầng dưới cùng: lớp xanh đen mờ phủ rộng */
+  --teal-core:#172B33;    /* tầng trên cùng: lõi xanh sáng nhất trong mảng lớn */
+  --tx:#DCD7CA;           /* chữ chính */
+  --tx-2:#ABA897;         /* chữ phụ */
+  --tx-3:#959384;         /* siêu dữ liệu */
+  --tx-l:#DCD7CA;         /* chữ chính trong phòng đọc */
+  --tx-l2:#ABA897;        /* chữ phụ trong phòng đọc */
+  --tx-l3:#959384;
+  --accent:#C7A447;       /* vàng trầm: nhãn danh tính, rất ít */
+  --accent-l:#C7A447;     /* vàng trong phòng đọc */
+  --line:rgba(220,215,202,.12);
+  --line-2:rgba(220,215,202,.24);
+  --cork:#3A3628;         /* đường đứt nét phân mục */
+  --line-l:rgba(220,215,202,.13);
+  --line-l2:rgba(220,215,202,.26);
 
-  --serif:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;
+  --serif:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif;
   --sans:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"Noto Serif Display","Newsreader",Georgia,serif;   /* tiêu đề lớn, số hiệu lớn */
 
   --s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:40px;--s6:64px;--s7:104px;--s8:168px;
   --max:1280px;
@@ -167,8 +172,8 @@ p{margin:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,188px),1fr));gap:var(--s5) var(--s4)}
 .entry{display:flex;flex-direction:column;color:var(--tx)}
 .entry .vit{aspect-ratio:4/5}
-.vit .ghost{position:absolute;inset:0;display:grid;place-items:center;font:300 clamp(48px,5vw,72px)/1 var(--serif);color:rgba(255,237,215,.13);letter-spacing:.02em;transition:color .3s}
-.entry:hover .vit .ghost{color:rgba(255,237,215,.24)}
+.vit .ghost{position:absolute;inset:0;display:grid;place-items:center;font:300 clamp(48px,5vw,72px)/1 var(--serif);color:rgba(220,215,202,.13);letter-spacing:.02em;transition:color .3s}
+.entry:hover .vit .ghost{color:rgba(220,215,202,.24)}
 .entry .vit::after{content:"";position:absolute;inset:0;border:1px solid transparent;transition:border-color .3s}
 .entry:hover .vit::after{border-color:var(--line-2)}
 .cartel{position:relative;color:var(--tx);padding:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;flex:1;align-content:start}
@@ -183,7 +188,7 @@ p{margin:0}
 /* Danh sách: sổ đăng ký */
 .list{display:grid;border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:76px minmax(0,2fr) minmax(0,2.2fr) minmax(0,1fr);gap:var(--s4);align-items:baseline;padding:17px 0;border-bottom:1px solid var(--line);transition:background-color .25s}
-.row:hover{background:rgba(255,237,215,.04)}
+.row:hover{background:rgba(220,215,202,.04)}
 .row .no{font:400 13px/1 var(--sans);letter-spacing:.12em;color:var(--tx-2)}
 .row b{font:400 21px/1.3 var(--serif);color:var(--tx)}
 .row i{font:italic 400 17px/1.4 var(--serif);color:var(--tx-2)}
@@ -228,7 +233,7 @@ p{margin:0}
 .docs span.on::before{background:var(--accent);border-color:var(--accent)}
 
 /* Kệ: phòng đọc riêng, từng dòng hiện lần lượt (một lần) */
-.verse-room{position:relative;padding:clamp(72px,10vw,144px) 0;background:var(--light);color:var(--tx-l);color-scheme:light;text-align:center}
+.verse-room{position:relative;padding:clamp(72px,10vw,144px) 0;background:var(--light);color:var(--tx-l);color-scheme:dark;text-align:center}
 .verse-room .label{display:block;margin-bottom:var(--s3)}
 .verse-room h2{font:italic 400 clamp(22px,2.2vw,28px)/1.3 var(--serif);color:var(--tx-l2);margin-bottom:clamp(40px,6vw,72px)}
 .verse{max-width:32em;margin:0 auto;font:400 clamp(21px,2.1vw,27px)/1.85 var(--serif);color:var(--tx-l)}
@@ -256,7 +261,7 @@ p{margin:0}
 .index-head .lede{margin-top:var(--s4)}
 .idx{display:grid}
 .idx a{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--s4);align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line);transition:background-color .25s}
-.idx a:hover{background:rgba(255,237,215,.04)}
+.idx a:hover{background:rgba(220,215,202,.04)}
 .idx .k{font:400 clamp(22px,2.2vw,28px)/1.3 var(--serif);color:var(--tx)}
 .idx .w{font:400 14px/1.5 var(--sans);color:var(--tx-2)}
 .idx .w .num{font:400 13px/1 var(--sans);letter-spacing:.12em;margin-right:14px}
@@ -281,7 +286,7 @@ p{margin:0}
 .ledger-table td.t a{font:400 18px/1.3 var(--serif);color:var(--tx);transition:color .25s}
 .ledger-table td.t a:hover{color:var(--tx-2)}
 .ledger-table td.c,.ledger-table th.c{text-align:center;padding-right:0;width:56px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid rgba(188,173,156,.6)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid rgba(171,168,151,.6)}
 .dot.on{background:var(--accent);border-color:var(--accent)}
 .scroll-x{overflow-x:auto}
 @media(max-width:720px){.ledger-table .opt{display:none}}
@@ -319,18 +324,31 @@ a.vit{display:block}
 .pager a>span{font:400 12px/1.4 var(--sans);letter-spacing:.08em;color:var(--tx-2)}
 .record .crumbs{border-bottom:1px solid var(--line);margin-bottom:var(--s5)}
 @media(max-width:640px){.crumbs>a{display:none}}
+/* Phòng đọc: nền đen, vài mảng xanh đen loang ở rìa như nét quét trong tranh tham chiếu (xanh ~5–10% diện tích),
+   không phủ cả mảng, không vân. Trang dài (Kệ, Bộ): các mảng lặp theo từng đoạn cao khoảng một màn hình,
+   mỗi mảng tan hết trước mép đoạn nên không thấy đường nối. */
+#v-bo,#v-ke,.verse-room{
+  background-color:var(--light);
+  background-image:
+    radial-gradient(16% 12% at 9% 64%,var(--teal-core),transparent 100%),
+    radial-gradient(46% 34% at 6% 68%,var(--teal-patch),var(--teal-deep) 50%,transparent 100%),
+    radial-gradient(32% 32% at 96% 30%,var(--teal-patch),var(--teal-deep) 40%,transparent 100%),
+    radial-gradient(36% 14% at 68% 86%,var(--teal-patch),transparent 100%),
+    radial-gradient(85% 60% at 45% 55%,var(--teal-veil),transparent 100%);
+}
+#v-bo,#v-ke{background-size:100% max(720px,110svh);background-repeat:repeat-y}
 @media print{.verse.reveal .ln{opacity:1;translate:0 0}}
 
 
 /* ---------- Không gian đọc: Thể tánh, Kệ (nền sáng khoáng, chữ graphite) ---------- */
-#v-bo,#v-ke{background:var(--light);color:var(--tx-l);color-scheme:light;padding-bottom:var(--s7)}
+#v-bo,#v-ke{color:var(--tx-l);color-scheme:dark;padding-bottom:var(--s7)}
 #v-bo :focus-visible,#v-ke :focus-visible,.verse-room :focus-visible{outline-color:var(--tx-l)}
 #v-bo ::selection,#v-ke ::selection,.verse-room ::selection{background:var(--tx-l);color:var(--light)}
 #v-bo .eyebrow,#v-ke .eyebrow{color:var(--tx-l3)}
 #v-bo .lede,#v-ke .lede{color:var(--tx-l2)}
 #v-bo .index-head,#v-ke .index-head{border-bottom-color:var(--line-l2)}
 #v-bo .idx a{border-bottom-color:var(--line-l)}
-#v-bo .idx a:hover{background:rgba(36,24,15,.04)}
+#v-bo .idx a:hover{background:rgba(220,215,202,.04)}
 #v-bo .idx .k{color:var(--tx-l)}
 #v-bo .idx .w{color:var(--tx-l3)}
 #v-ke .verses a{border-bottom-color:var(--line-l)}
@@ -349,12 +367,12 @@ a.vit{display:block}
 ::selection{background:var(--tx);color:var(--bg)}
 :focus-visible{outline:1px solid var(--tx);outline-offset:4px}
 
-/* Chữ: nhãn viết hoa 500, tiêu đề mục viết hoa, lời dẫn là giọng serif */
+/* Chữ: nhãn viết hoa 500; tiêu đề lớn Noto Serif Display viết thường; lời dẫn là giọng serif (Newsreader) */
 .eyebrow{font:500 11.5px/1.4 var(--sans);letter-spacing:.16em;color:var(--tx-2)}
-.display{font:500 clamp(42px,7.4vw,120px)/1.04 var(--sans);letter-spacing:-.012em;text-transform:uppercase}
+.display{font:300 clamp(48px,8vw,128px)/1 var(--disp);letter-spacing:-.02em;text-transform:none;font-variant-numeric:lining-nums}
 .display em{font:italic 300 1.02em/1 var(--serif);text-transform:none;letter-spacing:0;color:var(--tx-2)}
-.title-l{font:500 clamp(30px,4vw,60px)/1.06 var(--sans);letter-spacing:-.01em;text-transform:uppercase}
-.title-m{font:500 clamp(22px,2.3vw,32px)/1.1 var(--sans);letter-spacing:-.005em;text-transform:uppercase}
+.title-l{font:400 clamp(36px,4.6vw,64px)/1.04 var(--disp);letter-spacing:-.015em;text-transform:none;font-variant-numeric:lining-nums}
+.title-m{font:400 clamp(26px,2.6vw,36px)/1.1 var(--disp);letter-spacing:-.01em;text-transform:none}
 .lede{font:400 clamp(20px,1.75vw,26px)/1.45 var(--serif);color:var(--tx-2);max-width:34ch}
 .meta{color:var(--tx-3)}
 /* Nhãn có đường mờ hai bên: chỉ dùng ở chỗ căn giữa */
@@ -395,9 +413,9 @@ a.vit{display:block}
 /* Vệt sáng dọc: như một cây tiêu bằng ánh sáng, bị tiêu đề cắt ngang; chỉ có ở đây */
 .hall .halo{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;transform:translate3d(0,calc(var(--py,0px) * -.4),0)}
 .hall .halo::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;translate:-50% 0;
-  background:linear-gradient(180deg,rgba(255,237,215,.75) 0,rgba(226,103,31,.6) 9%,transparent 15%)}
+  background:linear-gradient(180deg,rgba(220,215,202,.75) 0,rgba(176,142,58,.6) 9%,transparent 15%)}
 .hall .halo::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;width:min(34vw,420px);translate:-50% 0;
-  background:radial-gradient(50% 50% at 50% 50%,rgba(226,103,31,.16),rgba(226,103,31,.05) 55%,transparent 75%);opacity:.9}
+  background:radial-gradient(50% 50% at 50% 50%,rgba(176,142,58,.16),rgba(176,142,58,.05) 55%,transparent 75%);opacity:.9}
 .motion .hall .halo::after{animation:breathe 9s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.55;transform:scaleY(.96)}}
 .motion .hall .halo::before{animation:m-beam 1.8s var(--ease) .1s both}
@@ -410,7 +428,7 @@ a.vit{display:block}
 .motion .cue i{animation:cue 2.4s var(--ease) 1.6s infinite}
 @keyframes cue{0%{transform:scaleY(0)}45%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 /* Nhãn dọc và lời mời cuộn mờ đi cùng nội dung sảnh khi cuộn */
-.hall .side{color:rgba(159,146,131,var(--po,1))}
+.hall .side{color:rgba(149,147,132,var(--po,1))}
 .hall .cue>*{opacity:calc(var(--po,1) * 3 - 2)}
 @media(max-width:1023px){.side{display:none}}
 @media(max-width:600px){.flank::before,.flank::after{display:none}.hall .eyebrow{max-width:30ch;margin-inline:auto}}
@@ -429,8 +447,8 @@ a.vit{display:block}
 .zero .z-l .eyebrow{color:var(--accent)}
 .zero .z-l h2{margin:var(--s3) 0 0;font:400 clamp(34px,3.8vw,58px)/1.08 var(--serif)}
 .zero .vit{aspect-ratio:3/5;max-height:76svh;width:100%;margin:0 auto}
-.zero .vit .ghost{font:300 clamp(140px,19vw,300px)/1 var(--sans);color:rgba(255,237,215,.16)}
-.zero a.vit:hover .ghost{color:rgba(255,237,215,.26)}
+.zero .vit .ghost{font:300 clamp(140px,19vw,300px)/1 var(--sans);color:rgba(220,215,202,.16)}
+.zero a.vit:hover .ghost{color:rgba(220,215,202,.26)}
 .zero .z-r .lede{margin:0;font-style:italic;color:var(--tx)}
 .zero .stanza{margin-top:var(--s4)}
 @media(max-width:900px){.zero .wrap{grid-template-columns:1fr;min-height:0;gap:var(--s5)}.zero .vit{aspect-ratio:4/5;max-height:60svh;width:min(100%,420px)}}
@@ -453,7 +471,7 @@ a.vit{display:block}
 .record .crumbs{border-bottom:1px dashed var(--cork)}
 .crumbs{font:500 11px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase}
 .dossier .kind{font:500 12px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
-.dossier h1{font:400 clamp(40px,4.6vw,68px)/1.06 var(--serif)}
+.dossier h1{font:400 clamp(40px,4.6vw,68px)/1.06 var(--disp);letter-spacing:-.015em}
 .dossier .label,.record .label{font-weight:500;color:var(--tx-3)}
 .facts dt{font:500 11px/1.6 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--tx-3)}
 .docs{text-transform:uppercase;letter-spacing:.12em;font-size:11px}
@@ -535,10 +553,10 @@ a.vit{display:block}
 .cta:hover,.cta:focus-visible{background:#54402F;transition-duration:var(--m-in)}
 /* Nút viền: thêm nền mờ và viền đậm hơn */
 .ghost-btn{transition:background-color var(--m-out),border-color var(--m-out),transform var(--m-out) var(--m-ease)}
-.ghost-btn:hover,.ghost-btn:focus-visible{background:rgba(255,237,215,.06);border-color:var(--tx);transition-duration:var(--m-in)}
+.ghost-btn:hover,.ghost-btn:focus-visible{background:rgba(220,215,202,.06);border-color:var(--tx);transition-duration:var(--m-in)}
 /* Nút biểu tượng tròn, nút xem */
 .views button,.nav .find{transition:color var(--m-out),border-color var(--m-out),background-color var(--m-out),transform var(--m-out) var(--m-ease)}
-.views button:hover,.nav .find:hover{color:var(--tx);border-color:var(--tx);background:rgba(255,237,215,.05);transition-duration:var(--m-in)}
+.views button:hover,.nav .find:hover{color:var(--tx);border-color:var(--tx);background:rgba(220,215,202,.05);transition-duration:var(--m-in)}
 
 /* Liên kết chữ (Xem hồ sơ…): đường kẻ mực vẽ từ trái, rời về phải */
 .go{border-bottom-color:var(--line-2);background:linear-gradient(var(--tx),var(--tx)) right bottom/0 1px no-repeat;transition:background-size var(--m-out) var(--m-ease)}
@@ -578,7 +596,7 @@ a.vit{display:block}
 /* Tắt chuyển động: nhấn thì nền đậm hơn thay cho lún xuống */
 @media (prefers-reduced-motion:reduce){
   .cta:active{background:#6B5442}
-  .ghost-btn:active,.views button:active{background:rgba(255,237,215,.12)}
+  .ghost-btn:active,.views button:active{background:rgba(220,215,202,.12)}
 }
 
 /* ==========================================================
@@ -592,18 +610,18 @@ a.vit{display:block}
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
 /* Lớp xa: quầng ấm rộng ở góc trên trái */
 .catalogue .shafts::before{content:"";position:absolute;left:-20%;top:-30%;width:90%;height:110%;
-  background:radial-gradient(closest-side,rgba(226,103,31,.14),rgba(226,103,31,.05) 55%,transparent);filter:blur(20px)}
+  background:radial-gradient(closest-side,rgba(176,142,58,.14),rgba(176,142,58,.05) 55%,transparent);filter:blur(20px)}
 /* Lớp gần: hai vệt nắng xiên, mờ dần xuống dưới */
 .catalogue .shafts i{position:absolute;top:-25%;height:150%;transform-origin:top center;rotate:-24deg;filter:blur(18px);
-  background:linear-gradient(180deg,rgba(255,226,190,.18),rgba(255,226,190,.07) 45%,transparent 85%)}
+  background:linear-gradient(180deg,rgba(214,196,150,.18),rgba(214,196,150,.07) 45%,transparent 85%)}
 .catalogue .shafts i:nth-child(1){left:10%;width:clamp(120px,14vw,220px)}
 .catalogue .shafts i:nth-child(2){left:27%;width:clamp(50px,5vw,90px);opacity:.7}
 .catalogue .shafts i:nth-child(3){left:38%;width:clamp(160px,18vw,280px);opacity:.45;filter:blur(30px)}
 /* Bụi trong vệt nắng: chấm rất nhỏ, rất mờ */
 .catalogue .shafts b{position:absolute;left:8%;top:0;width:40%;height:70%;opacity:.62;
-  background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,237,215,.5),transparent),radial-gradient(1px 1px at 36% 42%,rgba(255,237,215,.35),transparent),
-    radial-gradient(1.5px 1.5px at 58% 26%,rgba(255,237,215,.3),transparent),radial-gradient(1px 1px at 72% 64%,rgba(255,237,215,.4),transparent),
-    radial-gradient(1px 1px at 24% 70%,rgba(255,237,215,.3),transparent),radial-gradient(1.5px 1.5px at 46% 84%,rgba(255,237,215,.25),transparent)}
+  background-image:radial-gradient(1px 1px at 12% 18%,rgba(220,215,202,.5),transparent),radial-gradient(1px 1px at 36% 42%,rgba(220,215,202,.35),transparent),
+    radial-gradient(1.5px 1.5px at 58% 26%,rgba(220,215,202,.3),transparent),radial-gradient(1px 1px at 72% 64%,rgba(220,215,202,.4),transparent),
+    radial-gradient(1px 1px at 24% 70%,rgba(220,215,202,.3),transparent),radial-gradient(1.5px 1.5px at 46% 84%,rgba(220,215,202,.25),transparent)}
 .motion .catalogue .shafts i{animation:shaft 16s ease-in-out infinite}
 .motion .catalogue .shafts i:nth-child(2){animation-duration:21s;animation-delay:-6s}
 .motion .catalogue .shafts i:nth-child(3){animation-duration:26s;animation-delay:-12s}
@@ -613,8 +631,8 @@ a.vit{display:block}
 
 /* Đèn rọi từ nóc tủ: vùng sáng ấm phía trên, tắt dần xuống đáy */
 .entry .vit::before,.zero .vit::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(70% 55% at 50% 0,rgba(255,226,190,.12),rgba(255,226,190,.03) 60%,transparent),
-    linear-gradient(180deg,rgba(255,226,190,.05),transparent 2px);transition:opacity 400ms var(--m-ease)}
+  background:radial-gradient(70% 55% at 50% 0,rgba(214,196,150,.12),rgba(214,196,150,.03) 60%,transparent),
+    linear-gradient(180deg,rgba(214,196,150,.05),transparent 2px);transition:opacity 400ms var(--m-ease)}
 @media (hover:hover) and (pointer:fine){
   .entry .vit::before{opacity:.7}
   .entry:hover .vit::before,.entry:focus-visible .vit::before{opacity:1;transition-duration:600ms}
@@ -641,3 +659,22 @@ main:focus{outline:none}
 .spin-load i{display:block;height:100%;width:0;background:var(--tx);transition:width .2s}
 .spin.ok .spin-load{opacity:0}
 
+
+/* ============================================================
+   Giai đoạn 2 · Hốc trưng bày (Dark Mineral): ánh sáng từ bên trong, không từ nóc tủ.
+   Nền hốc đá tối, viền đồng mảnh phía trên, vùng sáng vàng trầm ở đáy, rìa ngả xanh sâu.
+   Số hiệu chờ ảnh: Noto Serif Display, vàng mờ. Áp cho ô pháp khí, ô số 0 và khung ảnh trong hồ sơ.
+   ============================================================ */
+.vit{background:linear-gradient(180deg,#0F100B,#15160F);border-top:1px solid var(--bronze,#6B5733);isolation:isolate}
+.entry .vit::before,.zero .vit::before,.visual .vit::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(58% 40% at 50% 100%,rgba(207,169,74,.22),rgba(134,112,58,.12) 38%,rgba(19,36,42,.24) 62%,transparent 82%);
+  transition:opacity 400ms var(--m-ease)}
+@media (hover:hover) and (pointer:fine){
+  .entry .vit::before{opacity:.75}
+  .entry:hover .vit::before,.entry:focus-visible .vit::before{opacity:1;transition-duration:600ms}
+}
+.vit .ghost,.zero .vit .ghost{font-family:var(--disp);font-weight:300;letter-spacing:-.01em;font-variant-numeric:lining-nums;color:rgba(199,164,71,.36)}
+.entry:hover .vit .ghost,.zero a.vit:hover .ghost{color:rgba(199,164,71,.6)}
+.vit .void{color:var(--tx-3)}
+.vit .void i{background:linear-gradient(180deg,transparent,rgba(199,164,71,.5))}
+@media print{.vit::before{display:none}.vit{background:none;border:0}}
