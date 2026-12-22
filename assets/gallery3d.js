@@ -18,12 +18,13 @@ import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
-// Bảng màu Đêm khoáng: nền xanh lam sâu, sàn và tường đá xanh tối; thân tiêu gỗ, đồng cổ, vàng trầm, ngà giữ ấm. Không neon, không ánh trắng lạnh.
+// Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
+// Bản “Ấm 1” (22/12/2026): nền, đá, rãnh, đèn đất, sàn và tường ngả nhẹ sang đỏ rượu; đèn, vàng, ngà giữ nguyên.
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
 const C = {
-  bg: '#08111A', wood: '#211811', bronze: '#60452D', gold: '#B18A5C', ivory: '#E6D5B9',
+  bg: '#120A09', wood: '#211811', bronze: '#60452D', gold: '#B18A5C', ivory: '#E6D5B9',
   rod: '#B3A288', rodDim: '#4A3B2D', hover: '#D6C4A6', pick: '#E6D5B9',
-  stone: '#0C1822', groove: '#050A0F', plinth: '#3A2919', label: '#A9A38E'
+  stone: '#1E1311', groove: '#0C0605', plinth: '#3A2919', label: '#A8957A'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 // 150 cây đầu đứng trên ba vòng; từ số 151 trở đi đặt rải rác quanh phòng, ngoài vòng thứ ba
@@ -97,14 +98,14 @@ export function mount(root, items, opts = {}) {
   scene.fog = new THREE.Fog(C.bg, 18, 48);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   /* Sáu lớp ánh sáng, chỉ ba đèn thật (nhẹ máy):
-     A nền: ánh trời ngà xám rất dịu (HemisphereLight) và một ánh chính rọi gần như thẳng từ trên xuống.
+     A nền: ánh trời ngà ấm rất dịu (HemisphereLight) và một ánh chính rọi gần như thẳng từ trên xuống.
      B ba vòng: dải sáng hắt rất nhẹ trong lòng ba rãnh sàn; gian đang xem sáng hơn, gian khác lắng xuống.
      C từng pháp khí: màu trụ (rê chuột, chọn, gian) chuyển mượt, sáng nhất chỉ tới màu ngà.
      D trung tâm: một đèn điểm ấm trên Shaku Hachi số 0, cùng vũng sáng lớn quanh bệ.
      E chân trụ: vũng sáng ấm dưới mỗi trụ (lớp cộng sáng phẳng, không phải đèn thật).
      F kiến trúc: ánh champagne hắt gián tiếp từ khe giấu dưới chân tường, loang lên tường và ra mặt sàn. */
-  scene.add(new THREE.HemisphereLight('#CDD6DC', '#08111A', 0.45));
-  const key = new THREE.DirectionalLight('#E9E2CF', 0.85); key.position.set(1.5, 12, 3); scene.add(key);
+  scene.add(new THREE.HemisphereLight('#EADBC2', '#140A09', 0.45));
+  const key = new THREE.DirectionalLight('#EFDDC2', 0.85); key.position.set(1.5, 12, 3); scene.add(key);
   const center = new THREE.PointLight('#E8CFA6', 1.6, 5.5, 1.6); center.position.set(0, 3.6, 0); scene.add(center);
 
   const controls = new OrbitControls(camera, canvas);
@@ -172,7 +173,7 @@ export function mount(root, items, opts = {}) {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const POOL = new THREE.Color('#D8B670');  // vàng trầm, không tươi
+  const POOL = new THREE.Color('#DCC29C');  // pha giữa vàng ấm và ngà, không tươi
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const PC = new THREE.Color(), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -217,13 +218,13 @@ export function mount(root, items, opts = {}) {
     }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
   }
-  const stoneMap = stoneTex(7, 150, 34, false); stoneMap.colorSpace = THREE.SRGBColorSpace;
+  const stoneMap = stoneTex(7, 150, 34, true); stoneMap.colorSpace = THREE.SRGBColorSpace;
   const stoneRough = stoneTex(11, 205, 60, false);
-  // Vân gỗ dọc, mờ, không hoa văn: các thớ sáng tối rất nhẹ trên nền tường xanh tối
+  // Vân gỗ dọc, mờ, không hoa văn: các thớ sáng tối rất nhẹ trên nền gỗ nâu đen
   const woodTex = (() => {
     const W = 1024, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'); let x = 3; const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = 'rgb(112,114,110)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgb(128,104,84)'; g.fillRect(0, 0, W, H);
     for (let k = 0; k < 420; k++) { const px = rn() * W, w = 1 + rn() * 6; g.fillStyle = rn() < 0.5 ? `rgba(0,0,0,${0.05 + rn() * 0.12})` : `rgba(255,236,210,${0.03 + rn() * 0.05})`; g.fillRect(px, 0, w, H); }
     const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   })();
@@ -242,7 +243,7 @@ export function mount(root, items, opts = {}) {
     const rep = R_WALL / 2.2;
     stoneMap.repeat.set(rep, rep); stoneRough.repeat.set(rep, rep);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(R_WALL + 0.05, 160),
-      new THREE.MeshStandardMaterial({ color: '#173B5E', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
+      new THREE.MeshStandardMaterial({ color: '#433029', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; floor.name = 'floor'; world.add(floor);
     // Ba rãnh tròn đồng tâm đúng bán kính ba vòng: lòng rãnh tối, đáy rãnh có một dải sáng hắt rất mảnh, quanh đó loang nhẹ
     grooves = [];
@@ -264,7 +265,7 @@ export function mount(root, items, opts = {}) {
       return 1 - 0.45 * e;
     });
     wallMesh = new THREE.Mesh(wallGeo,
-      new THREE.MeshStandardMaterial({ color: '#3F5E7E', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
+      new THREE.MeshStandardMaterial({ color: '#9C7564', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
     woodTex.repeat.set(Math.round(R_WALL * 1.2), 1);
     wallMesh.position.y = WALL_H / 2; wallMesh.name = 'wall'; world.add(wallMesh);
     // Lớp phủ đúng màu nền ở nửa trên mặt tường (tường gỗ phía sau vẫn đặc): mép trên tan vào nền đen nâu, không còn đường viền
