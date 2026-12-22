@@ -71,17 +71,24 @@ Mỗi cây có **một** tư liệu nghe, tuỳ cây có kệ hay không:
 - **Cây có kệ** (cột E có chữ): video Thầy đọc kệ, trong đó đã có tiếng tiêu thổi theo bài kệ → **cột K**.
 - **Cây không có kệ**: chỉ có tiếng tiêu (tệp âm thanh, hoặc video quay bằng điện thoại) → **cột Q**.
 
-Chỉ cần tải tệp thẳng vào thư mục “Số hiệu – Tên” của cây (trong thư mục [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3), cùng chỗ với ảnh). Script ([`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs)) xem cột E để quyết định ghi vào K hay Q, trong vòng 5 phút. Muốn ngay: menu **Ảnh 360 → Cập nhật video, âm thanh ngay**.
+Phần này độc lập với ảnh 360: thư mục riêng, script riêng [`tools/video-apps-script.gs`](../tools/video-apps-script.gs), menu riêng **Video – Âm thanh**.
+
+**Thư mục:** [video - âm thanh](https://drive.google.com/drive/folders/1RojoWk2Ebs6jyS827fbdxUmrTlR262jJ) trong Drive dùng chung của công ty. Script tự tạo cho mỗi cây một thư mục “Số hiệu – Tên” (đổi tên ở Sheet1 thì tên thư mục đổi theo). Tải tệp vào thư mục của cây; script xem cột E để ghi link vào K hay Q, trong vòng 5 phút. Muốn ngay: menu **Video – Âm thanh → Cập nhật video, âm thanh ngay**.
 
 - **Điền kệ vào cột E trước khi tải video đọc kệ.** Nếu tải trước, link sẽ vào cột Q; khi đó cắt link từ Q dán sang K (script không ghi lại tệp đã có ở K hoặc Q).
 - Link mới được thêm xuống dòng sau link đã có; link YouTube gõ tay vẫn giữ nguyên. Website phát link đầu tiên ở cột K.
-- Script tự bật chia sẻ “Bất kỳ ai có đường liên kết” cho tệp mới. Nếu Drive dùng chung không cho, thông báo sẽ nói số tệp chưa bật; khi đó bật tay trên Drive (hoặc bật cho cả thư mục Ảnh 360).
+- Script tự bật chia sẻ “Bất kỳ ai có đường liên kết” cho tệp mới. Nếu Drive dùng chung không cho, thông báo sẽ nói số tệp chưa bật; khi đó bật tay trên Drive (hoặc bật cho cả thư mục video - âm thanh).
 - Tải nhầm: xoá tệp trên Drive **và** xoá link trong ô. Chỉ xoá link thì lần quét sau link sẽ được thêm lại.
 - Cột M (Trạng thái): cây có kệ báo “thiếu video đọc kệ”; cây chưa có kệ báo “thiếu kệ hoặc tiếng tiêu”, có tiếng tiêu rồi thì không báo thiếu kệ nữa.
 
 Trên website, cây có kệ hiện bài kệ và video đọc kệ; cây không có kệ hiện mục **Tiếng tiêu** thay cho mục kệ. Có thêm bộ lọc **Tiếng tiêu**.
 
-**Cập nhật script đã cài (làm một lần):** mở Apps Script, thay toàn bộ nội dung tệp `Anh360` bằng bản mới; thêm dòng `"https://www.googleapis.com/auth/script.external_request"` vào `oauthScopes` của `appsscript.json` (xem [`tools/appsscript.json`](../tools/appsscript.json)); rồi chạy lại `anh360CaiDat` và cấp quyền mới (“kết nối với dịch vụ bên ngoài” là để script đọc danh sách tệp trên Drive).
+**Cài đặt (một lần, trên máy tính):**
+
+1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
+2. Bấm **+** cạnh “Tệp” → **Tập lệnh**, đặt tên `Video`, xoá nội dung mẫu, dán toàn bộ tệp [`tools/video-apps-script.gs`](../tools/video-apps-script.gs), bấm **Lưu**. Không sửa tệp `Anh360`.
+3. **Cài đặt dự án** (bánh răng) → bật “Hiển thị tệp kê khai appsscript.json”; mở `appsscript.json`, thêm dòng `"https://www.googleapis.com/auth/script.external_request"` vào danh sách `oauthScopes` (xem [`tools/appsscript.json`](../tools/appsscript.json)), bấm Lưu.
+4. Chọn hàm `videoCaiDat` → **Chạy** → cấp quyền khi Google hỏi (“kết nối với dịch vụ bên ngoài” là để script đọc danh sách tệp trên Drive).
 
 ## Không gian 3D
 
