@@ -40,8 +40,7 @@ var VIDEO = {
 function videoCaiDat() {
   var ss = SpreadsheetApp.getActive();
   if (!ss) throw new Error('Hãy mở Apps Script từ trong bảng tính "Tiêu Sách" (Tiện ích mở rộng → Apps Script).');
-  try { DriveApp.getFolderById(VIDEO.ROOT_FOLDER_ID).getName(); }
-  catch (e) { throw new Error('Không mở được thư mục "video - âm thanh" trên Drive. Hãy chạy bằng tài khoản có quyền sửa thư mục đó, và kiểm tra appsscript.json có quyền https://www.googleapis.com/auth/drive. Lỗi gốc: ' + e.message); }
+  videoKiemTraQuyen_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (/^video/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
@@ -92,15 +91,14 @@ function videoDongBo() {
         if (!m || folderOf[+m[1]]) return;
         folderOf[+m[1]] = f.id; numberOf[f.id] = +m[1]; nameOf[f.id] = f.name;
       });
-    var created = 0, renamed = 0, root = null;
+    var created = 0, renamed = 0;
     rows.forEach(function (r) {
       var want = videoTenThuMuc_(r), id = folderOf[r.n];
       if (!id) {
-        root = root || DriveApp.getFolderById(VIDEO.ROOT_FOLDER_ID);
-        id = root.createFolder(want).getId();
+        id = videoApi_('post', 'files', { name: want, mimeType: 'application/vnd.google-apps.folder', parents: [VIDEO.ROOT_FOLDER_ID] }, 'tạo thư mục "' + want + '"').id;
         folderOf[r.n] = id; numberOf[id] = r.n; created++;
       } else if (nameOf[id] !== want) {
-        DriveApp.getFolderById(id).setName(want); renamed++;
+        videoApi_('patch', 'files/' + id, { name: want }, 'đổi tên thư mục thành "' + want + '"'); renamed++;
       }
     });
 
@@ -180,8 +178,28 @@ function videoDriveIds_(s) {
 }
 
 function videoChiaSe_(id) {
-  try { DriveApp.getFileById(id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); return true; }
-  catch (e) { Logger.log('Không bật chia sẻ được tệp ' + id + ': ' + e.message); return false; }
+  try { videoApi_('post', 'files/' + id + '/permissions', { type: 'anyone', role: 'reader' }, 'bật chia sẻ tệp'); return true; }
+  catch (e) { Logger.log(e.message); return false; }
+}
+
+// Kiểm tra tài khoản đang chạy script có quyền thêm thư mục vào "video - âm thanh"; không có thì báo rõ.
+function videoKiemTraQuyen_() {
+  var f = videoApi_('get', 'files/' + VIDEO.ROOT_FOLDER_ID + '?fields=' + encodeURIComponent('name,capabilities(canAddChildren,canRename)'), null, 'mở thư mục "video - âm thanh"');
+  if (!f.capabilities || !f.capabilities.canAddChildren)
+    throw new Error('Tài khoản đang chạy script (ảnh đại diện góc trên bên phải) chỉ được xem thư mục "' + f.name + '", không được thêm thư mục con. ' +
+      'Hãy nhờ người quản lý Drive dùng chung cấp quyền "Người đóng góp" (Contributor) trở lên cho tài khoản này, rồi chạy lại videoCaiDat.');
+}
+
+// Gọi Drive API v3 (có Drive dùng chung). Lỗi thì báo kèm lý do của Google.
+function videoApi_(method, path, body, viec) {
+  var url = 'https://www.googleapis.com/drive/v3/' + path + (path.indexOf('?') < 0 ? '?' : '&') + 'supportsAllDrives=true';
+  var opt = { method: method, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  if (body) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
+  var res = UrlFetchApp.fetch(url, opt), code = res.getResponseCode(), txt = res.getContentText();
+  if (code >= 200 && code < 300) return txt ? JSON.parse(txt) : {};
+  var why = txt;
+  try { var e = JSON.parse(txt).error; why = e.message + (e.errors && e.errors[0] ? ' (' + e.errors[0].reason + ')' : ''); } catch (x) {}
+  throw new Error('Không ' + viec + ' được: Drive API trả về ' + code + ': ' + why);
 }
 
 // Tìm trong nhiều thư mục cha một lúc (mỗi lần 30 thư mục), trả về [{ id, name, parent, createdTime }].
