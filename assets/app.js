@@ -7,7 +7,7 @@
 const CONFIG={
   sheetId:'1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I',
   sheetName:'Sheet1',
-  range:'A2:P',
+  range:'A2:Q',
   spinSheet:'Anh360',   // trang "Ảnh xoay 360°": số hiệu + chuỗi ảnh chụp quanh hiện vật (xem docs/bang-anh-360.xlsx)
   site:'La Quán Tiêu'
 };
@@ -24,14 +24,14 @@ function clean(s){s=String(s||'').trim().replace(/^\.\s*/,'');const o=(s.match(/
   if(s.startsWith('(')&&s.endsWith(')')&&o===1&&c===1)s=s.slice(1,-1);else{if(o>c&&s.startsWith('('))s=s.slice(1);if(c>o&&s.endsWith(')'))s=s.slice(0,-1)}return s.trim()}
 
 /* ---------- Mô hình dữ liệu ---------- */
-// Dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng, H ghi chú, J ảnh, K video, L 360°, N bộ, O nhóm, P số hiệu, I mã web]
+// Dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng, H ghi chú, J ảnh, K video đọc kệ, L 360°, N bộ, O nhóm, P số hiệu, I mã web, Q âm thanh tiêu]
 // Mã web (cột I) là mã in trên QR: …/c/<mã web>. Nếu thiếu, dùng số ở cột A.
 function toItem(r){const src=+r[0];return{
   src, so:String(r[12]??'').trim(), n:NaN, ma:+(String(r[13]??'').trim()||src),
   raw:String(r[1]||'').trim(), name:clean(r[1]),
   the:clean(r[2]), ke:String(r[3]||'').replace(/\r/g,'').trim(),
   giai:clean(r[4]), ung:clean(r[5]), note:clean(r[6]),
-  anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
+  anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(), tieng:String(r[14]||'').trim(),
   bo:clean(r[10]), nhom:String(r[11]||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean),
   spin:[], x360:!!String(r[9]||'').trim()
 }}
@@ -150,7 +150,7 @@ function renderHall(){
 
 /* ---------- Không gian trưng bày ---------- */
 const state={filter:'all',query:'',bo:'',nhom:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
-const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['x360','360°'],['video','Video']];
+const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['x360','360°'],['video','Video'],['tieng','Tiếng tiêu']];
 function fillSelect(el,lbl,vals,cur){
   vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
   el.innerHTML=`<option value="">${lbl}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
@@ -172,7 +172,7 @@ function entryHTML(d){
     <div class="cartel"><span class="no">${NO(d)}</span><span class="kind">${kind(d)}</span><h3>${esc(dname(d))}</h3>${d.the?`<p>${esc(d.the)}</p>`:''}</div></a>`;
 }
 function rowHTML(d){
-  const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.x360&&'360°',d.video&&'Video'].filter(Boolean);
+  const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.x360&&'360°',d.video&&'Video',d.tieng&&'Tiếng tiêu'].filter(Boolean);
   return `<a class="row" href="#${hid(d.n)}"><span class="no">${NO(d)}</span><b>${esc(dname(d))}</b><i>${esc(d.the)}</i><span>${has.join(' · ')}</span></a>`;
 }
 // Gian trưng bày: theo Bộ nếu Sheet đã điền, nếu chưa thì theo khoảng 50 số hiệu.
@@ -254,9 +254,12 @@ function renderDetail(n){
   if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
   const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
+  // Âm thanh tiêu (cột Q), dành cho cây không có kệ: phòng kệ thành phòng nghe tiếng tiêu.
+  const snd=links(d.tieng),onlySnd=!d.ke&&!vid&&snd.length>0;
   const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
   const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
-  const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',d.video]];
+  // Cây có kệ: video Thầy đọc kệ (đã gồm tiếng tiêu). Cây không có kệ: chỉ âm thanh tiêu.
+  const docs=[['Ảnh',d.anh],['360°',d.x360],...(d.ke?[['Kệ',d.ke],['Video đọc kệ',d.video]]:d.tieng?[['Tiếng tiêu',d.tieng]]:[['Kệ',''],['Tiếng tiêu','']])];
   $('v-detail').innerHTML=`
   <div class="wrap">
     <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
@@ -279,9 +282,10 @@ function renderDetail(n){
     </div>
   </div>
   <section class="verse-room" aria-labelledby="t-verse"><div class="wrap">
-    <p class="label">Kệ</p><h2 id="t-verse">${esc(name)}</h2>
-    ${d.ke?`<div class="verse" id="verse">${verseHTML(d.ke)}</div><div class="end" aria-hidden="true"></div>`:`<p class="verse none-v">${NONE}</p>`}
-    ${vid?`<div class="recital"><div class="vid">${mediaHTML(vid,'video','Video · '+name)}</div></div>`:''}
+    <p class="label">${onlySnd?'Tiếng tiêu':'Kệ'}</p><h2 id="t-verse">${esc(name)}</h2>
+    ${d.ke?`<div class="verse" id="verse">${verseHTML(d.ke)}</div><div class="end" aria-hidden="true"></div>`:onlySnd?'':`<p class="verse none-v">${NONE}</p>`}
+    ${vid?`<div class="recital"><div class="vid">${mediaHTML(vid,'video','Video đọc kệ · '+name)}</div></div>`:''}
+    ${snd.map((u,j)=>`<div class="recital">${onlySnd&&j===0?'':`<p class="label">Tiếng tiêu${snd.length>1?' · '+(j+1):''}</p>`}<div class="vid">${mediaHTML(u,'video','Tiếng tiêu · '+name)}</div></div>`).join('')}
   </div></section>
   <div class="wrap"><nav class="pager" aria-label="Pháp khí liền kề">
     ${prev?`<a class="prev" href="#${hid(prev.n)}"><span>← Số ${NO(prev)}</span><b>${esc(dname(prev))}</b></a>`:'<span></span>'}
@@ -352,7 +356,7 @@ function renderKe(){
 
 /* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
 function renderArchive(){
-  const cols=[['the','Thể tánh'],['giai','Giải nghĩa'],['ung','Ứng dụng'],['ke','Kệ'],['anh','Ảnh'],['x360','360°'],['video','Video']];
+  const cols=[['the','Thể tánh'],['giai','Giải nghĩa'],['ung','Ứng dụng'],['ke','Kệ'],['anh','Ảnh'],['x360','360°'],['video','Video'],['tieng','Tiếng tiêu']];
   const cnt=k=>DATA.filter(d=>d[k]).length;
   $('v-luu-tru').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Lưu trữ</p><h1 class="title-l" style="margin-top:16px">Sổ đăng ký tư liệu</h1>
@@ -521,7 +525,7 @@ async function live(){
     const v=c=>c==null||c.v==null?'':(typeof c.v==='number'?c.v:String(c.v));
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
-      .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
+      .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8]),v(c[16])]);
     await sp;
     if(rows.length){DATA=attachSpin(number(rows.map(toItem)));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
   }catch(e){document.documentElement.dataset.source='snapshot';

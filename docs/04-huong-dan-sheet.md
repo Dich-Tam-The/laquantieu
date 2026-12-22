@@ -18,12 +18,13 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | H | Ghi chú | Người quản trị |
 | I | Mã web, dùng cho QR | **Tự động** |
 | J | Link ảnh. Nhiều ảnh cách nhau bằng dấu cách hoặc xuống dòng; ảnh đầu là ảnh chính | Người quản trị |
-| K | Link video Thầy đọc kệ (YouTube, Google Drive) | Người quản trị |
+| K | Link video Thầy đọc kệ, cho cây có kệ (YouTube, Google Drive). Tự điền khi tải video lên Drive, xem mục “Video và âm thanh” | Người quản trị / **Tự động** |
 | L | Link 360° (Sketchfab, Polycam, Kuula, Momento360, Matterport, Vimeo, YouTube, .glb) | Người quản trị |
-| M | Trạng thái: còn thiếu gì | **Tự động** |
+| M | Trạng thái: còn thiếu gì. Cây có kệ cần video đọc kệ (K); cây chưa có kệ chỉ cần tiếng tiêu (Q) | **Tự động** |
 | N | Bộ | Người quản trị |
 | O | Nhóm chức năng, cách nhau bằng dấu `;` (tham khảo Sheet2) | Người quản trị |
 | P | Số hiệu trên website: Shaku Hachi = 0, các cây tiêu 1, 2, 3… | **Tự động** |
+| Q | Link âm thanh tiêu, cho cây không có kệ. Tự điền khi tải lên Drive | Người quản trị / **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
 
@@ -62,6 +63,32 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 - **Thư mục ảnh** nằm trong Drive dùng chung của công ty: [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3) (không tính vào dung lượng Drive cá nhân). Mỗi cây có một thư mục con “Số hiệu – Tên”, do script tự tạo; tên ở cột B trang Anh360 dẫn tới đúng thư mục của cây đó. Thư mục cũ “La Quán Tiêu – Ảnh 360” trên Drive cá nhân không còn dùng.
 - Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
 - Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
+
+## Video và âm thanh
+
+Mỗi cây có **một** tư liệu nghe, tuỳ cây có kệ hay không:
+
+- **Cây có kệ** (cột E có chữ): video Thầy đọc kệ, trong đó đã có tiếng tiêu thổi theo bài kệ → **cột K**.
+- **Cây không có kệ**: chỉ có tiếng tiêu (tệp âm thanh, hoặc video quay bằng điện thoại) → **cột Q**.
+
+Phần này độc lập với ảnh 360: thư mục riêng, script riêng [`tools/video-apps-script.gs`](../tools/video-apps-script.gs), menu riêng **Video – Âm thanh**.
+
+**Thư mục:** [video - âm thanh](https://drive.google.com/drive/folders/1RojoWk2Ebs6jyS827fbdxUmrTlR262jJ) trong Drive dùng chung của công ty. Script tự tạo cho mỗi cây một thư mục “Số hiệu – Tên” (đổi tên ở Sheet1 thì tên thư mục đổi theo). Tải tệp vào thư mục của cây; script xem cột E để ghi link vào K hay Q, trong vòng 5 phút. Muốn ngay: menu **Video – Âm thanh → Cập nhật video, âm thanh ngay**.
+
+- **Điền kệ vào cột E trước khi tải video đọc kệ.** Nếu tải trước, link sẽ vào cột Q; khi đó cắt link từ Q dán sang K (script không ghi lại tệp đã có ở K hoặc Q).
+- Link mới được thêm xuống dòng sau link đã có; link YouTube gõ tay vẫn giữ nguyên. Website phát link đầu tiên ở cột K.
+- Script tự bật chia sẻ “Bất kỳ ai có đường liên kết” cho tệp mới. Nếu Drive dùng chung không cho, thông báo sẽ nói số tệp chưa bật; khi đó bật tay trên Drive (hoặc bật cho cả thư mục video - âm thanh).
+- Tải nhầm: xoá tệp trên Drive **và** xoá link trong ô. Chỉ xoá link thì lần quét sau link sẽ được thêm lại.
+- Cột M (Trạng thái): cây có kệ báo “thiếu video đọc kệ”; cây chưa có kệ báo “thiếu kệ hoặc tiếng tiêu”, có tiếng tiêu rồi thì không báo thiếu kệ nữa.
+
+Trên website, cây có kệ hiện bài kệ và video đọc kệ; cây không có kệ hiện mục **Tiếng tiêu** thay cho mục kệ. Có thêm bộ lọc **Tiếng tiêu**.
+
+**Cài đặt (một lần, trên máy tính):**
+
+1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
+2. Bấm **+** cạnh “Tệp” → **Tập lệnh**, đặt tên `Video`, xoá nội dung mẫu, dán toàn bộ tệp [`tools/video-apps-script.gs`](../tools/video-apps-script.gs), bấm **Lưu**. Không sửa tệp `Anh360`.
+3. **Cài đặt dự án** (bánh răng) → bật “Hiển thị tệp kê khai appsscript.json”; mở `appsscript.json`, thêm dòng `"https://www.googleapis.com/auth/script.external_request"` vào danh sách `oauthScopes` (xem [`tools/appsscript.json`](../tools/appsscript.json)), bấm Lưu.
+4. Chọn hàm `videoCaiDat` → **Chạy** → cấp quyền khi Google hỏi (“kết nối với dịch vụ bên ngoài” là để script đọc danh sách tệp trên Drive).
 
 ## Không gian 3D
 
