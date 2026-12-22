@@ -63,6 +63,25 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 - Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
 - Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
 
+## Nghe tiêu (trang “NgheTieu”)
+
+Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riêng trong bảng tính, tên đúng là `NgheTieu` (viết liền, không dấu). Hàng 1 là tiêu đề, mỗi hàng sau là một bản nhạc:
+
+| Cột | Tiêu đề ở hàng 1 | Nội dung |
+|---|---|---|
+| A | Phần | `Bài hát`, `Tiêu thiền` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Tên khác tự thành một phần mới ở cuối trang |
+| B | Tên bài | Bắt buộc |
+| C | Link YouTube | Bắt buộc. Link một video hoặc cả danh sách phát |
+| D | Giới thiệu | Không bắt buộc |
+| E | Lời bài hát | Không bắt buộc. Xuống dòng bằng Ctrl+Enter |
+| F | Số hiệu pháp khí | Không bắt buộc. Một số, ví dụ `12`: hiện liên kết tới hồ sơ cây tiêu đó |
+
+- Tiêu đề cột B và C phải giữ nguyên “Tên bài” và “Link YouTube”, vì website dựa vào đó để nhận đúng trang.
+- Thứ tự trên website theo thứ tự dòng trong bảng; ở đây được phép sắp xếp, chèn và xoá dòng.
+- Video YouTube để **Công khai** hoặc **Không công khai (Unlisted)**, và phải cho phép nhúng. Video **Riêng tư** không phát được.
+- Mục “Nghe tiêu” chỉ hiện trên menu khi đã có ít nhất một bản nhạc.
+- Liên kết thẳng tới từng phần: `#nghe-tieu-bai-hat`, `#nghe-tieu-tieu-thien`, `#nghe-tieu-noi-luc`.
+
 ## Không gian 3D
 
 Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng trưng bày tròn: pháp khí số 0 ở trung tâm, mỗi gian 50 cây tiêu là một vòng. Pháp khí chưa có mô hình hiện bằng một trụ đứng đánh dấu vị trí.

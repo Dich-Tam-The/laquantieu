@@ -521,7 +521,7 @@ a.vit{display:block}
 .motion .rv{opacity:0;transform:translateY(24px)}
 .motion .rv.in{opacity:1;transform:none;transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s),background-color .25s,color .25s,border-color .25s}
 /* Chuyển trang: hồ sơ và các chỉ mục hiện dịu */
-.motion #v-detail,.motion #v-bo,.motion #v-ke,.motion #v-luu-tru{animation:m-fade .5s ease both}
+.motion #v-detail,.motion #v-bo,.motion #v-ke,.motion #v-luu-tru,.motion #v-nghe{animation:m-fade .5s ease both}
 /* Ảnh: hiện và lắng xuống khi tải xong */
 .motion .vit img,.motion .hall .object img{opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform 1.8s var(--ease)}
 .motion .vit img.ld,.motion .hall .object img.ld{opacity:1;transform:none}
@@ -685,3 +685,26 @@ main:focus{outline:none}
 .intro .listen{max-width:520px;margin:clamp(40px,6vw,64px) auto 0}
 .intro .listen .label{display:block;margin-bottom:var(--s3)}
 .intro audio{display:block;width:100%;height:44px}
+
+/* Nghe tiêu: các bản nhạc YouTube, chia theo phần */
+#v-nghe{padding-bottom:var(--s7)}
+#v-nghe .bo-toc a{line-height:1.5}
+.tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:var(--s5) var(--s4);padding-top:var(--s4)}
+.track-vid{position:relative;aspect-ratio:16/9;background:var(--bg-2);border:1px solid var(--line);overflow:hidden}
+.track-vid button{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;background:none;color:var(--tx);cursor:pointer}
+.track-vid button:focus-visible{outline-offset:-4px}
+.track-vid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.8;transition:opacity .25s}
+.track-vid button:hover img{opacity:1}
+.track-play{position:relative;display:grid;place-items:center;width:56px;height:56px;border:1px solid var(--accent);border-radius:50%;background:rgba(8,8,4,.72)}
+.track-play svg{margin-left:2px}
+.track-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.track-vid .ext{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center}
+.track h3{margin-top:var(--s3);font:400 24px/1.3 var(--serif);color:var(--tx)}
+.track-gt{margin-top:var(--s2);font:400 15px/1.6 var(--sans);color:var(--tx-2);white-space:pre-line}
+.track-tieu{display:inline-flex;align-items:center;min-height:44px;font:400 14px/1.4 var(--sans);color:var(--accent)}
+.track-tieu:hover{text-decoration:underline;text-underline-offset:4px}
+.track summary{padding:12px 0;font:500 14px/20px var(--sans);color:var(--tx-2);cursor:pointer}
+.track summary:hover{color:var(--tx)}
+.track details p{padding-bottom:var(--s3);font:400 19px/1.7 var(--serif);color:var(--tx);white-space:pre-line}
+.track-none{padding:var(--s4) 0;font:400 15px/1.6 var(--sans);color:var(--tx-3)}
+@media print{#v-nghe{background:#fff;color:#000}}

@@ -9,6 +9,7 @@ const CONFIG={
   sheetName:'Sheet1',
   range:'A2:P',
   spinSheet:'Anh360',   // trang "Ảnh xoay 360°": số hiệu + chuỗi ảnh chụp quanh hiện vật (xem docs/bang-anh-360.xlsx)
+  musicSheet:'NgheTieu', // trang bản nhạc: phần, tên bài, link YouTube (xem docs/04-huong-dan-sheet.md)
   site:'La Quán Tiêu'
 };
 
@@ -351,6 +352,60 @@ function renderKe(){
   setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
+/* ---------- Nghe tiêu: các bản nhạc trên YouTube ----------
+   Dữ liệu: trang "NgheTieu" của bảng tính, mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí].
+   Ba phần có sẵn; tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
+   Mục "Nghe tiêu" trên menu chỉ hiện khi đã có ít nhất một bản nhạc. */
+const MUSIC_GROUPS=[['bai-hat','Bài hát Thầy sáng tác cùng tiêu'],['tieu-thien','Các bản tiêu thiền'],['noi-luc','Các bản nội lực']];
+let MUSIC=window.TIEU_NHAC||[],musicDrawn='';
+function musicGroups(){
+  const m=new Map(MUSIC_GROUPS.map(([k,t])=>[k,{t,xs:[]}]));
+  MUSIC.forEach(r=>{const f=fold(r[0]);
+    const k=/noi luc/.test(f)?'noi-luc':/thien/.test(f)?'tieu-thien':!f||/bai hat|sang tac/.test(f)?'bai-hat':f.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'khac';
+    if(!m.has(k))m.set(k,{t:r[0],xs:[]});m.get(k).xs.push(r)});
+  return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
+}
+const ytList=u=>/youtu/.test(u)?(u.match(/[?&]list=([\w-]+)/)||[])[1]:'';
+function trackHTML(r){
+  const [,ten,u,gt,loi,so]=r,y=ytId(u),d=/^\d+$/.test(so)?byN(+so):null;
+  return `<article class="track">
+    <div class="track-vid"><button type="button" data-play="${esc(u)}" aria-label="Phát: ${esc(ten)}">${y?`<img src="https://i.ytimg.com/vi/${esc(y)}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`:''}<span class="track-play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3.5v13l11-6.5z"/></svg></span></button></div>
+    <h3>${esc(ten)}</h3>
+    ${gt?`<p class="track-gt">${esc(gt)}</p>`:''}
+    ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:''}
+    ${loi?`<details><summary>Lời bài hát</summary><p>${esc(loi)}</p></details>`:''}
+  </article>`;
+}
+function renderMusic(){
+  setMeta(`Nghe tiêu — ${CONFIG.site}`,'Các bài hát Thầy Trịnh Thắng sáng tác cùng tiêu, các bản tiêu thiền và các bản nội lực.');
+  // Dữ liệu không đổi thì không vẽ lại, để không ngắt bản nhạc đang phát
+  const key=JSON.stringify([MUSIC,DATA.length]);if(key===musicDrawn)return;musicDrawn=key;
+  const gs=musicGroups();
+  $('v-nghe').innerHTML=`<div class="wrap">
+    <header class="index-head"><p class="eyebrow">Nghe tiêu</p><h1 class="title-l" style="margin-top:16px">Tiếng tiêu của Thầy</h1>
+    <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav></header>
+    ${gs.map(g=>`<section class="bo-group" id="${g.id}" aria-labelledby="${g.id}-t">
+      <h2 id="${g.id}-t">${esc(g.t)}<small>${g.xs.length}</small></h2>
+      ${g.xs.length?`<div class="tracks">${g.xs.map(trackHTML).join('')}</div>`:`<p class="track-none">${NONE}</p>`}
+    </section>`).join('')}
+  </div>`;
+  rv(document.querySelectorAll('#v-nghe .index-head>*,#v-nghe .bo-group h2,#v-nghe .track'));
+}
+// Khung YouTube chỉ tải khi bấm phát; mỗi lúc chỉ phát một bản, rời trang thì dừng.
+let playing=null;
+// Ảnh bìa không tải được: bỏ ảnh, giữ khung và nút phát
+$('v-nghe').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+function musicStop(){if(!playing)return;playing.box.innerHTML=playing.html;playing=null}
+$('v-nghe').addEventListener('click',e=>{
+  const b=e.target.closest('[data-play]');if(!b)return;
+  musicStop();
+  const box=b.parentElement,u=b.dataset.play,y=ytId(u),l=ytList(u),title=box.parentElement.querySelector('h3').textContent;
+  playing={box,html:box.innerHTML};
+  const src=y?`${y}?rel=0&autoplay=1`:l?`videoseries?list=${l}&autoplay=1`:'';
+  box.innerHTML=src?`<iframe src="https://www.youtube-nocookie.com/embed/${esc(src)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(title)}"></iframe>`:mediaHTML(u,'video',title);
+  box.querySelector('iframe,a')?.focus();
+});
+
 /* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
 function renderArchive(){
   const cols=[['the','Thể tánh'],['giai','Giải nghĩa'],['ung','Ứng dụng'],['ke','Kệ'],['anh','Ảnh'],['x360','360°'],['video','Video']];
@@ -410,7 +465,7 @@ function setMeta(t,desc){document.title=t;document.querySelector('meta[name=desc
 
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
-const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-3d'];
+const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-3d'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
@@ -451,10 +506,12 @@ function route(){
   else if(h==='#bo'){view='v-bo';nav='bo'}
   else if(h==='#ke'){view='v-ke';nav='ke'}
   else if(h==='#luu-tru'){view='v-luu-tru';nav='luu-tru'}
+  else if(/^#nghe-tieu(-|$)/.test(h)){view='v-nghe';nav='nghe'}
   else if(h==='#khong-gian-3d'){view='v-3d';nav='3d'}
   else if(h==='#danh-muc')nav='catalogue';
   if(current==='v-home'&&view!=='v-home')homeScroll=window.scrollY;
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
+  if(view!=='v-nghe')musicStop();
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.documentElement.dataset.view=view;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav.split(' ').includes(nav))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -463,6 +520,9 @@ function route(){
   else if(view==='v-bo'){renderBo();window.scrollTo(0,0)}
   else if(view==='v-ke'){renderKe();window.scrollTo(0,0)}
   else if(view==='v-luu-tru'){renderArchive();window.scrollTo(0,0)}
+  else if(view==='v-nghe'){renderMusic();
+    const s=h!=='#nghe-tieu'&&$(h.slice(1));   // #nghe-tieu-noi-luc…: mở đúng phần
+    if(s)s.scrollIntoView({behavior:current==='v-nghe'&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
@@ -489,7 +549,7 @@ $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()}
 document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true})});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
+const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':/^#nghe-tieu(-|$)/.test(h)?'v-nghe':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
 window.addEventListener('hashchange',()=>{
   if(!REDUCE&&document.startViewTransition&&current&&viewOf(location.hash)!==current){
     const t=document.startViewTransition(route);const ok=()=>{};t.ready.catch(ok);t.finished.catch(ok);t.updateCallbackDone.catch(ok);
@@ -524,6 +584,7 @@ function renderShell(){
   const halls=shellHalls().map(g=>`<li><a href="#danh-muc" data-hall="${g.k}"><span>${esc(g.t)}</span><small>${esc(g.s)}</small></a></li>`).join('');
   document.querySelectorAll('[data-shell=main]').forEach(u=>u.innerHTML=main);
   document.querySelectorAll('[data-shell=halls]').forEach(u=>u.innerHTML=halls);
+  document.querySelectorAll('[data-music]').forEach(x=>x.hidden=!MUSIC.length);
 }
 const PANEL=$('lq-panel'),PANEL_BTN=document.querySelector('[aria-controls=lq-panel]'),MENU=$('lq-menu'),MENU_BTN=document.querySelector('[data-menu]');
 function panel(open){PANEL.hidden=!open;PANEL_BTN.setAttribute('aria-expanded',open)}
@@ -571,7 +632,7 @@ function lookRender(){
   const group=(t,list)=>list.length?`<p class="lq-look__grp" aria-hidden="true">${t}</p><ul class="lq-look__list" role="group" aria-label="${t}">${list.join('')}</ul>`:'';
   if(!q){
     html=`<p class="lq-look__tips">Gõ số hiệu (ví dụ 42), danh xưng, thể tánh hoặc một câu kệ. Tìm không cần dấu.</p>`+
-      group('Đi nhanh',[ZERO()&&opt('#'+hid(0),'0',esc(dname(ZERO())),'Pháp khí ở tâm phòng'),opt('#danh-muc','',"Tất cả pháp khí",DATA.length+' pháp khí'),opt('#ke','','Kệ',DATA.filter(d=>d.ke).length+' bài kệ'),opt('#khong-gian-3d','','Phòng trưng bày 3D','')].filter(Boolean));
+      group('Đi nhanh',[ZERO()&&opt('#'+hid(0),'0',esc(dname(ZERO())),'Pháp khí ở tâm phòng'),opt('#danh-muc','',"Tất cả pháp khí",DATA.length+' pháp khí'),opt('#ke','','Kệ',DATA.filter(d=>d.ke).length+' bài kệ'),MUSIC.length&&opt('#nghe-tieu','','Nghe tiêu',MUSIC.length+' bản'),opt('#khong-gian-3d','','Phòng trưng bày 3D','')].filter(Boolean));
   }else{
     const num=/^\d{1,3}$/.test(raw)?byN(+raw):null,seenN=new Set(),take=(arr,k=6)=>arr.slice(0,k);
     if(num){html+=group('Số hiệu',[opt('#'+hid(num.n),NO(num),'Đi tới pháp khí số '+NO(num),esc(dname(num))+(num.the?' · <i>'+esc(num.the)+'</i>':''),' lq-opt--go')]);seenN.add(num.n)}
@@ -627,6 +688,26 @@ async function live(){
   resolvePending();
 }
 
+// Trang NgheTieu (bản nhạc). Kiểm tra hàng tiêu đề như trang Anh360; không đọc được thì giữ bản lưu.
+async function liveMusic(){
+  try{
+    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:F`;
+    const txt=await (await fetch(url,{cache:'no-store'})).text();
+    const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
+    if(!xs)return;
+    MUSIC=xs;renderShell();
+    if(current==='v-nghe'){const y=window.scrollY;renderMusic();const s=y===0&&location.hash!=='#nghe-tieu'&&$(location.hash.slice(1));if(s)s.scrollIntoView();else window.scrollTo(0,y)}
+  }catch(e){}
+}
+// Giữ cùng cách đọc với loadMusic() trong tools/update-snapshot.mjs
+function parseMusic(j){
+  if(!j.table)return null;
+  const v=c=>c==null||c.v==null?'':String(c.v).replace(/\r/g,'').trim(),rows=j.table.rows.map(r=>r.c||[]);
+  if(!rows.length||!fold(v(rows[0][1])).startsWith('ten bai')||!fold(v(rows[0][2])).startsWith('link'))return null;
+  let phan='';   // ô "Phần" để trống: lấy theo dòng phía trên
+  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5])]}).filter(r=>r[1]&&r[2]);
+}
+
 // Trang Anh360 (ảnh xoay 360°). Kiểm tra hàng tiêu đề để chắc đúng trang: gviz trả về trang đầu tiên nếu tên trang không tồn tại.
 async function liveSpin(){
   try{
@@ -648,6 +729,6 @@ function parseSpin(j){
   return out;
 }
 
-initialURL();renderFilters();route();live();
+initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
 })();
