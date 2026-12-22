@@ -13,13 +13,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const SHEET_ID = '1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I';
 const SHEET_NAME = 'Sheet1';
-const RANGE = 'A2:P';
+const RANGE = 'A2:Q';
 const SPIN_SHEET = 'Anh360';   // trang ảnh xoay 360° (không bắt buộc)
 const OUT = new URL('../data/snapshot.js', import.meta.url);
 
 const HEADER = `// Bản lưu dự phòng của bảng tính "Tiêu Sách" (Sheet1), dùng khi không đọc được Google Sheets.
 // Mỗi dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng/ứng dụng, H ghi chú,
-//            J ảnh, K video Thầy đọc kệ, L ảnh 360°, N bộ, O nhóm chức năng, P số hiệu, I mã web (mã QR)]
+//            J ảnh, K video Thầy đọc kệ, L ảnh 360°, N bộ, O nhóm chức năng, P số hiệu, I mã web (mã QR),
+//            Q âm thanh tiêu]
 // TIEU_SPIN: trang "Anh360", { số hiệu: { f: [link ảnh theo thứ tự xoay], l: true nếu xoay ngược } }.
 // Không sửa tay nội dung ở đây: tệp này được tools/update-snapshot.mjs làm mới tự động từ Google Sheets.
 `;
@@ -44,7 +45,7 @@ function toRows(txt) {
   const v = c => c == null || c.v == null ? '' : (typeof c.v === 'number' ? c.v : String(c.v));
   return j.table.rows.map((r, i) => [r.c || [], i]).filter(([c]) => v(c[2]) !== '')
     .map(([c, i]) => [v(c[0]) === '' ? i + 1 : v(c[0]), v(c[2]), v(c[3]), v(c[4]), v(c[5]), v(c[6]), v(c[7]),
-      v(c[9]), v(c[10]), v(c[11]), v(c[13]), v(c[14]), v(c[15]), v(c[8])]);
+      v(c[9]), v(c[10]), v(c[11]), v(c[13]), v(c[14]), v(c[15]), v(c[8]), v(c[16])]);
 }
 
 // Trang Anh360, cùng cách với parseSpin() trong assets/app.js. Trả về null nếu không đọc được (giữ bản cũ).

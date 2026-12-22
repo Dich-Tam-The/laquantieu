@@ -18,12 +18,13 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | H | Ghi chú | Người quản trị |
 | I | Mã web, dùng cho QR | **Tự động** |
 | J | Link ảnh. Nhiều ảnh cách nhau bằng dấu cách hoặc xuống dòng; ảnh đầu là ảnh chính | Người quản trị |
-| K | Link video Thầy đọc kệ (YouTube, Google Drive) | Người quản trị |
+| K | Link video Thầy đọc kệ (YouTube, Google Drive). Tự điền khi tải video lên Drive, xem mục “Video và âm thanh” | Người quản trị / **Tự động** |
 | L | Link 360° (Sketchfab, Polycam, Kuula, Momento360, Matterport, Vimeo, YouTube, .glb) | Người quản trị |
-| M | Trạng thái: còn thiếu gì | **Tự động** |
+| M | Trạng thái: còn thiếu gì. Cây có kệ cần video đọc kệ (K); cây chưa có kệ chỉ cần tiếng tiêu (Q) | **Tự động** |
 | N | Bộ | Người quản trị |
 | O | Nhóm chức năng, cách nhau bằng dấu `;` (tham khảo Sheet2) | Người quản trị |
 | P | Số hiệu trên website: Shaku Hachi = 0, các cây tiêu 1, 2, 3… | **Tự động** |
+| Q | Link âm thanh tiêu (tiếng tiêu, không đọc kệ). Tự điền khi tải lên Drive | Người quản trị / **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
 
@@ -62,6 +63,30 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 - **Thư mục ảnh** nằm trong Drive dùng chung của công ty: [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3) (không tính vào dung lượng Drive cá nhân). Mỗi cây có một thư mục con “Số hiệu – Tên”, do script tự tạo; tên ở cột B trang Anh360 dẫn tới đúng thư mục của cây đó. Thư mục cũ “La Quán Tiêu – Ảnh 360” trên Drive cá nhân không còn dùng.
 - Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
 - Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
+
+## Video và âm thanh
+
+Có hai loại tư liệu nghe nhìn:
+
+- **Video đọc kệ** (cột K): Thầy đọc kệ. Chỉ dành cho cây tiêu đã có kệ ở cột E.
+- **Âm thanh tiêu** (cột Q): chỉ tiếng tiêu, không đọc kệ. Dùng cho mọi cây, nhất là cây không có kệ. Có thể là tệp âm thanh hoặc video quay bằng điện thoại.
+
+Chỉ cần tải tệp lên Drive, script (cùng tệp [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs)) tự ghi link vào bảng trong vòng 5 phút. Trong thư mục “Số hiệu – Tên” của mỗi cây (thư mục [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3)), script tự tạo:
+
+| Thư mục con | Có ở cây nào | Tệp tải vào đây ghi vào |
+|---|---|---|
+| `Video đọc kệ` | Cây đã có kệ (cột E). Thêm kệ cho cây nào thì thư mục này tự xuất hiện | Cột K |
+| `Âm thanh tiêu` | Mọi cây | Cột Q |
+
+- Tải thẳng vào thư mục của cây (không vào thư mục con) cũng được: cây có kệ → cột K, cây chưa có kệ → cột Q.
+- Link mới được thêm xuống dòng sau link đã có; link YouTube gõ tay vẫn giữ nguyên. Website phát video đầu tiên ở cột K và mọi bản ghi ở cột Q.
+- Script tự bật chia sẻ “Bất kỳ ai có đường liên kết” cho tệp mới. Nếu Drive dùng chung không cho, thông báo sẽ nói số tệp chưa bật; khi đó bật tay trên Drive (hoặc bật cho cả thư mục Ảnh 360).
+- Tải nhầm: xoá tệp trên Drive **và** xoá link trong ô. Chỉ xoá link thì lần quét sau link sẽ được thêm lại.
+- Muốn cập nhật ngay: menu **Ảnh 360 → Cập nhật video, âm thanh ngay**.
+
+Trên website, cây có kệ hiện kệ, video đọc kệ rồi tiếng tiêu; cây chỉ có tiếng tiêu hiện mục **Tiếng tiêu** thay cho mục kệ, không báo “thiếu kệ”. Có thêm bộ lọc **Tiếng tiêu**.
+
+**Cập nhật script đã cài (làm một lần):** mở Apps Script, thay toàn bộ nội dung tệp `Anh360` bằng bản mới; thêm dòng `"https://www.googleapis.com/auth/script.external_request"` vào `oauthScopes` của `appsscript.json` (xem [`tools/appsscript.json`](../tools/appsscript.json)); rồi chạy lại `anh360CaiDat` và cấp quyền mới (“kết nối với dịch vụ bên ngoài” là để script đọc danh sách tệp trên Drive).
 
 ## Không gian 3D
 
