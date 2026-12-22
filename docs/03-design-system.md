@@ -1,37 +1,45 @@
-# Giai đoạn 3 · Hệ thống thiết kế "Phòng tối" (Darkroom Heritage)
+# Hệ thống thiết kế “Dark Mineral – Inner Gold”
 
 > Không gian càng tĩnh, pháp khí càng có tiếng nói.
 
-Mỗi pháp khí được trình bày như một hiện vật bảo tàng lơ lửng trong bóng tối ấm; chữ kem là trang trí duy nhất.
-Nền tảng lấy từ phong cách ORYZO (phòng tối, chữ kem, một màu nhấn hiếm). Mượn thêm hai chi tiết: một vệt sáng dọc
-duy nhất ở sảnh (Huly, đổi sang tông ấm) và nhãn căn giữa có đường mờ hai bên (AuthKit).
-Không dùng: gradient tím/xanh, kính mờ, đổ bóng, nhiều màu nhấn.
+Cập nhật ở giai đoạn 1 và 2 (22/12/2026), thay cho hệ “Phòng tối” (Darkroom Heritage) trước đây.
+Mỗi pháp khí được trình bày như hiện vật trong một phòng đá tối; vàng trầm là ánh sáng bên trong, dùng ít.
+Bảng màu đọc từ các bức tranh tham chiếu của chủ website: đen ô liu, xanh sâu thành mảng loang, lõi vàng.
+Không dùng: trắng, kem, be, xám lạnh, xanh cyan, đỏ, neon, kính mờ, lớp vân phủ.
 
-Mã nguồn: `assets/site.css` (thiết kế), `assets/app.js` (dữ liệu & hiển thị), `assets/gallery3d.js` (không gian 3D), `data/snapshot.js` (bản lưu dự phòng).
+Mã nguồn: `assets/ui/tokens.css` và `assets/ui/shell.css` (khung chung: đầu trang, bảng Bộ sưu tập, menu, hộp tra cứu, chân trang),
+`assets/site.css` (thân trang), `assets/g3d.css` (phòng 3D, biến riêng, cố định), `assets/app.js` (dữ liệu & hiển thị),
+`assets/gallery3d.js` (không gian 3D), `data/snapshot.js` (bản lưu dự phòng).
 
 ## 1. Màu sắc
 
-| Biến | Mã | Vai trò | Tương phản |
+Thân trang (`site.css`, tên biến giữ như cũ):
+
+| Biến | Mã | Vai trò | Tương phản trên #0D0E0A |
 |---|---|---|---|
-| `--bg` | #100904 | Nền chính (walnut, đen ấm; không dùng đen tuyền) | |
-| `--bg-2` | #1C130C | Tủ trưng bày, khung tư liệu | |
-| `--bark` | #382416 | Nền của **một** nút đặc mỗi màn hình | Chữ kem 12:1 |
-| `--light` | #F4E8D8 | Phòng đọc: Thể tánh, Kệ (nhịp tối/sáng) | |
-| `--tx` | #FFEDD7 | Chữ chính (kem; không dùng trắng tinh) | 17.3:1 |
-| `--tx-2` | #BCAD9C | Chữ phụ | 9.0:1 |
-| `--tx-3` | #9F9283 | Siêu dữ liệu, nhãn phụ | 6.5:1 |
-| `--accent` | #E2671F | Ember: **chỉ** nhãn danh tính (“Pháp khí số…”, số trên nhãn), dấu chấm nhỏ, vòng chọn trong 3D. Không làm nền nút | 5.8:1 |
-| `--accent-l` | #B54200 | Ember trên nền sáng (nhãn phòng đọc) | 4.6:1 |
-| `--tx-l` / `--tx-l2` | #24180F / #5A4E42 | Chữ trên nền sáng | 15.6:1 / 6.6:1 |
-| `--cork` | #40372E | Đường đứt nét phân mục (trang trí) | |
+| `--bg` | #0D0E0A | Nền chính (đen ô liu) | |
+| `--bg-2` | #13140F | Tủ trưng bày, khung tư liệu | |
+| `--bark` | #3A2513 | Nền của **một** nút đặc mỗi màn hình (óc chó), viền vàng trầm mảnh | Chữ 10.0:1 |
+| `--tx` | #DCD7CA | Chữ chính | 13.5:1 |
+| `--tx-2` | #ABA897 | Chữ phụ | 8.1:1 |
+| `--tx-3` | #959384 | Siêu dữ liệu, nhãn phụ | 6.3:1 |
+| `--accent` | #C7A447 | Vàng trầm: **chỉ** nhãn danh tính (“Pháp khí số…”), số hiệu, dấu chấm nhỏ. Không làm nền rộng | 8.1:1 |
+| `--light` | #0B0C08 | Phòng đọc (Kệ, Bộ, khối kệ trong hồ sơ): nền đen dưới các tầng xanh | |
+| `--teal-veil` · `--teal-deep` · `--teal-patch` · `--teal-core` | #0A1417 · #0C181B · #13242A · #172B33 | Ba tầng xanh sâu của phòng đọc: lớp mờ phủ rộng, mảng loang ở rìa, lõi sáng | Chữ phụ 6.1:1, siêu dữ liệu 4.75:1 ở lõi sáng nhất |
+| `--cork` | #3A3628 | Đường đứt nét phân mục (trang trí) | |
+
+Khung chung (`ui/tokens.css`): cùng giá trị, tên riêng (`--giay`, `--muc`, `--cham`, `--son`, `--than`…). Nút chính của khung là nền vàng #B08E3A, chữ đen (6.3:1).
+
+Phòng 3D: bảng “Sacred Zen” bản **Ấm 1** trong `gallery3d.js`. Nền, đá, rãnh, đèn đất, sàn, tường ngả nhẹ sang đỏ rượu; đèn, vàng, ngà giữ như gốc. Phòng 3D cố ý giữ một bản ấm riêng, khác website.
 
 ## 2. Chữ
 
-- **Be Vietnam Pro 500, viết hoa**: điều hướng, nhãn, nút, tiêu đề mục, số liệu (số lớn dùng nét 300). Nhãn 11–12px, giãn chữ .12–.18em.
-- **Cormorant Garamond, chữ thường**: “giọng” của pháp khí: danh xưng, thể tánh, kệ, lời dẫn (20–26px). Dòng “& 01 Shaku Hachi” ở sảnh là serif nghiêng.
-- Giãn dòng tiêu đề lớn tối thiểu 1.04 (không dùng 0.9 như ORYZO vì dấu tiếng Việt chồng tầng sẽ chạm nhau).
+- **Noto Serif Display, viết thường**: tiêu đề lớn (sảnh, các trang, danh xưng trong hồ sơ) và số hiệu chờ ảnh trong hốc.
+- **Newsreader**: “giọng” của pháp khí: danh xưng trong danh sách, thể tánh, kệ, lời dẫn; logo và khung chung.
+- **Be Vietnam Pro 500**: điều hướng, nhãn, nút, số liệu. Nhãn 11–12px viết hoa, giãn chữ .12–.18em.
+- Cả hai phông có chân đặt dấu tiếng Việt đúng ở cỡ lớn (Cormorant Garamond chỉ còn dùng cho nhãn trong phòng 3D).
 - Số luôn ở dạng **số đứng** (lining).
-- Thang cỡ chữ: display 42–120px · title-l 30–60px · title-m 22–32px · lede 20–26px · thân bài 16px · nhãn 11–12px.
+- Thang cỡ chữ: display 48–128px · title-l 36–64px · title-m 26–36px · lede 20–26px · thân bài 16px · nhãn 11–12px.
 
 ## 3. Khoảng cách & lưới
 
@@ -43,13 +51,13 @@ Mã nguồn: `assets/site.css` (thiết kế), `assets/app.js` (dữ liệu & hi
 
 | Thành phần | Quy tắc |
 |---|---|
-| Ô pháp khí | Khung 4:3 trên nền mineral. Có ảnh thì ảnh nằm gọn trong khung. **Chưa có ảnh thì chỉ hiện số hiệu**, không dùng hình minh hoạ thay ảnh thật |
+| Ô pháp khí | Hốc trưng bày: đá tối, viền đồng mảnh phía trên, ánh vàng trầm hắt từ đáy, rìa ngả xanh sâu. Có ảnh thì ảnh nằm gọn trong hốc. **Chưa có ảnh thì chỉ hiện số hiệu** (Noto Serif Display, vàng mờ), không dùng hình minh hoạ thay ảnh thật |
 | Danh sách | Dạng sổ đăng ký: số · tên · thể tánh · tư liệu |
 | Bộ lọc | Chỉ hiện bộ lọc khi có dữ liệu (hiện có: Tất cả, Có kệ, Có thể tánh). Ảnh/360°/Video/Bộ/Nhóm tự xuất hiện khi Sheet có dữ liệu |
 | Tư liệu thị giác | Ảnh và 360° trong **cùng một khung**. 360° là một ô trong dãy ảnh thu nhỏ. Không có dữ liệu thì không có nút |
 | Thể tánh & chức năng | Danh sách định nghĩa, ngăn bằng đường mảnh. Chỉ hiện trường có dữ liệu; các trường còn thiếu gom vào một dòng “Hồ sơ đang được bổ sung” |
-| Phòng đọc kệ | Nền ivory, căn giữa, ngắt khổ theo dòng trống trong Sheet. Video “Thầy đọc kệ” nằm trong phòng này. Không có kệ và video thì không có phòng đọc |
-| Nút | Một nút đặc (nền bark, bo tròn hoàn toàn) mỗi màn hình; nút phụ là viền mảnh bo tròn; liên kết là chữ viết hoa gạch chân. Ảnh và tủ trưng bày giữ cạnh vuông; thẻ thông tin bo 12px |
+| Phòng đọc kệ | Nền đen với ba tầng xanh sâu, căn giữa, ngắt khổ theo dòng trống trong Sheet. Video “Thầy đọc kệ” nằm trong phòng này. Không có kệ và video thì không có phòng đọc |
+| Nút | Một nút đặc (nền óc chó, viền vàng trầm mảnh, bo tròn hoàn toàn) mỗi màn hình; nút phụ là viền mảnh bo tròn; liên kết là chữ viết hoa gạch chân. Ảnh và tủ trưng bày giữ cạnh vuông; thẻ thông tin bo 12px |
 | Sảnh | Một màn hình, một ý: nhãn → tiêu đề → lời dẫn → hai nút. Một vệt sáng dọc ở giữa (chỉ ở đây), nhãn dọc ở mép phải, lời mời cuộn ở đáy |
 | Pháp khí số 0 | Màn hình trưng bày riêng: danh xưng trái · hiện vật giữa (chưa có ảnh thì chỉ hiện số 0) · thể tánh và kệ phải |
 | Phân mục | Đường đứt nét mảnh màu cork giữa các mục; trong danh sách vẫn dùng đường liền mảnh để dễ dò |

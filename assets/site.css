@@ -6,7 +6,7 @@
    - Các phòng đọc (Kệ, Bộ, khối kệ trong hồ sơ): nền đen, ba tầng xanh chồng như lớp sơn: lớp xanh đen mờ
      phủ rộng, các mảng xanh sâu loang ở rìa, một lõi sáng hơn trong mảng lớn; không phủ kín, không phủ vân.
    - Vàng (#C7A447) chỉ cho nhãn danh tính (Pháp khí số…), số hiệu và dấu nhỏ; không làm nền rộng.
-   - Một nút đặc mỗi màn hình (nền óc chó #3A2513); còn lại là nút viền hoặc liên kết gạch chân.
+   - Một nút đặc mỗi màn hình (nền óc chó #3A2513, viền vàng trầm mảnh); còn lại là nút viền hoặc liên kết gạch chân.
    - Tiêu đề lớn: Noto Serif Display, viết thường. Chữ có chân cho lời dẫn, kệ, danh xưng: Newsreader.
      Cả hai đặt dấu tiếng Việt đúng ở cỡ lớn.
    - Tên biến giữ như cũ để không đổi cấu trúc; phòng 3D có bản biến riêng, cố định trong g3d.css.
@@ -390,8 +390,8 @@ a.vit{display:block}
 .nav a[aria-current=page]{border-bottom-color:var(--tx)}
 
 /* Nút: một nút đặc (bark, bo tròn) và nút viền; liên kết là chữ gạch chân */
-.cta{border:0;border-radius:999px;background:var(--bark);color:var(--tx);padding:17px 30px;min-height:52px;font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;transition:background-color .35s}
-.cta:hover{background:#4A311F}
+.cta{border:1px solid rgba(199,164,71,.55);border-radius:999px;background:var(--bark);color:var(--tx);padding:17px 30px;min-height:52px;font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;transition:background-color .35s}
+.cta:hover{background:#4A3019;border-color:var(--accent)}
 .cta::after{color:var(--tx)}
 .ghost-btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 28px;border:1px solid var(--line-2);border-radius:999px;color:var(--tx);font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;transition:border-color .35s}
 .ghost-btn:hover{border-color:var(--tx)}
@@ -550,7 +550,7 @@ a.vit{display:block}
 
 /* Nút đặc: nền bước 14% về phía màu kem */
 .cta{transition:background-color var(--m-out),transform var(--m-out) var(--m-ease)}
-.cta:hover,.cta:focus-visible{background:#54402F;transition-duration:var(--m-in)}
+.cta:hover,.cta:focus-visible{background:#4A3019;border-color:var(--accent);transition-duration:var(--m-in)}
 /* Nút viền: thêm nền mờ và viền đậm hơn */
 .ghost-btn{transition:background-color var(--m-out),border-color var(--m-out),transform var(--m-out) var(--m-ease)}
 .ghost-btn:hover,.ghost-btn:focus-visible{background:rgba(220,215,202,.06);border-color:var(--tx);transition-duration:var(--m-in)}
@@ -595,7 +595,7 @@ a.vit{display:block}
 }
 /* Tắt chuyển động: nhấn thì nền đậm hơn thay cho lún xuống */
 @media (prefers-reduced-motion:reduce){
-  .cta:active{background:#6B5442}
+  .cta:active{background:#583A1F}
   .ghost-btn:active,.views button:active{background:rgba(220,215,202,.12)}
 }
 
@@ -610,8 +610,10 @@ a.vit{display:block}
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
 /* Lớp xa: quầng ấm rộng ở góc trên trái */
 .catalogue .shafts::before{content:"";position:absolute;left:-20%;top:-30%;width:90%;height:110%;
-  background:radial-gradient(closest-side,rgba(176,142,58,.14),rgba(176,142,58,.05) 55%,transparent);filter:blur(20px)}
-/* Lớp gần: hai vệt nắng xiên, mờ dần xuống dưới */
+  background:radial-gradient(closest-side,rgba(176,142,58,.08),rgba(176,142,58,.03) 55%,transparent);filter:blur(20px)}
+/* Giai đoạn 2: bỏ vệt nắng xiên và bụi; ánh sáng nay toả từ trong hốc trưng bày. Chỉ giữ quầng vàng rất mờ ở góc. */
+.catalogue .shafts i,.catalogue .shafts b{display:none}
+/* (Cũ) Lớp gần: hai vệt nắng xiên, mờ dần xuống dưới */
 .catalogue .shafts i{position:absolute;top:-25%;height:150%;transform-origin:top center;rotate:-24deg;filter:blur(18px);
   background:linear-gradient(180deg,rgba(214,196,150,.18),rgba(214,196,150,.07) 45%,transparent 85%)}
 .catalogue .shafts i:nth-child(1){left:10%;width:clamp(120px,14vw,220px)}
