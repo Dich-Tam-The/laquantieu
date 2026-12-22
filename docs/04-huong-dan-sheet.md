@@ -74,7 +74,7 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 | C | Link YouTube | Bắt buộc. Link một video hoặc cả danh sách phát |
 | D | Giới thiệu | Không bắt buộc |
 | E | Lời bài hát | Không bắt buộc. Xuống dòng bằng Ctrl+Enter |
-| F | Số hiệu pháp khí | Không bắt buộc. Một số, ví dụ `12`: hiện liên kết tới hồ sơ cây tiêu đó |
+| F | Số hiệu pháp khí | Không bắt buộc. Số hiệu (`12`) hoặc danh xưng (`Thủy Liên Tiêu`): hiện liên kết tới hồ sơ cây tiêu đó. Tên không khớp pháp khí nào thì chỉ hiện chữ |
 
 - Tiêu đề cột B và C phải giữ nguyên “Tên bài” và “Link YouTube”, vì website dựa vào đó để nhận đúng trang.
 - Thứ tự trên website theo thứ tự dòng trong bảng; ở đây được phép sắp xếp, chèn và xoá dòng.

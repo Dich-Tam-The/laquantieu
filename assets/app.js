@@ -366,20 +366,28 @@ function musicGroups(){
   return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
 }
 const ytList=u=>/youtu/.test(u)?(u.match(/[?&]list=([\w-]+)/)||[])[1]:'';
+// Cột F ghi số hiệu ("12") hoặc danh xưng ("Thủy Liên Tiêu", "Shaku Hachi - Tú Ban Tiêu"); so tên không kể dấu, hoa thường.
+const nameKey=s=>fold(s).replace(/\(.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+function fluteOf(s){
+  if(!s)return null;if(/^\d+$/.test(s))return byN(+s)||null;
+  const q=nameKey(s),named=DATA.filter(d=>nameKey(d.name));
+  return named.find(d=>nameKey(d.name)===q)
+    ||named.filter(d=>(' '+q+' ').includes(' '+nameKey(d.name)+' ')).sort((a,b)=>nameKey(b.name).length-nameKey(a.name).length)[0]||null;
+}
 function trackHTML(r){
-  const [,ten,u,gt,loi,so]=r,y=ytId(u),d=/^\d+$/.test(so)?byN(+so):null;
+  const [,ten,u,gt,loi,so]=r,y=ytId(u),d=fluteOf(so);
   return `<article class="track">
     <div class="track-vid"><button type="button" data-play="${esc(u)}" aria-label="Phát: ${esc(ten)}">${y?`<img src="https://i.ytimg.com/vi/${esc(y)}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`:''}<span class="track-play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3.5v13l11-6.5z"/></svg></span></button></div>
     <h3>${esc(ten)}</h3>
     ${gt?`<p class="track-gt">${esc(gt)}</p>`:''}
-    ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:''}
+    ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?`<p class="track-gt">${esc(so)}</p>`:''}
     ${loi?`<details><summary>Lời bài hát</summary><p>${esc(loi)}</p></details>`:''}
   </article>`;
 }
 function renderMusic(){
   setMeta(`Nghe tiêu — ${CONFIG.site}`,'Các bài hát Thầy Trịnh Thắng sáng tác cùng tiêu, các bản tiêu thiền và các bản nội lực.');
   // Dữ liệu không đổi thì không vẽ lại, để không ngắt bản nhạc đang phát
-  const key=JSON.stringify([MUSIC,DATA.length]);if(key===musicDrawn)return;musicDrawn=key;
+  const key=JSON.stringify([MUSIC,DATA.map(d=>d.n+d.name)]);if(key===musicDrawn)return;musicDrawn=key;
   const gs=musicGroups();
   $('v-nghe').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Nghe tiêu</p><h1 class="title-l" style="margin-top:16px">Tiếng tiêu của Thầy</h1>
