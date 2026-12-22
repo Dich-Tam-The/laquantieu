@@ -15,10 +15,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Noto+Serif+Display:wght@300;400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261222c">
+<link rel="stylesheet" href="assets/site.css?v=20261222d">
 <link rel="stylesheet" href="assets/g3d.css?v=20261222a">
 <link rel="stylesheet" href="assets/ui/tokens.css?v=20261222a">
-<link rel="stylesheet" href="assets/ui/shell.css?v=20261222a">
+<link rel="stylesheet" href="assets/ui/shell.css?v=20261222b">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Collection","name":"La Quán Tiêu","inLanguage":"vi","description":"Bộ sưu tập pháp khí của Thầy Trịnh Thắng, gồm các cây tiêu (đánh số từ 1) và một cây Shaku Hachi (số 0).","creator":{"@type":"Person","name":"Trịnh Thắng"}}
@@ -33,6 +33,7 @@
     <nav class="lq-nav" aria-label="Điều hướng chính">
       <button type="button" class="lq-nav__a" data-nav="catalogue bo" aria-expanded="false" aria-controls="lq-panel">Bộ sưu tập <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
       <a class="lq-nav__a" href="#ke" data-nav="ke">Kệ</a>
+      <a class="lq-nav__a" href="#nghe-tieu" data-nav="nghe" data-music hidden>Nghe tiêu</a>
       <a class="lq-nav__a" href="#luu-tru" data-nav="luu-tru">Lưu trữ</a>
     </nav>
     <div class="lq-tools">
@@ -55,7 +56,7 @@
     <div><h2>Bộ sưu tập</h2><ul class="lq-links lq-big" data-shell="main"></ul></div>
     <div><h2>Theo gian</h2><ul class="lq-links lq-halls" data-shell="halls"></ul></div>
     <div class="lq-goto"><h2>Đi tới số hiệu</h2><form data-goto novalidate><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="042" aria-label="Số hiệu pháp khí" autocomplete="off"><button class="lq-btn" type="submit">Mở hồ sơ</button></form><p class="lq-msg" role="status"></p></div>
-    <div><h2>Đọc</h2><ul class="lq-links lq-big"><li><a href="#ke" data-nav="ke">Kệ</a></li><li><a href="#luu-tru" data-nav="luu-tru">Lưu trữ</a></li></ul></div>
+    <div><h2>Đọc</h2><ul class="lq-links lq-big"><li><a href="#ke" data-nav="ke">Kệ</a></li><li data-music hidden><a href="#nghe-tieu" data-nav="nghe">Nghe tiêu</a></li><li><a href="#luu-tru" data-nav="luu-tru">Lưu trữ</a></li></ul></div>
     <a class="lq-menu__3d" href="#khong-gian-3d"><b>Phòng trưng bày 3D</b><span>Số 0 ở tâm, các cây tiêu trên ba vòng. Phù hợp nhất với máy tính hoặc máy tính bảng.</span></a>
   </div>
 </div>
@@ -149,6 +150,9 @@
   <!-- V. Lưu trữ -->
   <section id="v-luu-tru" hidden></section>
 
+  <!-- Nghe tiêu -->
+  <section id="v-nghe" hidden></section>
+
   <!-- VI. Không gian trưng bày 3D -->
   <section id="v-3d" hidden></section>
 
@@ -160,12 +164,12 @@
     <div class="lq-foot__brand"><b>La Quán Tiêu</b><p>Bộ sưu tập pháp khí của Thầy Trịnh Thắng</p><small>Dữ liệu đồng bộ từ sổ “Tiêu Sách”, có bản lưu dự phòng làm mới mỗi ngày.</small></div>
     <div><h2>Bộ sưu tập</h2><ul><li><a href="#danh-muc">Tất cả pháp khí</a></li><li><a href="#phap-khi-000">Pháp khí số 0</a></li><li><a href="#bo">Theo bộ</a></li></ul></div>
     <div><h2>Đọc</h2><ul><li><a href="#ke">Kệ</a></li><li><a href="#luu-tru">Lưu trữ</a></li></ul></div>
-    <div><h2>Trải nghiệm</h2><ul><li><a href="#khong-gian-3d">Phòng trưng bày 3D</a></li><li><button type="button" data-find>Tra cứu</button></li></ul></div>
+    <div><h2>Trải nghiệm</h2><ul><li data-music hidden><a href="#nghe-tieu">Nghe tiêu</a></li><li><a href="#khong-gian-3d">Phòng trưng bày 3D</a></li><li><button type="button" data-find>Tra cứu</button></li></ul></div>
   </div>
   <div class="lq-foot__base">La Quán Tiêu · Bộ sưu tập pháp khí của Thầy Trịnh Thắng</div>
 </footer>
 
 <script src="data/snapshot.js?v=20261222a"></script>
-<script src="assets/app.js?v=20261222b"></script>
+<script src="assets/app.js?v=20261222c"></script>
 </body>
 </html>

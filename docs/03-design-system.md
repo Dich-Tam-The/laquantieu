@@ -76,6 +76,7 @@ Phòng 3D: bảng “Sacred Zen” bản **Ấm 1** trong `gallery3d.js`. Nền,
 | `#phap-khi-NNN` | Hồ sơ pháp khí: danh tính → tư liệu thị giác + thể tánh & chức năng → phòng đọc kệ → pháp khí liền kề |
 | `#bo` | Thư mục các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…), lấy từ cột N; thể tánh nằm trong hồ sơ từng pháp khí. `#the-tanh` cũ tự chuyển về đây |
 | `#ke` | Chỉ mục bài kệ, lấy từ cột E |
+| `#nghe-tieu` | Bản nhạc YouTube theo phần (bài hát, tiêu thiền, nội lực), lấy từ trang `NgheTieu`. Khung YouTube chỉ tải khi bấm phát |
 
 Các đường dẫn cũ `#cay-NNN`, `/c/NNN`, `?c=NNN` (số theo cột A) tự chuyển sang `#phap-khi-NNN`.
 `/phap-khi/NNN` được chuyển hướng: bằng `404.html` trên GitHub Pages, bằng `_redirects` trên Netlify.
