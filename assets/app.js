@@ -464,7 +464,8 @@ function route(){
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
-    if(h==='#danh-muc'||h==='#zero'){const t=$(h.slice(1));if(t)t.scrollIntoView({behavior:current==='v-home'&&!REDUCE?'smooth':'auto'})}
+    if(!$('intro-verse').classList.contains('reveal'))revealVerse($('intro-verse'));
+    if(h==='#danh-muc'||h==='#zero'||h==='#gioi-thieu'){const t=$(h.slice(1));if(t)t.scrollIntoView({behavior:current==='v-home'&&!REDUCE?'smooth':'auto'})}
     else if(current&&current!=='v-home')window.scrollTo(0,homeScroll);
     else if(!h)window.scrollTo(0,0);
   }

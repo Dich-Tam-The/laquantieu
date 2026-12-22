@@ -780,3 +780,8 @@ main:focus{outline:none}
   .g3d[data-state=explore] .g3d-hint .h-wl{display:none}
   .g3d[data-state=explore] .g3d-hint .h-ws{display:inline}
 }
+
+/* Lời giới thiệu của Thầy ở sảnh: phòng đọc sáng, kèm bản ghi âm */
+.intro .listen{max-width:520px;margin:clamp(40px,6vw,64px) auto 0}
+.intro .listen .label{display:block;margin-bottom:var(--s3)}
+.intro audio{display:block;width:100%;height:44px}
