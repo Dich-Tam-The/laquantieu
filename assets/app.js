@@ -400,7 +400,7 @@ function renderGallery(){
   setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
-  import('./gallery3d.js?v=20261216b').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  import('./gallery3d.js?v=20261222a').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
@@ -466,7 +466,8 @@ function route(){
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
-    if(h==='#danh-muc'||h==='#zero'){const t=$(h.slice(1));if(t)t.scrollIntoView({behavior:current==='v-home'&&!REDUCE?'smooth':'auto'})}
+    if(!$('intro-verse').classList.contains('reveal'))revealVerse($('intro-verse'));
+    if(h==='#danh-muc'||h==='#zero'||h==='#gioi-thieu'){const t=$(h.slice(1));if(t)t.scrollIntoView({behavior:current==='v-home'&&!REDUCE?'smooth':'auto'})}
     else if(current&&current!=='v-home')window.scrollTo(0,homeScroll);
     else if(!h)window.scrollTo(0,0);
   }

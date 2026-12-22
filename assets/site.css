@@ -680,3 +680,8 @@ main:focus{outline:none}
 .vit .void{color:var(--tx-3)}
 .vit .void i{background:linear-gradient(180deg,transparent,rgba(199,164,71,.5))}
 @media print{.vit::before{display:none}.vit{background:none;border:0}}
+
+/* Lời giới thiệu của Thầy ở sảnh: phòng đọc sáng, kèm bản ghi âm */
+.intro .listen{max-width:520px;margin:clamp(40px,6vw,64px) auto 0}
+.intro .listen .label{display:block;margin-bottom:var(--s3)}
+.intro audio{display:block;width:100%;height:44px}
