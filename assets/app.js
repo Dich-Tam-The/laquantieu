@@ -672,7 +672,7 @@ function setMeta(t,desc){document.title=t;document.querySelector('meta[name=desc
 
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
-const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-phong','v-3d'];
+const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-phong','v-3d','v-tim-hieu'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
@@ -713,6 +713,7 @@ function route(){
   else if(h==='#bo'){view='v-bo';nav='bo'}
   else if(h==='#ke'){view='v-ke';nav='ke'}
   else if(h==='#luu-tru'){view='v-luu-tru';nav='luu-tru'}
+  else if(/^#tim-hieu(-|$)/.test(h)){view='v-tim-hieu';nav='tim-hieu'}
   else if(/^#nghe-tieu(-|$)/.test(h)){view='v-nghe';nav='nghe'}
   else if(ROOM_RE.test(h)){view='v-phong';nav='nghe'}
   else if(h==='#khong-gian-3d'){view='v-3d';nav='3d'}
@@ -721,6 +722,7 @@ function route(){
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
   if(view!=='v-nghe')musicStop();
   if(view!=='v-phong')roomStop();
+  if(current==='v-tim-hieu'&&view!==current){const f=document.querySelector('#v-tim-hieu iframe');f.replaceWith(f.cloneNode())}   // rời trang: dừng video
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.documentElement.dataset.view=view;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav.split(' ').includes(nav))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -732,6 +734,10 @@ function route(){
   else if(view==='v-nghe'){renderMusic();
     const s=h!=='#nghe-tieu'&&$(h.slice(1));   // #nghe-tieu-noi-luc…: mở đúng phần
     if(s)s.scrollIntoView({behavior:current==='v-nghe'&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
+  else if(view==='v-tim-hieu'){
+    setMeta(`Tìm hiểu — ${CONFIG.site}`,'Thầy Trịnh Thắng là ai, Dịch Tâm Thể là gì, La Quán Tiêu là gì.');
+    const s=h!=='#tim-hieu'&&$(h.slice(1));   // #tim-hieu-thay…: mở đúng phần
+    if(s)s.scrollIntoView({behavior:current===view&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
   else if(view==='v-phong'){renderRoom();if(current!=='v-phong'||!quiet)window.scrollTo(0,0)}
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
@@ -759,7 +765,7 @@ $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()}
 document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true})});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':/^#nghe-tieu(-|$)/.test(h)?'v-nghe':ROOM_RE.test(h)?'v-phong':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
+const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':/^#tim-hieu(-|$)/.test(h)?'v-tim-hieu':/^#nghe-tieu(-|$)/.test(h)?'v-nghe':ROOM_RE.test(h)?'v-phong':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
 window.addEventListener('hashchange',()=>{
   if(!REDUCE&&document.startViewTransition&&current&&viewOf(location.hash)!==current){
     const t=document.startViewTransition(route);const ok=()=>{};t.ready.catch(ok);t.finished.catch(ok);t.updateCallbackDone.catch(ok);
