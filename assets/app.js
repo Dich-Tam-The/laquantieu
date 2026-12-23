@@ -332,14 +332,58 @@ function renderBo(){
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
     ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}</header>
+    ${groups.length>1?`<div class="bo-pick"><button type="button" class="bo-btn" aria-expanded="false" aria-controls="bo-panel"><span class="lb">Chọn bộ</span><span class="now">${groups.length} bộ</span></button>
+      <div class="bo-panel" id="bo-panel" hidden><input type="search" aria-label="Tìm bộ theo tên bộ hoặc tên cây tiêu" placeholder="Tìm tên bộ, tên cây tiêu" autocomplete="off" spellcheck="false">
+      <ul>${groups.map(([t,ds],i)=>`<li data-i="${i}" data-n="${ds.length} cây" data-c="${esc(ds.map(d=>pad(d.n)+' '+dname(d)).join('|'))}"><a href="#bo" data-bo-go="${i}">${esc(t)}<small>${ds.length} cây</small></a></li>`).join('')}</ul>
+      <p class="none" role="status"></p></div></div>`:''}
     ${groups.map(([t,ds],i)=>`<section class="bo-group" aria-labelledby="bo-${i}">
-      <h2 id="bo-${i}">${t.split(/,\s*/).map(esc).join(', <br>')}</h2>
+      <h2 id="bo-${i}" tabindex="-1">${t.split(/,\s*/).map(esc).join(', <br>')}</h2>
       <ul>${ds.map(d=>`<li><a href="#${hid(d.n)}"><span class="num">${NO(d)}</span><span class="k">${esc(dname(d))}</span>${d.the?`<span class="w">${esc(d.the)}</span>`:''}</a></li>`).join('')}</ul>
     </section>`).join('')}
   </div>`;
+  boPick();
   rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .bo-group li'));
   setMeta(`Bộ — ${CONFIG.site}`,'Các bộ theo chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
+
+// Ô "Chọn bộ": trỏ vào hoặc bấm thì mở danh sách các bộ, gõ để tìm; đi theo trang và ghi tên bộ đang xem.
+const PICK={open:false,pin:false,q:''};
+function boPick(open=PICK.open){
+  const w=$('v-bo').querySelector('.bo-pick');if(!w)return;const pn=w.querySelector('.bo-panel'),q=w.querySelector('input');
+  PICK.open=open;if(!open){PICK.pin=false;PICK.q=''}
+  pn.hidden=!open;w.querySelector('.bo-btn').setAttribute('aria-expanded',open);if(q.value!==PICK.q)q.value=PICK.q;
+  // Bộ trùng tên lên đầu; bộ chỉ có cây trùng tên thì ghi tên cây đó thay cho số lượng
+  const words=fold(PICK.q).split(/\s+/).filter(Boolean),has=x=>words.every(k=>fold(x).includes(k)),ul=pn.querySelector('ul');let n=0;
+  [...ul.children].map(l=>{const a=l.querySelector('a'),name=has(a.firstChild.data),c=name?'':l.dataset.c.split('|').find(has)||'';
+    l.hidden=!name&&!c;n+=!l.hidden;a.querySelector('small').textContent=c||l.dataset.n;return[name?0:1,+l.dataset.i,l]}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>ul.append(x[2]));
+  pn.querySelector('.none').textContent=n?'':'Chưa có bộ nào khớp.';boNow();
+}
+function boNow(){
+  const w=$('v-bo').querySelector('.bo-pick');if(!w||$('v-bo').hidden)return;const b=w.getBoundingClientRect(),gs=[...$('v-bo').querySelectorAll('.bo-group')];let on=-1;
+  gs.forEach((g,i)=>{if(g.getBoundingClientRect().top<b.bottom+innerHeight*.18)on=i});
+  const stuck=b.top<=parseFloat(getComputedStyle(w).top)+1;w.classList.toggle('stuck',stuck);
+  const ls=[...w.querySelectorAll('[data-bo-go]')].sort((a,b)=>a.dataset.boGo-b.dataset.boGo);ls.forEach((l,i)=>stuck&&i===on?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));
+  w.querySelector('.now').textContent=stuck&&on>=0?ls[on].firstChild.data:ls.length+' bộ';
+}
+{const box=$('v-bo'),pick=()=>box.querySelector('.bo-pick');let t=0,mute=false;   // mute: vừa đóng bằng Esc hoặc vừa chọn xong, đợi con trỏ rời ra rồi mới mở lại khi trỏ vào
+  box.addEventListener('click',e=>{
+    if(e.target.closest('.bo-btn')){const o=!(PICK.open&&PICK.pin);boPick(o);PICK.pin=o;return}
+    const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
+    const h=$('bo-'+a.dataset.boGo);mute=true;boPick(false);h.focus({preventScroll:true});h.closest('.bo-group').scrollIntoView({behavior:REDUCE?'auto':'smooth'})});
+  box.addEventListener('input',e=>{if(e.target.closest('.bo-panel')){PICK.q=e.target.value;PICK.pin=true;boPick(true)}});
+  box.addEventListener('keydown',e=>{const w=pick();if(!w||!w.contains(e.target)||!PICK.open)return;
+    if(e.key==='Escape'){e.stopPropagation();mute=true;boPick(false);w.querySelector('.bo-btn').focus()}
+    if(e.key==='Enter'&&e.target.matches('input'))w.querySelector('li:not([hidden]) a')?.click();
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){const x=[w.querySelector('input'),...w.querySelectorAll('li:not([hidden]) a')],i=x.indexOf(e.target);e.preventDefault();x[Math.min(x.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))].focus()}});
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+    box.addEventListener('pointerover',e=>{const w=pick();if(!w)return;if(e.target.closest('.bo-btn,.bo-panel')){clearTimeout(t);t=0;if(!PICK.open&&!mute)boPick(true)}
+      else if(mute)mute=false;
+      else if(PICK.open&&!PICK.pin&&!t)t=setTimeout(()=>{t=0;if(!PICK.pin&&!pick()?.contains(document.activeElement))boPick(false)},260)});
+  }
+  document.addEventListener('pointerdown',e=>{if(PICK.open&&!pick()?.contains(e.target))boPick(false)});
+  box.addEventListener('focusout',e=>{if(PICK.open&&e.relatedTarget&&!pick()?.contains(e.relatedTarget))boPick(false)});
+  addEventListener('scroll',boNow,{passive:true});
+  addEventListener('hashchange',()=>{if(PICK.open)boPick(false)});}
 
 /* ---------- Chỉ mục Kệ ---------- */
 function renderKe(){

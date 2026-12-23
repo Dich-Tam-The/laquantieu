@@ -438,6 +438,16 @@ async function media(browser) {
   const boTxt = await page.textContent('#v-bo');
   const boN = await page.$$eval('#v-bo section', s => s.map(x => x.querySelector('h2').textContent + ':' + x.querySelectorAll('li a').length).join('|'));
   ok(t + 'trang Bộ: cây thuộc hai bộ có mặt ở cả hai, hoa thường gộp một, bỏ cột N', boN === 'Bộ Phong:20|Bộ Thuỷ:30' && !/Bộ Cũ/.test(boTxt), boN);
+  await page.hover('.bo-btn'); await page.waitForTimeout(300);
+  ok(t + 'trỏ vào “Chọn bộ” → thấy đủ các bộ', (await page.$$('.bo-panel li:not([hidden])')).length === 2 && await page.isVisible('.bo-panel'), '');
+  await page.fill('.bo-panel input', 'thuy'); 
+  const bq = await page.$$eval('.bo-panel li:not([hidden]) a', a => a.map(x => x.textContent).join(' | '));
+  ok(t + 'tìm bộ không dấu: “thuy” → Bộ Thuỷ lên đầu, bộ kia ghi tên cây trùng', bq === 'Bộ Thuỷ30 cây | Bộ Phong003 Thuỷ Liên Tiêu', bq);
+  await page.press('.bo-panel input', 'Enter'); await page.waitForTimeout(1300);
+  const bg = await page.evaluate(() => ({ open: !document.querySelector('.bo-panel').hidden, now: document.querySelector('.bo-btn .now').textContent, top: Math.round(document.querySelectorAll('.bo-group')[1].querySelector('h2').getBoundingClientRect().top - document.querySelector('.bo-pick').getBoundingClientRect().bottom) }));
+  ok(t + 'Enter → tới đúng bộ, tên bộ không bị che', !bg.open && bg.now === 'Bộ Thuỷ' && bg.top >= 0 && bg.top < 200, JSON.stringify(bg));
+  await page.click('.bo-btn'); await page.keyboard.press('Escape');
+  ok(t + 'Esc đóng danh sách bộ', !(await page.isVisible('.bo-panel')), '');
   await go(page, '#phap-khi-015', 600);
   ok(t + 'hồ sơ ghi cả hai bộ', /Bộ Phong · Bộ Thuỷ/.test(await page.textContent('#v-detail')), '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
