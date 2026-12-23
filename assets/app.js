@@ -335,18 +335,45 @@ function renderBo(){
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
     ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}
-    ${groups.length>1?`<nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}</header>
-    ${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
+    </header>
+    <div class="bo-cols${groups.length>1?' bo-cols--2':''}">
+    ${groups.length>1?`<svg class="bo-duyen" aria-hidden="true"></svg><nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}
+    <div>${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
       <h2 id="${slug(t)}-t">${esc(t)}<small>${ds.length}</small></h2>
-      <div class="idx">${ds.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(dname(d))}</span><span class="w"><span class="num">${NO(d)}</span>${esc(d.the||'')}</span></a>`).join('')}</div>
-    </section>`).join('')}
+      <div class="idx">${ds.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(dname(d))}</span><span class="w"><span class="num">${NO(d)}</span>${esc(d.the||'')}</span>${d.bo.length>1?`<span class="also">Cũng thuộc ${d.bo.filter(b=>b!==t).map(esc).join(' · ')}</span>`:''}</a>`).join('')}</div>
+    </section>`).join('')}</div></div>
   </div>`;
   // Mục lục trong trang: cuộn tới bộ, không đổi đường dẫn (giữ #bo)
   $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
     document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
-  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
+  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-toc a,#v-bo .bo-group h2,#v-bo .idx a'));boSpy();
   setMeta(`Bộ — ${CONFIG.site}`,'Các bộ theo chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
+
+// Sợi duyên: một pháp khí có thể thuộc nhiều bộ. Trỏ (hoặc Tab) vào pháp khí thì mọi bộ của nó sáng lên, có sợi nối tới mục lục.
+function boDuyen(a){
+  const box=$('v-bo'),svg=box.querySelector('.bo-duyen'),links=[...box.querySelectorAll('.bo-toc a')];if(!svg)return;
+  const same=a?[...box.querySelectorAll('.idx a')].filter(x=>x.getAttribute('href')===a.getAttribute('href')):[];
+  const ids=new Set(same.map(x=>'#'+x.closest('.bo-group').id));
+  box.classList.toggle('is-duyen',!!a);
+  box.querySelectorAll('.idx a').forEach(x=>x.classList.toggle('on',same.includes(x)));
+  links.forEach(l=>l.classList.toggle('on',ids.has(l.getAttribute('href'))));
+  if(!a||getComputedStyle(svg).display==='none'){svg.innerHTML='';return}
+  const o=svg.getBoundingClientRect(),r=a.getBoundingClientRect(),x1=r.left-o.left-10,y1=r.top-o.top+r.height/2;
+  svg.innerHTML=links.filter(l=>l.classList.contains('on')).map((l,i)=>{const q=l.getBoundingClientRect(),x0=q.right-o.left+12,y0=q.top-o.top+q.height/2,m=(x0+x1)/2;
+    return `<path pathLength="1" style="--i:${i}" d="M${x1} ${y1}C${m} ${y1} ${m} ${y0} ${x0} ${y0}"/><circle cx="${x0}" cy="${y0}" r="2.5" style="--i:${i}"/>`}).join('')+`<circle cx="${x1}" cy="${y1}" r="2.5"/>`;
+}
+function boSpy(){
+  const box=$('v-bo');if(box.hidden&&!box.querySelector('.bo-group'))return;let on=null;
+  box.querySelectorAll('.bo-group').forEach(g=>{const r=g.getBoundingClientRect(),h=g.querySelector('h2'),hr=h.getBoundingClientRect();if(r.top<innerHeight*.42)on=g.id;h.classList.toggle('stuck',hr.top>r.top+parseFloat(getComputedStyle(g).paddingTop)+1&&r.bottom>0)});
+  box.querySelectorAll('.bo-toc a').forEach(l=>l.getAttribute('href')==='#'+on?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));
+}
+{const box=$('v-bo'),of=e=>e.target.closest&&e.target.closest('.idx a');let now=null;
+  const set=a=>{if(a!==now){now=a;boDuyen(a)}};
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches){box.addEventListener('pointerover',e=>set(of(e)));box.addEventListener('pointerleave',()=>set(null))}
+  box.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))set(of(e))});box.addEventListener('focusout',()=>set(null));
+  addEventListener('scroll',()=>{if(box.hidden)return;boSpy();if(now)now.isConnected?boDuyen(now):now=null},{passive:true});
+  addEventListener('resize',()=>set(null));}
 
 /* ---------- Chỉ mục Kệ ---------- */
 function renderKe(){

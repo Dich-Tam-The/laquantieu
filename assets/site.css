@@ -989,3 +989,40 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .track-play::before,.track-play::after{content:"";position:absolute;inset:-1px;border:1px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
 @keyframes t-ring{0%{opacity:.75;scale:1}100%{opacity:0;scale:2.3}}
 @media print{.motion .strings,.motion .nghe-wave{display:none}.motion .verses .rv .kl{opacity:1;translate:0 0}}
+
+/* ---------- Bộ: mục lục đứng yên bên trái, sợi duyên nối pháp khí với các bộ của nó ---------- */
+#v-bo .index-head{padding-bottom:clamp(32px,4vw,48px)}
+.bo-cols{position:relative}
+.bo-duyen{display:none}
+#v-bo .bo-group h2{font:300 clamp(28px,2.8vw,40px)/1.2 var(--disp);letter-spacing:0}
+#v-bo .idx a{transition:background-color .3s,opacity .3s}
+#v-bo .idx .also{grid-column:1/-1;margin-top:-14px;font:400 14px/1.5 var(--sans);color:var(--tx-l3)}
+#v-bo .idx .k,#v-bo .bo-toc a{transition:color .3s ease,opacity .3s ease,translate .45s var(--ease)}
+#v-bo .idx a.on .k{color:var(--accent-l)}
+#v-bo .bo-toc{display:block;margin:0}
+#v-bo .bo-toc a{position:relative;display:flex;justify-content:space-between;gap:16px;min-height:48px;padding:13px 0;border-bottom:1px solid var(--line-l);font:400 19px/1.3 var(--serif);letter-spacing:0;color:var(--tx-l2)}
+#v-bo .bo-toc a:hover,#v-bo .bo-toc a[aria-current]{color:var(--tx-l)}
+#v-bo .bo-toc a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+#v-bo .bo-toc a[aria-current]::after{transform:scaleX(1)}
+#v-bo .bo-toc a.on{color:var(--accent-l)}
+@media(min-width:960px){
+  .bo-cols--2{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);column-gap:clamp(72px,9vw,136px);align-items:start}
+  #v-bo .bo-toc{position:sticky;top:calc(var(--head-h) + 40px);margin-top:var(--s6)}
+  .bo-duyen{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .bo-duyen path{fill:none;stroke:var(--accent-l);stroke-width:1.2;opacity:.8}
+  .bo-duyen circle{fill:var(--accent-l)}
+  #v-bo.is-duyen .bo-toc a:not(.on),#v-bo.is-duyen .idx a:not(.on)>*{opacity:.66}
+}
+@media(max-width:959px){
+  #v-bo .bo-toc{margin-bottom:var(--s4)}
+  #v-bo .bo-toc a::after{display:none}
+  /* Tên bộ dính dưới đầu trang trong lúc các pháp khí của bộ trôi qua */
+  #v-bo .bo-group h2{position:sticky;top:var(--head-h);z-index:2;padding-top:14px}
+  #v-bo .bo-group h2.stuck{background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+  #v-bo .bo-group{scroll-margin-top:calc(var(--head-h) - 24px)}
+  #v-bo .idx .also{margin-top:0}
+}
+.motion .bo-duyen path{stroke-dasharray:1;animation:duyen .7s var(--ease) calc(var(--i)*.09s) both}
+.motion .bo-duyen path+circle{animation:m-fade .3s ease calc(.45s + var(--i)*.09s) both}
+@keyframes duyen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media print{.bo-duyen,#v-bo .bo-toc{display:none}#v-bo .bo-group h2{position:static;background:none}}
