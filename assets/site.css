@@ -790,6 +790,28 @@ main:focus{outline:none}
   .ask a>*{transition:opacity .3s ease,background-size var(--m-out) var(--m-ease)}
   .ask .wrap>div:hover a:not(:hover)>*{opacity:.72}
 }
+/* Màn hình chạm: --n (0–1) là độ gần tầm mắt, --z là độ phóng ảnh theo cuộn */
+@media not all and (hover:hover) and (pointer:fine){
+  .motion .mv{translate:0 -64px}
+  .motion .mv.in{translate:0 0}
+  .motion .mv-w .w>span{translate:0 -1.9em}
+  .motion .mv-w.in .w>span{translate:0 0}
+  .motion .mv-img img{transform:scale(var(--z,1))}
+  .motion :is(.ab-l>li,.ab-years>div,.ask a)>*{opacity:calc(.6 + .4*var(--n,1))}
+  .motion :is(.ab-l>li>b,.ab-l:not(.ab-l--y)>li>span,.ab-years dd,.ask a>b,.ask a>span){translate:calc(12px*var(--n,0)) 0}
+  .motion .ab-years dt{scale:calc(1 + .22*var(--n,0));transform-origin:0 60%}
+  .motion .ab-l--y>li>span{color:color-mix(in srgb,var(--accent-l) calc(100%*var(--n,0)),var(--tx-2))}
+}
+@media(max-width:680px){
+  .motion .ab-wave{z-index:2}   /* sóng lướt trên mép dưới của ảnh */
+  .ab-thay{padding-top:0}
+  .ab-thay .ab-frame{width:100vw;margin-left:calc(50% - 50vw);-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+  .ab-thay{padding-bottom:104px}
+  .ab-film{padding-top:104px}
+  .ab-works{padding-bottom:112px}
+  .ab-dtt{padding:128px 0 112px}
+  .ab-lqt{padding:112px 0 88px}
+}
 @media print{.motion .mv,.motion .mv-read span,.motion .ab-film .track-vid{opacity:1;translate:0 0;scale:1}.motion .mv-w .w>span{opacity:1;translate:0 0}.motion .mv-img img{clip-path:none;scale:1}}
 
 /* Nghe tiêu: các bản nhạc YouTube, chia theo phần */

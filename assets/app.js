@@ -698,7 +698,7 @@ if(MOTION){
   add(q('.ab-bio>.eyebrow,.ab-bio>.lede,.ab-years>div,.ab-h,.ab-film p,.ab-l>li,.ab-dtt>p:not(.lede),.ab-dtt>.go,.ab-lqt .lede,.ab-lqt p:not(.lede),.ab-lqt .cta,.ab-lqt .go,.ab-lqt blockquote span',V).concat(q('.ask a')),'mv');
   const read=V.querySelector('.ab-dtt .lede');words(read,w=>`<span>${esc(w)}</span>`);read.classList.add('mv-read');
   const lit=q('span',read),film=$('ab-vid'),glow=V.querySelector('.ab-glow'),frames=q('.ab-frame'),clamp=x=>Math.min(1,Math.max(0,x));
-  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,P={x:0,y:0,on:false},at=new Map();let raf=0;
+  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,P={x:0,y:0,on:false},at=new Map(),rows=FINE?[]:q('.ab-years>div,.ab-l>li',V).concat(q('.ask a')),smooth=x=>x*x*(3-2*x);let raf=0;
   // Mỗi biến trượt dần về đích; vòng lặp tự dừng khi mọi thứ đã yên
   let moving=false;
   const ease=(el,k,to,unit='px',r=.12)=>{const id=k+(el.id||frames.indexOf(el)),v=at.has(id)?at.get(id):to,n=Math.abs(to-v)<(unit?.2:.002)?to:v+(to-v)*r;
@@ -721,6 +721,11 @@ if(MOTION){
         ease(film,'--mx',over?(P.x-c.left-c.width/2)*.22:0);ease(film,'--my',over?(P.y-c.top-c.height/2)*.22:0);
       }
     }
+    if(!FINE){   // không có chuột: dòng ở tầm mắt sáng lên, ảnh phóng dần khi cuộn qua
+      rows.forEach(e=>{const r=e.getBoundingClientRect();if(!r.height||r.bottom<-80||r.top>H+80)return;
+        e.style.setProperty('--n',smooth(clamp(1.25-Math.abs(r.top+r.height/2-H*.48)/(H*.17))).toFixed(3))});
+      frames.forEach(f=>{const r=f.getBoundingClientRect();if(r.height&&r.bottom>0&&r.top<H)f.style.setProperty('--z',(1+.3*clamp((H*.16-r.top)/r.height)).toFixed(3))});
+    }
     if(moving)kick();
   }
   function kick(){if(!raf)raf=requestAnimationFrame(frame)}
@@ -732,55 +737,63 @@ if(MOTION){
   /* Dàn sóng âm: nhiều đường song song uốn cùng nhịp, từ đầu cây tiêu xòe ra, rồi băng ngang trang ở mỗi chỗ chuyển phần,
      phần này sang phải thì phần sau về trái. Cuộn nhanh thì sóng dâng cao, chuột đi qua thì dàn mở ra.
      Người xem dừng tay thì sóng lắng dần rồi đứng yên (không vẽ nữa). */
-  const cv=V.querySelector('.ab-wave canvas'),cx=cv.getContext('2d'),smooth=x=>x*x*(3-2*x);
+  const cv=V.querySelector('.ab-wave canvas'),cx=cv.getContext('2d');
   let W=0,H=0,band=[],t=0,life=0,last=0,fr=0,sy=null,pow=0;const M={x:0,y:0,k:0};
   function measure(){
     if(V.hidden)return;
-    const o=V.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=V.clientWidth;H=innerHeight;
-    cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0);
+    const o=V.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=V.clientWidth;H=cv.clientHeight||innerHeight;   // không dùng innerHeight: trên điện thoại nó đổi khi thanh địa chỉ co lại
+    if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}cx.setTransform(d,0,0,d,0,0);
     const box=e=>{const r=(typeof e==='string'?V.querySelector(e):e).getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height}};
-    const im=box('.ab-frame'),big=W>=700,old=band,sz=big?1:.55;
+    const im=box('.ab-frame'),big=W>=700,old=band,sz=big?1:.72;
     // x0: nơi bắt đầu; dir: chiều chảy; tilt: đầu kia thấp hơn bao nhiêu; S: nửa bề rộng dàn; fan: xòe từ một điểm
-    band=[big&&{x0:im.x+im.w*.72,dir:1,y:im.y+im.h*.43,tilt:im.h*.34,S:120,A:34,fan:1},
+    band=[big?{x0:im.x+im.w*.72,dir:1,y:im.y+im.h*.43,tilt:im.h*.34,S:120,A:34,fan:1}:{x0:0,dir:1,y:im.y+im.h-34,tilt:-46,S:58,A:30},
       {x0:W,dir:-1,y:box('.ab-film').y-10*sz,tilt:60*sz,S:95*sz,A:46*sz},
       {x0:0,dir:1,y:box('.ab-dtt').y-20*sz,tilt:70*sz,S:120*sz,A:56*sz},
       {x0:W,dir:-1,y:box('.ab-lqt').y-20*sz,tilt:60*sz,S:105*sz,A:50*sz},
-      {x0:0,dir:1,y:o.height-70*sz,tilt:-40*sz,S:110*sz,A:50*sz}].filter(Boolean);
+      {x0:0,dir:1,y:o.height-70*sz,tilt:-40*sz,S:110*sz,A:50*sz}];
     band.forEach((b,n)=>b.p=old.length===band.length?old[n].p:0);
   }
   function wave(now){
     fr=0;if(V.hidden||!band.length)return;
     const dt=Math.min(.05,(now-last)/1000||.016);last=now;
     const vt=V.getBoundingClientRect().top,top=Math.max(0,-vt),dy=sy===null?0:Math.abs(top-sy);sy=top;
-    life=Math.max(0,life-dt/4.5);const v=smooth(Math.min(1,life*1.6));t+=dt*v*(1+pow);
+    life=Math.max(0,life-dt/(FINE?4.5:8));const v=smooth(Math.min(1,life*1.6));t+=dt*v*(1+pow);
     pow+=(Math.min(1,dy/45)-pow)*(dy?.12:.035);
     M.k+=((P.on?v:0)-M.k)*.08;M.x+=(P.x-M.x)*.12;M.y+=(P.y-Math.max(0,vt)-M.y)*.12;
     cx.clearRect(0,0,W,H);let busy=false;
-    const N=W<700?11:20,step=W<700?9:14,len=Math.max(340,W*.58),k1=Math.PI*2/len;
+    const N=W<700?15:20,step=W<700?8:14,len=Math.max(360,W*.58),k1=Math.PI*2/len;
     band.forEach((b,n)=>{
       const y0=b.y-top,far=b.S+b.A*2+Math.abs(b.tilt);if(y0<-far||y0>H+far)return;
       const L=b.dir>0?W-b.x0:b.x0,rise=H*1.02-b.y+Math.max(0,V.offsetHeight-H),want=clamp((H*1.02-y0)/Math.max(40,Math.min(H*.42,rise)));   // dàn cuối trang: hiện đủ khi cuộn hết
       if(want>b.p){b.p+=(want-b.p)*Math.min(1,dt*2.2);if(want-b.p>.004)busy=true}
       const head=b.p*1.35,al=q=>clamp((head-q)/.35)*(b.fan?1:.25+.75*Math.sin(Math.PI*clamp(q*.9+.05)));
       for(let i=0;i<N;i++){
-        const u=i/(N-1)*2-1,gold=i===Math.floor(N*.5)||i===Math.floor(N*.2),a=(gold?.5:.34)*(1-.6*u*u)*(b.fan?.72:1);
+        const u=i/(N-1)*2-1,gold=i===Math.floor(N*.5)||i===Math.floor(N*.2),a=(gold?.5:.34)*(W<700?1.35:1)*(1-.6*u*u)*(b.fan?.72:1);
         const g=cx.createLinearGradient(b.x0,0,b.x0+b.dir*L,0);for(let q=0;q<=1.001;q+=.125)g.addColorStop(Math.min(1,q),`rgba(${gold?'199,164,71':'150,184,184'},${(a*al(q)).toFixed(3)})`);
         cx.strokeStyle=g;cx.lineWidth=gold?1.3:1;cx.beginPath();
         for(let s=0;s<=L+step;s+=step){
           const q=s/L,x=b.x0+b.dir*s,open=b.fan?.02+.98*smooth(clamp(q*1.15)):.42+.58*Math.sin(q*3.6+n*1.3+t*.16)**2;
           const amp=b.A*(1+pow*.7)*(b.fan?clamp(q*1.6):1);
           let y=y0+b.tilt*(b.fan?q:q-.5)+u*b.S*open+amp*(Math.sin(s*k1-t*1.15+u*.75+n)*.68+Math.sin(s*k1*2.3-t*1.8+u*1.5)*.26);
-          if(M.k>.01){const dx=x-M.x,ey=y-M.y;y+=Math.tanh(ey/60)*Math.exp(-(dx*dx/30000+ey*ey/22000))*40*M.k}   // dàn mở ra quanh con trỏ
+          if(M.k>.01){const dx=x-M.x,ey=y-M.y;y+=Math.tanh(ey/60)*Math.exp(-(dx*dx/30000+ey*ey/22000))*(FINE?40:62)*M.k}   // dàn mở ra quanh con trỏ
           s?cx.lineTo(x,y):cx.moveTo(x,y);
         }
         cx.stroke();
       }
     });
+    if(W<=680){const nb=V.querySelector('.about-nav').getBoundingClientRect().bottom-Math.max(0,vt);if(nb>0)cx.clearRect(0,0,W,nb)}   // không vẽ đè lên thanh mục
     if(life>0||busy||pow>.02||M.k>.02)fr=requestAnimationFrame(wave);
   }
   const wake=()=>{if(V.hidden)return;life=1;if(!fr){last=performance.now();fr=requestAnimationFrame(wave)}};
   new ResizeObserver(()=>{measure();wake()}).observe(V);
   addEventListener('resize',()=>{measure();wake()});addEventListener('scroll',wake,{passive:true});if(FINE)addEventListener('pointermove',wake,{passive:true});
+  // Màn hình chạm: ngón tay thay con trỏ, chạm vào thì sóng dội lên
+  if(!FINE){
+    const touch=e=>{if(V.hidden)return;const p=e.touches[0];if(!p)return;P.x=p.clientX;P.y=p.clientY;P.on=true;
+      if(e.type==='touchstart'){M.x=P.x;M.y=P.y-Math.max(0,V.getBoundingClientRect().top);pow=Math.min(1.6,pow+.9)}wake()},off=()=>{P.on=false};
+    V.addEventListener('touchstart',touch,{passive:true});V.addEventListener('touchmove',touch,{passive:true});
+    for(const n of['touchend','touchcancel'])V.addEventListener(n,off,{passive:true});
+  }
 }
 
 /* ---------- Định tuyến ---------- */
