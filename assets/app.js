@@ -659,6 +659,20 @@ function renderGallery(){
 const DEF_DESC=document.querySelector('meta[name=description]').content,DEF_TITLE=document.title;
 function setMeta(t,desc){document.title=t;document.querySelector('meta[name=description]').content=desc||DEF_DESC}
 
+/* ---------- Tìm hiểu: khung YouTube chỉ tải khi bấm phát, gỡ đi khi rời trang; mục đang đọc sáng lên ---------- */
+const abVid=$('ab-vid'),abPoster=abVid.innerHTML;
+abVid.addEventListener('click',e=>{if(!e.target.closest('button'))return;
+  abVid.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/GFtKaAd0YuY?rel=0&autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="TS. Trịnh Thắng: Chân dung và hành trình"></iframe>';
+  abVid.firstChild.focus()});
+function aboutStop(){if(abVid.querySelector('iframe'))abVid.innerHTML=abPoster}
+const abLinks=[...document.querySelectorAll('.about-nav a')];
+function aboutSpy(){
+  if($('v-tim-hieu').hidden)return;
+  const at=abLinks.filter(a=>$(a.hash.slice(1)).getBoundingClientRect().top<innerHeight*.45).pop()||abLinks[0];
+  abLinks.forEach(a=>a===at?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+}
+addEventListener('scroll',aboutSpy,{passive:true});
+
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
 const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-phong','v-3d','v-tim-hieu'];
@@ -711,7 +725,7 @@ function route(){
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
   if(view!=='v-nghe')musicStop();
   if(view!=='v-phong')roomStop();
-  if(current==='v-tim-hieu'&&view!==current){const f=document.querySelector('#v-tim-hieu iframe');f.replaceWith(f.cloneNode())}   // rời trang: dừng video
+  if(view!=='v-tim-hieu')aboutStop();
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.documentElement.dataset.view=view;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav.split(' ').includes(nav))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -726,7 +740,8 @@ function route(){
   else if(view==='v-tim-hieu'){
     setMeta(`Tìm hiểu — ${CONFIG.site}`,'Giới thiệu TS. Trịnh Thắng, Dịch Tâm Thể và bộ sưu tập La Quán Tiêu.');
     const s=h!=='#tim-hieu'&&$(h.slice(1));   // #tim-hieu-thay…: mở đúng phần
-    if(s)s.scrollIntoView({behavior:current===view&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
+    if(s)s.scrollIntoView({behavior:current===view&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0);
+    aboutSpy()}
   else if(view==='v-phong'){renderRoom();if(current!=='v-phong'||!quiet)window.scrollTo(0,0)}
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
