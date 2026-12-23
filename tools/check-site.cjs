@@ -125,12 +125,13 @@ async function data(browser) {
 async function routes(browser) {
   const t = 'routes: ';
   const page = await open(browser);
-  const cases = [['', '#v-home', 'home'], ['#danh-muc', '#v-home', 'catalogue'], ['#bo', '#v-bo', 'bo'], ['#ke', '#v-ke', 'ke'], ['#luu-tru', '#v-luu-tru', 'luu-tru'], ['#tim-hieu', '#v-tim-hieu', 'tim-hieu'], ['#tim-hieu-dich-tam-the', '#v-tim-hieu', 'tim-hieu'], ['#khong-gian-3d', '#v-3d', '3d'], ['#phap-khi-027', '#v-detail', 'catalogue']];
+  const cases = [['', '#v-home', 'home'], ['#danh-muc', '#v-home', 'catalogue'], ['#bo', '#v-bo', 'bo'], ['#ke', '#v-ke', 'ke'], ['#luu-tru', '#v-luu-tru', ''], ['#tim-hieu', '#v-tim-hieu', 'tim-hieu'], ['#tim-hieu-dich-tam-the', '#v-tim-hieu', 'tim-hieu'], ['#khong-gian-3d', '#v-3d', '3d'], ['#phap-khi-027', '#v-detail', 'catalogue']];
   for (const [h, v, nav] of cases) {
     await go(page, h, 600);
     const vis = await visibleView(page);
     ok(t + `${h || '#'} → ${v}`, vis.length === 1 && vis[0] === v, vis.join(','));
-    ok(t + `${h || '#'}: mục menu đang mở “${nav}”`, !!(await page.$(SEL.navCurrent(nav))), await page.$$eval('[aria-current=page]', a => a.map(x => x.dataset.nav).join(',')));
+    // Lưu trữ chỉ có ở chân trang: không mục nào trên thanh đầu trang được sáng
+    ok(t + `${h || '#'}: mục menu đang mở “${nav}”`, nav ? !!(await page.$(SEL.navCurrent(nav))) : !(await page.$('[aria-current=page]')), await page.$$eval('[aria-current=page]', a => a.map(x => x.dataset.nav).join(',')));
   }
   // Đường dẫn cũ đổi sang dạng mới, không tạo thêm mục lịch sử
   for (const [from, to] of [['#the-tanh', '#bo'], ['#hien-vat-005', '#phap-khi-005'], ['#cay-004', '#phap-khi-003'], ['#cay-001', '#phap-khi-001']]) {
@@ -465,6 +466,8 @@ async function indexes(browser) {
   await go(page, '#bo', 600);
   ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột O/.test(await page.textContent('#v-bo')), '');
   await go(page, '#luu-tru', 600);
+  const lk = await page.$$eval('a[href="#luu-tru"]', a => a.map(x => x.closest('footer') ? 'chân trang' : 'chỗ khác').join());
+  ok(t + 'Lưu trữ: đường dẫn chỉ nằm ở chân trang', lk === 'chân trang', lk);
   ok(t + `Lưu trữ: ${N} dòng`, (await page.$$(SEL.archRows)).length === N, (await page.$$(SEL.archRows)).length);
   const sum = await page.textContent('#v-luu-tru');
   ok(t + `Lưu trữ: đếm đúng kệ ${KE}, thể tánh ${THE}, video ${VID}`, sum.includes(String(KE)) && sum.includes(String(THE)) && sum.includes(String(VID)), '');

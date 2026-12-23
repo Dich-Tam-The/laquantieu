@@ -270,7 +270,7 @@ function renderDetail(n){
   const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',vid]].filter(x=>x[1]);
   $('v-detail').innerHTML=`
   <div class="wrap">
-    <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
+    <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span></nav>
     <div class="sheet">
       <header class="dossier head">
         <p class="kind">${esc(label(d))}</p>
