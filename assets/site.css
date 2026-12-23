@@ -761,7 +761,7 @@ main:focus{outline:none}
 .ab-frame{overflow:hidden}
 .ab-lqt blockquote span{display:block}
 .ab-glow,.ab-wave{display:none}
-/* Sóng âm: vòng tròn đồng tâm tỏa sau nội dung, vẽ bằng canvas (app.js); khung vẽ dính theo màn hình, chỉ cao bằng màn hình */
+/* Dàn sóng âm sau nội dung, vẽ bằng canvas (app.js); khung vẽ dính theo màn hình, chỉ cao bằng màn hình */
 .motion .ab-wave{display:block;position:absolute;inset:0;pointer-events:none}
 .ab-wave canvas{position:sticky;top:0;display:block;width:100%;height:100vh}
 @media print{.motion .ab-wave{display:none}}
