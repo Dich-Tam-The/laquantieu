@@ -353,7 +353,7 @@ function renderKe(){
 }
 
 /* ---------- Nghe tiêu: các bản nhạc trên YouTube ----------
-   Dữ liệu: trang "NgheTieu" của bảng tính, mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí].
+   Dữ liệu: trang "NgheTieu" của bảng tính, mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí, Thầy gợi ý].
    Bốn phần có sẵn, chỉ hiện khi có bài; tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
    Mục "Nghe tiêu" trên menu chỉ hiện khi đã có ít nhất một bản nhạc. */
 const MUSIC_GROUPS=[['bai-hat','Bài hát Thầy sáng tác cùng tiêu'],['tieu-thien','Các bản tiêu thiền'],['dang-tieu','Dâng tiêu'],['noi-luc','Các bản nội lực']];
@@ -377,11 +377,21 @@ function fluteOf(s){
 // Ngoài thẻ chỉ hiện lời giới thiệu ngắn. Chữ dài (trên 2 dòng hoặc 160 ký tự) thu vào mục bấm mở, dù điền ở cột nào.
 const longText=s=>s.length>160||s.split('\n').filter(x=>x.trim()).length>2;
 const foldHTML=(t,s)=>`<details><summary>${t}</summary><p>${esc(s)}</p></details>`;
+/* Riêng của từng người nghe: bài yêu thích và số lần nghe, chỉ lưu trong trình duyệt của họ, không gửi đi đâu.
+   Khoá là mã video (hoặc danh sách phát), nên đổi tên bài hay đổi thứ tự dòng trong Sheet không làm mất. */
+const store=(k,d)=>{let v=d;try{const x=JSON.parse(localStorage.getItem(k));if(x&&Array.isArray(x)===Array.isArray(d)&&typeof x==='object')v=x}catch(e){}
+  return {get v(){return v},set v(x){v=x;try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}}}};
+const FAV=store('tieu-yeu-thich',[]),HEARD=store('tieu-luot-nghe',{});
+const trackKey=r=>ytId(r[2])||ytList(r[2])||r[2],heardOf=r=>+HEARD.v[trackKey(r)]||0;
+const favHTML=(k,ten)=>`<button type="button" class="fav" data-fav="${esc(k)}" aria-pressed="${FAV.v.includes(k)}" aria-label="Yêu thích: ${esc(ten)}" title="Yêu thích"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5S3 12.6 3 7.8A3.7 3.7 0 0 1 10 6a3.7 3.7 0 0 1 7 1.8c0 4.8-7 8.7-7 8.7z"/></svg></button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;const k=b.dataset.fav,on=!FAV.v.includes(k);
+  FAV.v=on?[...FAV.v,k]:FAV.v.filter(x=>x!==k);
+  document.querySelectorAll('[data-fav]').forEach(x=>{if(x.dataset.fav===k)x.setAttribute('aria-pressed',on)})});
 function trackHTML(r,song){
   const [,ten,u,gt,loi,so]=r,y=ytId(u),d=fluteOf(so);
   return `<article class="track">
     <div class="track-vid"><button type="button" data-play="${esc(u)}" aria-label="Phát: ${esc(ten)}">${y?`<img src="https://i.ytimg.com/vi/${esc(y)}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`:''}<span class="track-play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3.5v13l11-6.5z"/></svg></span></button></div>
-    <h3>${esc(ten)}</h3>
+    <div class="track-h"><h3>${esc(ten)}</h3>${favHTML(trackKey(r),ten)}</div>
     ${gt&&!longText(gt)?`<p class="track-gt">${esc(gt)}</p>`:''}
     ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?`<p class="track-gt">${esc(so)}</p>`:''}
     ${gt&&longText(gt)?foldHTML(song&&!loi?'Lời bài hát':'Giới thiệu',gt):''}
@@ -439,15 +449,26 @@ const PI={play:pnIco('<path fill="currentColor" d="M6 3.5v13l11-6.5z"/>'),pause:
   prev:pnIco('<path fill="currentColor" d="M16 4v12l-9-6z"/><path d="M4.5 4v12"/>'),next:pnIco('<path fill="currentColor" d="M4 4v12l9-6z"/><path d="M15.5 4v12"/>'),
   vol:pnIco('<path d="M3 7.5v5h3l4 3.5V4L6 7.5zM13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/>'),mute:pnIco('<path d="M3 7.5v5h3l4 3.5V4L6 7.5zM13 8l4 4M17 8l-4 4"/>')};
 const mmss=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+// Các lối nghe thêm, đứng trước các phần: Thầy gợi ý (từ Sheet), yêu thích và nghe nhiều (riêng người nghe)
+const ROOM_OWN=/-(yeu-thich|nghe-nhieu)$/;
+function roomExtras(){
+  const top=MUSIC.filter(r=>heardOf(r)>=2).sort((a,b)=>heardOf(b)-heardOf(a)).slice(0,10);
+  return [{id:'nghe-tieu-thay-goi-y',t:'Bản Thầy gợi ý',xs:MUSIC.filter(r=>r[6])},
+    {id:'nghe-tieu-yeu-thich',t:'Bài yêu thích',xs:FAV.v.map(k=>MUSIC.find(r=>trackKey(r)===k)).filter(Boolean)},
+    {id:'nghe-tieu-nghe-nhieu',t:'Bài bạn nghe nhiều',xs:top}].filter(g=>g.xs.length);
+}
 const roomTop=()=>`<div class="pn-top"><p>Phòng nghe</p><a href="#nghe-tieu">Rời phòng</a></div>`;
 function renderRoom(){
-  const el=$('v-phong'),gs=musicGroups().filter(g=>g.xs.length),g=gs.find(x=>'#'+roomHash(x)===location.hash);
+  const el=$('v-phong'),ex=roomExtras(),ps=musicGroups().filter(g=>g.xs.length),gs=[...ex,...ps],g=gs.find(x=>'#'+roomHash(x)===location.hash);
   setMeta(`${g?g.t+' · ':''}Phòng nghe — ${CONFIG.site}`,'Phòng nghe tiêu: nghe lần lượt từng bản trong không gian tĩnh.');
+  // Đang nghe mà bỏ tim hết hay thứ tự nghe nhiều đổi: phòng đang mở giữ nguyên danh sách của nó
+  if(room&&ROOM_OWN.test(room.id)&&'#'+roomHash(room)===location.hash){room.xs=room.xs.map(r=>MUSIC.find(x=>trackKey(x)===trackKey(r))||r);roomInfo();return}
   if(!g){
     roomStop();
+    const ul=xs=>`<ul>${xs.map(x=>`<li><a href="#${roomHash(x)}"><b>${esc(x.t)}</b><span>${x.xs.length} bản</span></a></li>`).join('')}</ul>`;
     el.innerHTML=`<div class="pn">${roomTop()}
-      <div class="pn-door"><h1 class="title-l">Phòng nghe tiêu</h1>
-      ${gs.length?`<p class="lede">Chọn một phần để bắt đầu nghe.</p><ul>${gs.map(x=>`<li><a href="#${roomHash(x)}"><b>${esc(x.t)}</b><span>${x.xs.length} bản</span></a></li>`).join('')}</ul>`:`<p class="lede">${NONE}</p>`}</div></div>`;
+      <div class="pn-door"><h1 class="title-l" tabindex="-1">Phòng nghe tiêu</h1>
+      ${gs.length?`<p class="lede">Chọn một phần để bắt đầu nghe.</p>${ex.length?ul(ex)+'<h2>Theo phần</h2>':''}${ul(ps)}${FAV.v.length||Object.keys(HEARD.v).length?`<p class="pn-note">Bài yêu thích và số lần nghe chỉ lưu trong trình duyệt này.${Object.keys(HEARD.v).length?' <button type="button" data-pn-clear>Xoá số lần nghe</button>':''}</p>`:''}`:`<p class="lede">${NONE}</p>`}</div></div>`;
     return;
   }
   // Dữ liệu trực tiếp về khi đang nghe: chỉ cập nhật chữ, không động tới trình phát
@@ -459,7 +480,7 @@ function renderRoom(){
   const btn=(k,label,ico,cls='')=>`<button type="button" class="pn-ico ${cls}" data-pn="${k}" aria-label="${label}">${ico}</button>`;
   el.innerHTML=`<div class="pn">${roomTop()}
     <div class="pn-stage"><div class="pn-vid"></div>
-      <div class="pn-side"><div aria-live="polite"><h1></h1><p class="pn-sub"></p><p class="pn-msg"></p></div><div class="pn-text" tabindex="0" role="region" aria-label="Lời"></div></div></div>
+      <div class="pn-side"><div class="pn-head"><div aria-live="polite"><h1></h1><p class="pn-sub"></p><p class="pn-msg"></p></div><span class="pn-fav"></span></div><div class="pn-text" tabindex="0" role="region" aria-label="Lời"></div></div></div>
     <div class="pn-bar" role="group" aria-label="Điều khiển">
       <div class="pn-main">${btn('-1','Bài trước',PI.prev)}${btn('play','Phát',PI.play,'pn-play pn-api')}${btn('1','Bài tiếp theo',PI.next)}</div>
       <div class="pn-seek pn-api"><span class="pn-t">0:00</span><input type="range" min="0" max="0" step="1" value="0" disabled aria-label="Vị trí trong bài"><span class="pn-d">0:00</span></div>
@@ -474,12 +495,13 @@ function renderRoom(){
 function roomInfo(){
   const [,ten,,gt,loi,so]=room.xs[room.i],d=fluteOf(so),n=room.xs.length;
   PN('h1').textContent=PN('.pn-calmbar p').textContent=ten;
+  const fk=trackKey(room.xs[room.i]);if(PN('.pn-fav').dataset.k!==fk){PN('.pn-fav').dataset.k=fk;PN('.pn-fav').innerHTML=favHTML(fk,ten)}
   PN('.pn-sub').innerHTML=[`Bản ${room.i+1} trên ${n}`,d?`<a href="#${hid(d.n)}">${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?esc(so):''].filter(Boolean).join('<i aria-hidden="true">·</i>');
   // Giới thiệu ngắn và lời cùng nằm trong khung cuộn; không có gì thì không hiện khung
   const box=PN('.pn-text'),html=[gt&&!longText(gt)?`<p class="pn-gt">${esc(gt)}</p>`:'',loi?`<p>${esc(loi)}</p>`:'',gt&&longText(gt)?`<p>${esc(gt)}</p>`:''].join('');
   box.hidden=!html;if(room.html!==html){room.html=html;box.innerHTML=html;box.scrollTop=0}
   PN('[data-pn="-1"]').setAttribute('aria-disabled',room.i===0);PN('[data-pn="1"]').setAttribute('aria-disabled',room.i===n-1);
-  PN('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(r[1])}${i===room.i?'<small>Đang nghe</small>':''}</button></li>`).join('');
+  PN('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(r[1])}${i===room.i?'<small>Đang nghe</small>':/nghe-nhieu$/.test(room.id)?`<small>${heardOf(r)} lần</small>`:''}</button></li>`).join('');
 }
 // Đồng bộ nút và thanh trượt theo trình phát, kể cả khi người nghe bấm ngay trên khung YouTube
 function roomState(on){
@@ -495,14 +517,18 @@ function roomVol(v,m){
   const k=String(!!m||v===0);if(b.dataset.on!==k){b.dataset.on=k;b.innerHTML=k==='true'?PI.mute:PI.vol;b.setAttribute('aria-label',k==='true'?'Bật tiếng':'Tắt tiếng')}
 }
 function roomTick(){
-  if(!room||!room.yt)return;const y=room.yt;
+  if(!room||!room.yt)return;const y=room.yt,now=performance.now();
+  // Một lần nghe: phát thật đủ 30 giây (bài ngắn: nửa bài); tua không tính, mỗi lượt mở bài tính một lần
+  if(y.getPlayerState()===1&&!room.counted){room.heard+=Math.min(5000,now-room.at);const d=y.getDuration()||0;
+    if(d&&room.heard>=Math.min(30,d/2)*1000){room.counted=true;const r=room.xs[room.i];HEARD.v={...HEARD.v,[trackKey(r)]:heardOf(r)+1}}}
+  room.at=now;
   if(!room.drag)roomTime(y.getCurrentTime()||0,y.getDuration()||0);
   if(!room.volDrag)roomVol(y.getVolume(),y.isMuted());
 }
 const pnSaved=()=>{try{const v=localStorage.getItem('tieu-am-luong');return v===null?null:+v}catch(e){return null}};
 function roomPlay(i){
   const box=PN('.pn-vid'),msg=PN('.pn-msg');
-  room.i=i;room.drag=false;msg.textContent='';roomInfo();roomTime(0,0);roomState(false);
+  room.i=i;room.heard=0;room.counted=false;room.at=performance.now();room.drag=false;msg.textContent='';roomInfo();roomTime(0,0);roomState(false);
   const u=room.xs[i][2],y=ytId(u),l=y?'':ytList(u),title=room.xs[i][1];
   room.list=!!l;
   // Cùng một trình phát cho các bài sau: trình duyệt điện thoại vẫn cho tự phát
@@ -519,6 +545,7 @@ function roomPlay(i){
         if(!mine())return;
         roomState(e.data===1||e.data===3);roomTick();   // 1 đang phát, 3 đang tải thêm, 0 hết bài
         if(e.data!==0)return;
+        room.heard=0;room.counted=false;   // nghe lại từ đầu tính lượt mới
         if(room.list){const p=e.target.getPlaylist()||[];if(e.target.getPlaylistIndex()<p.length-1)return}
         if(room.i<room.xs.length-1)roomPlay(room.i+1);else msg.textContent=`Đã hết phần “${room.t}”.`},
       onError:()=>{if(!mine())return;roomState(false);roomCalm(false);msg.innerHTML=`Video này không phát được ở đây. <a href="${esc(room.xs[room.i][2])}" target="_blank" rel="noopener">Mở trên YouTube</a>`}
@@ -540,10 +567,11 @@ window.addEventListener('resize',()=>{if(room)roomShift()});
 function roomStop(){if(!room)return;clearInterval(room.timer);room=null;$('v-phong').innerHTML=''}
 $('v-phong').addEventListener('click',e=>{
   const dlg=PN('dialog');
+  if(e.target.closest('[data-pn-clear]')){HEARD.v={};renderRoom();PN('.pn-door h1').focus();return}
   if(dlg&&e.target===dlg){dlg.close();return}
   const b=e.target.closest('button');if(!b||!room)return;
   if(b.dataset.pnI){dlg.close();if(+b.dataset.pnI!==room.i)roomPlay(+b.dataset.pnI);return}
-  const k=b.dataset.pn,y=room.yt;
+  const k=b.dataset.pn,y=room.yt;if(!k)return;
   if(k==='list')dlg.showModal();else if(k==='close')dlg.close();
   else if(k==='calm'||k==='uncalm')roomCalm(k==='calm');
   else if(k==='play')roomToggle();
@@ -858,7 +886,7 @@ async function live(){
 // Trang NgheTieu (bản nhạc). Kiểm tra hàng tiêu đề như trang Anh360; không đọc được thì giữ bản lưu.
 async function liveMusic(){
   try{
-    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:F`;
+    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:G`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
     if(!xs)return;
@@ -871,8 +899,9 @@ function parseMusic(j){
   if(!j.table)return null;
   const v=c=>c==null||c.v==null?'':String(c.v).replace(/\r/g,'').trim(),rows=j.table.rows.map(r=>r.c||[]);
   if(!rows.length||!fold(v(rows[0][1])).startsWith('ten bai')||!fold(v(rows[0][2])).startsWith('link'))return null;
+  const goiY=/goi y/.test(fold(v(rows[0][6])));   // cột G “Thầy gợi ý”: ô có chữ (trừ “Không”) là được gợi ý
   let phan='';   // ô "Phần" để trống: lấy theo dòng phía trên
-  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5])]}).filter(r=>r[1]&&r[2]);
+  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5]),goiY&&v(c[6])&&fold(v(c[6]))!=='khong'?'x':'']}).filter(r=>r[1]&&r[2]);
 }
 
 // Trang Anh360 (ảnh xoay 360°). Kiểm tra hàng tiêu đề để chắc đúng trang: gviz trả về trang đầu tiên nếu tên trang không tồn tại.

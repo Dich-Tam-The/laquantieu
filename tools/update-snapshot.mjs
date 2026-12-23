@@ -22,7 +22,7 @@ const HEADER = `// Bản lưu dự phòng của bảng tính "Tiêu Sách" (Shee
 // Mỗi dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng/ứng dụng, H ghi chú,
 //            J ảnh, K video Thầy đọc kệ, L ảnh 360°, N bộ, O nhóm chức năng, P số hiệu, I mã web (mã QR)]
 // TIEU_SPIN: trang "Anh360", { số hiệu: { f: [link ảnh theo thứ tự xoay], l: true nếu xoay ngược } }.
-// TIEU_NHAC: trang "NgheTieu", mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí].
+// TIEU_NHAC: trang "NgheTieu", mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí, Thầy gợi ý (x)].
 // Không sửa tay nội dung ở đây: tệp này được tools/update-snapshot.mjs làm mới tự động từ Google Sheets.
 `;
 
@@ -75,7 +75,7 @@ async function loadSpin() {
 async function loadMusic() {
   if (process.argv[2]) return null;
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(MUSIC_SHEET)}&range=A1:F`;
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(MUSIC_SHEET)}&range=A1:G`;
     const txt = await (await fetch(url, { headers: { 'cache-control': 'no-cache' } })).text();
     const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
     if (!j.table) return null;
@@ -83,8 +83,9 @@ async function loadMusic() {
     const link = s => s.split(/[\s,]+/).find(x => /^https?:\/\//.test(x)) || '';
     const rows = j.table.rows.map(r => r.c || []);
     if (!rows.length || !fold(v(rows[0][1])).startsWith('ten bai') || !fold(v(rows[0][2])).startsWith('link')) return null;
+    const goiY = /goi y/.test(fold(v(rows[0][6])));
     let phan = '';
-    return rows.slice(1).map(c => { phan = v(c[0]) || phan; return [phan, v(c[1]), link(v(c[2])), v(c[3]), v(c[4]), v(c[5])]; }).filter(r => r[1] && r[2]);
+    return rows.slice(1).map(c => { phan = v(c[0]) || phan; return [phan, v(c[1]), link(v(c[2])), v(c[3]), v(c[4]), v(c[5]), goiY && v(c[6]) && fold(v(c[6])) !== 'khong' ? 'x' : '']; }).filter(r => r[1] && r[2]);
   } catch { return null; }
 }
 
