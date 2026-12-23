@@ -670,7 +670,7 @@ async function room(browser) {
 async function meta(browser) {
   const t = 'meta: ';
   const page = await open(browser);
-  const def = 'La Quán Tiêu · Bộ sưu tập pháp khí của Thầy Trịnh Thắng';
+  const def = 'La Quán Tiêu · Bộ sưu tập pháp khí của TS. Trịnh Thắng';
   for (const [h, re] of [['', new RegExp('^' + def + '$')], ['#phap-khi-027', /^Pháp khí số 027 · .+ — La Quán Tiêu$/], ['#phap-khi-000', /^Pháp khí số 0 · Shaku Hachi · .+ — La Quán Tiêu$/], ['#bo', /^Bộ — La Quán Tiêu$/], ['#ke', /^Kệ — La Quán Tiêu$/], ['#tim-hieu', /^Tìm hiểu — La Quán Tiêu$/], ['#luu-tru', /^Lưu trữ — La Quán Tiêu$/], ['#nghe-tieu', /^Nghe tiêu — La Quán Tiêu$/], ['#khong-gian-3d', /^Không gian 3D — La Quán Tiêu$/]]) {
     await go(page, h, 600);
     ok(t + `tiêu đề ${h || '#'}`, re.test(await page.title()), await page.title());

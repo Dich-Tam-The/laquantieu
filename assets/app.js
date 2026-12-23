@@ -415,7 +415,7 @@ function trackHTML(r,song){
   </article>`;
 }
 function renderMusic(){
-  setMeta(`Nghe tiêu — ${CONFIG.site}`,'Các bài hát Thầy Trịnh Thắng sáng tác cùng tiêu, các bản tiêu thiền và các bản nội lực.');
+  setMeta(`Nghe tiêu — ${CONFIG.site}`,'Các bài hát TS. Trịnh Thắng sáng tác cùng tiêu, các bản tiêu thiền và các bản nội lực.');
   // Dữ liệu không đổi thì không vẽ lại, để không ngắt bản nhạc đang phát
   const key=JSON.stringify([MUSIC,DATA.map(d=>d.n+d.name)]);if(key===musicDrawn)return;musicDrawn=key;
   const gs=musicGroups().filter(g=>g.xs.length||!MUSIC.length);

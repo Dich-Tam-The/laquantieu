@@ -100,7 +100,7 @@ ${body}
 </main>
 <footer class="hs-foot"><div class="hs-in">
   <a href="${up}">La Quán Tiêu</a>
-  <p>Bộ sưu tập pháp khí của Thầy Trịnh Thắng</p>
+  <p>Bộ sưu tập pháp khí của TS. Trịnh Thắng</p>
 </div></footer>
 </body>
 </html>
@@ -115,7 +115,7 @@ function itemPage(d, prev, next) {
   const facts = [['Thể tánh', d.the], ['Giải nghĩa', d.giai], ['Ứng dụng', d.ung], ['Ghi chú', d.note], ['Bộ', d.bo], ['Nhóm chức năng', d.nhom]].filter(x => x[1]);
   const about = [d.the && 'Thể tánh: ' + d.the, d.giai && 'Giải nghĩa: ' + d.giai, d.ung && 'Ứng dụng: ' + d.ung, verse.length && 'Kệ: ' + verse[0].join(', ')]
     .filter(Boolean).map(s => s.replace(/[.\s]+$/, '')).join('. ');
-  const desc = short(`${d.name}, pháp khí số ${NO(d)} trong bộ sưu tập La Quán Tiêu của Thầy Trịnh Thắng.${about ? ' ' + about + '.' : ''}`, 220);
+  const desc = short(`${d.name}, pháp khí số ${NO(d)} trong bộ sưu tập La Quán Tiêu của TS. Trịnh Thắng.${about ? ' ' + about + '.' : ''}`, 220);
   return page({
     up: '../../', path, desc, index: hasContent(d), image: d.anh[0] && img(d.anh[0], 1200),
     title: `${d.name} · Pháp khí số ${NO(d)} · La Quán Tiêu`,
@@ -138,10 +138,10 @@ ${verse.map(p => `<p>${p.map(esc).join('<br>\n')}</p>`).join('\n')}
 /* ---------- Danh sách ---------- */
 const listPage = () => page({
   up: '../', path: 'ho-so/', title: 'Tất cả pháp khí · La Quán Tiêu',
-  desc: `Danh sách ${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của Thầy Trịnh Thắng: số hiệu, danh xưng, thể tánh, giải nghĩa và bài kệ của từng cây tiêu.`,
+  desc: `Danh sách ${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của TS. Trịnh Thắng: số hiệu, danh xưng, thể tánh, giải nghĩa và bài kệ của từng cây tiêu.`,
   ld: { '@context': 'https://schema.org', '@graph': [crumbsLd([['La Quán Tiêu', ''], ['Tất cả pháp khí', 'ho-so/']])] },
   body: `<h1>Tất cả pháp khí</h1>
-<p class="hs-lede">${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của Thầy Trịnh Thắng, xếp theo số hiệu.</p>
+<p class="hs-lede">${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của TS. Trịnh Thắng, xếp theo số hiệu.</p>
 <ul class="hs-list">
 ${items.map(d => { const s = short(d.the || d.giai || (d.ke && 'Kệ: ' + d.ke.split('\n').slice(0, 2).map(l => l.trim()).join(', ')) || '', 90); return `<li><a href="${pad(d.n)}/"><span>${NO(d)}</span><b>${esc(d.name)}</b>${s ? `<small>${esc(s)}</small>` : ''}</a></li>`; }).join('\n')}
 </ul>`
