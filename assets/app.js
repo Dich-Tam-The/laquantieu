@@ -1109,15 +1109,15 @@ initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
 
 /* ---------- Chuyển động riêng của từng trang ----------
-   Trang đầu: thân ánh sáng. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
+   Trang đầu: quầng sáng và vòng âm. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
    Màn hình chạm không có con trỏ: tủ, bài kệ, bản nhạc ở tầm mắt tự sáng lên (--n từ 0 đến 1).
    Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Trừ ánh sáng ở sảnh, không ai chạm thì không vẽ. */
 if(MOTION){
   const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
   const fit=(c,cx)=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);return[w,h]};
 
-  /* Trang đầu: "thân ánh sáng" là một dáng sáng đứng, mềm, một màu ngà ấm, hạ từ trên xuống rồi thở chậm.
-     "Quán âm": mỗi hơi chỉ một vòng âm mờ đi qua. Cố ý không nhiều màu, không nét chồng nhau. Chỉ vẽ khi sảnh còn trên màn hình. */
+  /* Trang đầu: quầng sáng tròn ở giữa, thở chậm; mỗi hơi chỉ một vòng âm mờ đi qua ("quán âm").
+     Cố ý một màu, không nét chồng nhau. Chỉ vẽ khi sảnh còn trên màn hình. */
   const sc=HALL.querySelector('.rings'),sx=sc.getContext('2d'),seal=HALL.querySelector('.seal');
   const BREATH=9;let rg=[],rf=0,rl=0,rt=0,next=2.6;const Q={x:0,tx:0};
   function drawRings(now){
@@ -1125,14 +1125,10 @@ if(MOTION){
     const dt=Math.min(.05,(now-rl)/1000||.016);rl=now;rt+=dt;
     const[w,h]=fit(sc,sx),o=sc.getBoundingClientRect(),c=seal.getBoundingClientRect(),X=c.left-o.left+c.width/2,Y=c.top-o.top+c.height/2,small=w<700,u=small?.6:1;
     Q.x+=(Q.tx-Q.x)*.03;
-    const come=1-Math.pow(1-clamp(rt/2.4),3),br=.84+.16*Math.sin((rt-2.6)/BREATH*Math.PI*2),cy=Y*(.25+.7*come);
-    // Ba lớp sáng lồng nhau: lõi hẹp như thân tiêu, thân, rồi quầng
-    for(const[rx,ry,a,lean]of[[330,.62,.13,34],[120,.66,.12,20],[30,.6,.17,10]]){
-      const R=h*ry*(.6+.4*come);sx.save();sx.translate(X+Q.x*lean,cy);sx.rotate(Q.x*-.018);sx.scale(rx*u*(.94+.06*br)/R,1);
-      const g=sx.createRadialGradient(0,0,0,0,0,R),k=a*br*come;
-      for(const[t,f]of[[0,1],[.2,.8],[.4,.47],[.6,.2],[.8,.05],[1,0]])g.addColorStop(t,`rgba(228,208,164,${(k*f).toFixed(4)})`);
-      sx.fillStyle=g;sx.fillRect(-R,-R,R*2,R*2);sx.restore();
-    }
+    // Quầng sáng tròn, tâm ở chấm vàng, cùng màu vàng trầm với bản không chuyển động (.halo::after)
+    const k=.21*clamp(rt/2.4)*(.86+.14*Math.sin((rt-2.6)/BREATH*Math.PI*2)),R=small?230:340,gx=X+Q.x*14,g=sx.createRadialGradient(gx,Y,0,gx,Y,R);
+    for(const[t,f]of[[0,1],[.2,.82],[.4,.5],[.6,.22],[.8,.06],[1,0]])g.addColorStop(t,`rgba(176,142,58,${(k*f).toFixed(4)})`);
+    sx.fillStyle=g;sx.fillRect(gx-R,Y-R,R*2,R*2);
     if(rt>=next){rg.push({x:X,y:Y,r:0,R:Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y)),a:.17});next=rt+BREATH}
     rg=rg.filter(g=>(g.r+=(small?62:104)*dt)<g.R);
     rg.forEach(g=>{const q=g.r/g.R,a=g.a*clamp(g.r/90)*(1-q),b=10+q*46,r0=Math.max(0,g.r-b),r1=g.r+b;if(a<.003)return;

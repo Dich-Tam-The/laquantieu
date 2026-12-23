@@ -414,8 +414,7 @@ a.vit{display:block}
   background:linear-gradient(180deg,rgba(220,215,202,.75) 0,rgba(176,142,58,.6) 9%,transparent 15%)}
 .hall .halo::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;width:min(34vw,420px);translate:-50% 0;
   background:radial-gradient(50% 50% at 50% 50%,rgba(176,142,58,.16),rgba(176,142,58,.05) 55%,transparent 75%);opacity:.9}
-.motion .hall .halo::after{animation:breathe 9s ease-in-out infinite}
-@keyframes breathe{50%{opacity:.55;transform:scaleY(.96)}}
+.motion .hall .halo::after{display:none} /* khi có chuyển động, quầng sáng do .rings vẽ */
 .motion .hall .halo::before{animation:m-beam 1.8s var(--ease) .1s both}
 @keyframes m-beam{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 /* Nhãn dọc ở mép phải: như số sê-ri của hiện vật */
@@ -949,7 +948,7 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 
 /* ---------- Chuyển động riêng của từng trang (biến --n --lx --ly do app.js gán) ---------- */
 .rings,.nghe-wave{display:none}
-/* Trang đầu: thân ánh sáng sau lời chào */
+/* Trang đầu: quầng sáng và vòng âm sau lời chào */
 .hall .lede{text-wrap:balance}
 .motion .rings{display:block;position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:var(--po,1)}
 /* Bộ sưu tập: ánh đèn soi trong tủ, lan nhẹ sang tủ bên cạnh */

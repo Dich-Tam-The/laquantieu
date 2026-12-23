@@ -732,7 +732,7 @@ async function motion(browser) {
   ok(t + 'Tìm hiểu: cuộn hết trang thì mọi phần đều đã hiện', await p2.$$eval('#v-tim-hieu :is(.mv,.mv-w,.mv-img)', e => e.length > 20 && e.every(x => x.classList.contains('in'))), '');
   const inked = sel => p2.$eval(sel, c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v));
   await go(p2, '', 1500);
-  ok(t + 'trang đầu: thân ánh sáng có vẽ', await inked('.hall .rings'), '');
+  ok(t + 'trang đầu: quầng sáng có vẽ', await inked('.hall .rings'), '');
   await p2.mouse.move(10, 400); await p2.mouse.move(420, 430, { steps: 8 });   // ánh sáng đang chạy thì sang trang khác
   await p2.evaluate(() => { location.hash = '#luu-tru'; });
   ok(t + 'rời trang đầu khi ánh sáng đang chạy: trang không treo', await Promise.race([p2.waitForTimeout(900).then(() => p2.evaluate(() => 1)), new Promise(r => setTimeout(r, 6000, 0))]) === 1, '');
