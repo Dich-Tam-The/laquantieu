@@ -395,7 +395,8 @@ function renderMusic(){
   const gs=musicGroups();
   $('v-nghe').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Nghe tiêu</p><h1 class="title-l" style="margin-top:16px">Tiếng tiêu của Thầy</h1>
-    <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav></header>
+    <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav>
+    ${MUSIC.length?'<a class="cta" href="#phong-nghe">Vào phòng nghe</a>':''}</header>
     ${gs.map(g=>`<section class="bo-group" id="${g.id}" aria-labelledby="${g.id}-t">
       <h2 id="${g.id}-t">${esc(g.t)}<small>${g.xs.length}</small></h2>
       ${g.xs.length?`<div class="tracks">${g.xs.map(r=>trackHTML(r,g.id==='nghe-tieu-bai-hat')).join('')}</div>`:`<p class="track-none">${NONE}</p>`}
@@ -416,6 +417,89 @@ $('v-nghe').addEventListener('click',e=>{
   const src=y?`${y}?rel=0&autoplay=1`:l?`videoseries?list=${l}&autoplay=1`:'';
   box.innerHTML=src?`<iframe src="https://www.youtube-nocookie.com/embed/${esc(src)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(title)}"></iframe>`:mediaHTML(u,'video',title);
   box.querySelector('iframe,a')?.focus();
+});
+
+/* ---------- Phòng nghe: nghe lần lượt các bản trong một phần ----------
+   #phong-nghe: chọn phần; #phong-nghe-tieu-thien…: vào phòng của phần đó. Đầu và chân trang được ẩn (site.css).
+   Trình phát YouTube luôn hiện (quy định của YouTube). iframe_api chỉ để biết lúc hết bài mà sang bài kế;
+   không tải được thì video vẫn phát, người nghe tự bấm “Sau”. */
+let room=null,ytApi=null;
+const ROOM_RE=/^#phong-nghe(-|$)/,roomHash=g=>g.id.replace('nghe-tieu','phong-nghe');
+function loadYT(){
+  return ytApi||(ytApi=new Promise((ok,no)=>{
+    if(window.YT&&window.YT.Player)return ok();
+    window.onYouTubeIframeAPIReady=ok;
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
+    s.onerror=()=>{ytApi=null;s.remove();no(new Error('iframe_api'))};document.head.appendChild(s)}));
+}
+const roomTop=(href,t)=>`<div class="pn-top"><p>Phòng nghe</p><a href="${href}">${t}</a></div>`;
+function renderRoom(){
+  const el=$('v-phong'),gs=musicGroups().filter(g=>g.xs.length),g=gs.find(x=>'#'+roomHash(x)===location.hash);
+  setMeta(`${g?g.t+' · ':''}Phòng nghe — ${CONFIG.site}`,'Phòng nghe tiêu: nghe lần lượt từng bản trong không gian tĩnh.');
+  if(!g){
+    roomStop();
+    el.innerHTML=`<div class="pn">${roomTop('#nghe-tieu','Rời phòng')}
+      <div class="pn-door"><h1 class="title-l">Phòng nghe tiêu</h1>
+      ${gs.length?`<p class="lede">Chọn một phần để bắt đầu nghe.</p><ul>${gs.map(x=>`<li><a href="#${roomHash(x)}"><b>${esc(x.t)}</b><span>${x.xs.length} bản</span></a></li>`).join('')}</ul>`:`<p class="lede">${NONE}</p>`}</div></div>`;
+    return;
+  }
+  // Dữ liệu trực tiếp về khi đang nghe: chỉ cập nhật chữ, không động tới trình phát
+  if(room&&room.id===g.id){
+    const u=room.xs[room.i][2],i=g.xs.findIndex(r=>r[2]===u);
+    if(i>=0){room.xs=g.xs;room.i=i;roomInfo();return}
+  }
+  roomStop();
+  el.innerHTML=`<div class="pn">${roomTop('#nghe-tieu','Rời phòng')}
+    <div class="pn-stage"><div class="pn-vid"></div><div class="pn-text" tabindex="0" role="region" aria-label="Lời"></div></div>
+    <div class="pn-bar"><div class="pn-now" aria-live="polite"><h1></h1><p class="pn-sub"></p><p class="pn-msg"></p></div>
+      <div class="pn-ctl"><button type="button" class="ghost-btn" data-pn="-1">Trước</button><button type="button" class="ghost-btn" data-pn="list" aria-haspopup="dialog">Danh sách</button><button type="button" class="ghost-btn" data-pn="1">Sau</button></div></div>
+    <dialog class="pn-list" aria-labelledby="pn-list-t"><div class="pn-list-h"><h2 id="pn-list-t">${esc(g.t)}</h2><button type="button" data-pn="close">Đóng</button></div><ol></ol>
+      ${gs.length>1?`<p>Phần khác</p><ul>${gs.filter(x=>x!==g).map(x=>`<li><a href="#${roomHash(x)}">${esc(x.t)}</a></li>`).join('')}</ul>`:''}</dialog></div>`;
+  room={id:g.id,t:g.t,xs:g.xs,i:0,yt:null,token:null};
+  roomPlay(0);
+}
+function roomInfo(){
+  const el=$('v-phong'),[,ten,,gt,loi,so]=room.xs[room.i],d=fluteOf(so),n=room.xs.length,q=s=>el.querySelector(s);
+  q('h1').textContent=ten;
+  q('.pn-sub').innerHTML=[`Bản ${room.i+1} trên ${n}`,d?`<a href="#${hid(d.n)}">${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?esc(so):'',gt&&!longText(gt)?esc(gt):''].filter(Boolean).join('<i aria-hidden="true">·</i>');
+  const long=gt&&longText(gt)?gt:'',txt=[loi,long].filter(Boolean),box=q('.pn-text');
+  box.hidden=!txt.length;q('.pn-stage').classList.toggle('has-text',!!txt.length);
+  const html=txt.map(s=>`<p>${esc(s)}</p>`).join('');if(box.innerHTML!==html){box.innerHTML=html;box.scrollTop=0}
+  q('[data-pn="-1"]').setAttribute('aria-disabled',room.i===0);q('[data-pn="1"]').setAttribute('aria-disabled',room.i===n-1);
+  q('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(r[1])}</button></li>`).join('');
+}
+function roomPlay(i){
+  const el=$('v-phong'),box=el.querySelector('.pn-vid'),msg=el.querySelector('.pn-msg');
+  room.i=i;msg.textContent='';roomInfo();
+  const u=room.xs[i][2],y=ytId(u),l=y?'':ytList(u),title=room.xs[i][1];
+  room.list=!!l;
+  // Cùng một trình phát cho các bài sau: trình duyệt điện thoại vẫn cho tự phát
+  if(room.yt&&y){room.yt.loadVideoById(y);box.querySelector('iframe').title=title;return}
+  room.yt=null;const token=room.token={};
+  if(!y&&!l){box.innerHTML=mediaHTML(u,'video',title);return}
+  box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(y?y+'?':'videoseries?list='+l+'&')}rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(title)}"></iframe>`;
+  const fr=box.firstElementChild,mine=()=>room&&room.token===token;
+  loadYT().then(()=>{
+    if(!mine())return;
+    new window.YT.Player(fr,{events:{
+      onReady:e=>{if(mine())room.yt=e.target},
+      onStateChange:e=>{
+        if(!mine()||e.data!==0)return;   // 0 = hết bài
+        if(room.list){const p=e.target.getPlaylist()||[];if(e.target.getPlaylistIndex()<p.length-1)return}
+        if(room.i<room.xs.length-1)roomPlay(room.i+1);else msg.textContent=`Đã hết phần “${room.t}”.`},
+      onError:()=>{if(mine())msg.innerHTML=`Video này không phát được ở đây. <a href="${esc(room.xs[room.i][2])}" target="_blank" rel="noopener">Mở trên YouTube</a>`}
+    }});
+  }).catch(()=>{});
+}
+function roomStop(){if(!room)return;room=null;$('v-phong').innerHTML=''}
+$('v-phong').addEventListener('click',e=>{
+  const dlg=$('v-phong').querySelector('dialog');
+  if(dlg&&e.target===dlg){dlg.close();return}
+  const b=e.target.closest('button');if(!b||!room)return;
+  if(b.dataset.pnI){dlg.close();if(+b.dataset.pnI!==room.i)roomPlay(+b.dataset.pnI);return}
+  const k=b.dataset.pn;
+  if(k==='list')dlg.showModal();else if(k==='close')dlg.close();
+  else if(b.getAttribute('aria-disabled')!=='true')roomPlay(room.i+ +k);
 });
 
 /* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
@@ -477,7 +561,7 @@ function setMeta(t,desc){document.title=t;document.querySelector('meta[name=desc
 
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
-const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-3d'];
+const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-phong','v-3d'];
 let current='',homeScroll=0;
 function canonicalize(){
   const h=location.hash;let m;
@@ -519,11 +603,13 @@ function route(){
   else if(h==='#ke'){view='v-ke';nav='ke'}
   else if(h==='#luu-tru'){view='v-luu-tru';nav='luu-tru'}
   else if(/^#nghe-tieu(-|$)/.test(h)){view='v-nghe';nav='nghe'}
+  else if(ROOM_RE.test(h)){view='v-phong';nav='nghe'}
   else if(h==='#khong-gian-3d'){view='v-3d';nav='3d'}
   else if(h==='#danh-muc')nav='catalogue';
   if(current==='v-home'&&view!=='v-home')homeScroll=window.scrollY;
   if(view!=='v-home'&&$('notice'))$('notice').hidden=true;
   if(view!=='v-nghe')musicStop();
+  if(view!=='v-phong')roomStop();
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.documentElement.dataset.view=view;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav.split(' ').includes(nav))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -535,6 +621,7 @@ function route(){
   else if(view==='v-nghe'){renderMusic();
     const s=h!=='#nghe-tieu'&&$(h.slice(1));   // #nghe-tieu-noi-luc…: mở đúng phần
     if(s)s.scrollIntoView({behavior:current==='v-nghe'&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
+  else if(view==='v-phong'){renderRoom();if(current!=='v-phong'||!quiet)window.scrollTo(0,0)}
   else if(view==='v-3d'){renderGallery();window.scrollTo(0,0)}
   else{
     renderHall();renderList();setMeta(DEF_TITLE,DEF_DESC);
@@ -561,7 +648,7 @@ $('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()}
 document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true})});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':/^#nghe-tieu(-|$)/.test(h)?'v-nghe':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
+const viewOf=h=>/^#phap-khi-\d+$/.test(h)?'v-detail':/^#nghe-tieu(-|$)/.test(h)?'v-nghe':ROOM_RE.test(h)?'v-phong':({'#bo':'v-bo','#the-tanh':'v-bo','#ke':'v-ke','#luu-tru':'v-luu-tru','#khong-gian-3d':'v-3d'})[h]||'v-home';
 window.addEventListener('hashchange',()=>{
   if(!REDUCE&&document.startViewTransition&&current&&viewOf(location.hash)!==current){
     const t=document.startViewTransition(route);const ok=()=>{};t.ready.catch(ok);t.finished.catch(ok);t.updateCallbackDone.catch(ok);
@@ -577,7 +664,8 @@ function onScroll(){
 }
 window.addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});
 // Chiều cao thật của thanh đầu trang (đổi khi menu xuống dòng) cho mọi trang: cột ảnh dính của hồ sơ, khung 3D
-function setMh(){document.documentElement.style.setProperty('--mh',MAST.offsetHeight+'px')}
+function setMh(){if(!MAST.offsetHeight)return;   // phòng nghe ẩn đầu trang
+  document.documentElement.style.setProperty('--mh',MAST.offsetHeight+'px')}
 setMh();window.addEventListener('resize',setMh);window.addEventListener('load',setMh);if(document.fonts)document.fonts.ready.then(setMh);
 
 /* ---------- Khung chung: bảng Bộ sưu tập, menu điện thoại, đi tới số hiệu, hộp tra cứu (giai đoạn 1) ---------- */
@@ -644,7 +732,7 @@ function lookRender(){
   const group=(t,list)=>list.length?`<p class="lq-look__grp" aria-hidden="true">${t}</p><ul class="lq-look__list" role="group" aria-label="${t}">${list.join('')}</ul>`:'';
   if(!q){
     html=`<p class="lq-look__tips">Gõ số hiệu (ví dụ 42), danh xưng, thể tánh hoặc một câu kệ. Tìm không cần dấu.</p>`+
-      group('Đi nhanh',[ZERO()&&opt('#'+hid(0),'0',esc(dname(ZERO())),'Pháp khí ở tâm phòng'),opt('#danh-muc','',"Tất cả pháp khí",DATA.length+' pháp khí'),opt('#ke','','Kệ',DATA.filter(d=>d.ke).length+' bài kệ'),MUSIC.length&&opt('#nghe-tieu','','Nghe tiêu',MUSIC.length+' bản'),opt('#khong-gian-3d','','Phòng trưng bày 3D','')].filter(Boolean));
+      group('Đi nhanh',[ZERO()&&opt('#'+hid(0),'0',esc(dname(ZERO())),'Pháp khí ở tâm phòng'),opt('#danh-muc','',"Tất cả pháp khí",DATA.length+' pháp khí'),opt('#ke','','Kệ',DATA.filter(d=>d.ke).length+' bài kệ'),MUSIC.length&&opt('#nghe-tieu','','Nghe tiêu',MUSIC.length+' bản'),MUSIC.length&&opt('#phong-nghe','','Phòng nghe tiêu',''),opt('#khong-gian-3d','','Phòng trưng bày 3D','')].filter(Boolean));
   }else{
     const num=/^\d{1,3}$/.test(raw)?byN(+raw):null,seenN=new Set(),take=(arr,k=6)=>arr.slice(0,k);
     if(num){html+=group('Số hiệu',[opt('#'+hid(num.n),NO(num),'Đi tới pháp khí số '+NO(num),esc(dname(num))+(num.the?' · <i>'+esc(num.the)+'</i>':''),' lq-opt--go')]);seenN.add(num.n)}
@@ -707,7 +795,7 @@ async function liveMusic(){
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
     if(!xs)return;
-    MUSIC=xs;renderShell();
+    MUSIC=xs;renderShell();if(current==='v-phong')renderRoom();
     if(current==='v-nghe'){const y=window.scrollY;renderMusic();const s=y===0&&location.hash!=='#nghe-tieu'&&$(location.hash.slice(1));if(s)s.scrollIntoView();else window.scrollTo(0,y)}
   }catch(e){}
 }

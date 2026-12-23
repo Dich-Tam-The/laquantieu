@@ -80,6 +80,7 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 - Thứ tự trên website theo thứ tự dòng trong bảng; ở đây được phép sắp xếp, chèn và xoá dòng.
 - Video YouTube để **Công khai** hoặc **Không công khai (Unlisted)**, và phải cho phép nhúng. Video **Riêng tư** không phát được.
 - Mục “Nghe tiêu” chỉ hiện trên menu khi đã có ít nhất một bản nhạc.
+- **Phòng nghe** (`#phong-nghe`): không gian nghe riêng, mỗi lúc một bài, hết bài tự sang bài kế trong cùng phần, theo thứ tự dòng trong bảng. Lời hiện bên cạnh video. Liên kết thẳng: `#phong-nghe-bai-hat`, `#phong-nghe-tieu-thien`, `#phong-nghe-noi-luc`.
 - Liên kết thẳng tới từng phần: `#nghe-tieu-bai-hat`, `#nghe-tieu-tieu-thien`, `#nghe-tieu-noi-luc`.
 
 ## Không gian 3D

@@ -21,7 +21,7 @@ const BASE = `http://127.0.0.1:${port}/`;
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const ONLY = arg('--only') ? arg('--only').split(',') : null;
 const SHOTS = arg('--shots');
-const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'music', 'meta', 'nav', 'motion', 'print', 'live', 'shots'];
+const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'music', 'room', 'meta', 'nav', 'motion', 'print', 'live', 'shots'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const want = s => s === 'shots' ? !!SHOTS && (!ONLY || ONLY.includes(s)) : !ONLY || ONLY.includes(s);
@@ -29,7 +29,7 @@ const VIEWPORTS = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'table
 
 /* Bộ chọn phụ thuộc giao diện hiện tại. Giai đoạn sau: chỉ cập nhật ở đây. */
 const SEL = {
-  views: ['#v-home', '#v-detail', '#v-bo', '#v-ke', '#v-luu-tru', '#v-nghe', '#v-3d'],
+  views: ['#v-home', '#v-detail', '#v-bo', '#v-ke', '#v-luu-tru', '#v-nghe', '#v-phong', '#v-3d'],
   search: '#q',                       // ô tìm trong danh mục
   count: '#count',                    // dòng đếm kết quả
   results: '#rooms a[href^="#phap-khi-"]',
@@ -82,7 +82,7 @@ async function open(browser, vp = VIEWPORTS[0], opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, ...opts });
   if (!opts.live) await ctx.route(/docs\.google\.com/, r => r.abort());
   // Khung nhúng bên ngoài: chỉ kiểm tra mã nhúng được tạo, không tải thật (không phụ thuộc mạng)
-  await ctx.route(/youtube-nocookie\.com|i\.ytimg\.com|drive\.google\.com|sketchfab\.com|vimeo\.com|cdn\.jsdelivr\.net|example\.org/, r => r.abort());
+  await ctx.route(/youtube-nocookie\.com|i\.ytimg\.com|www\.youtube\.com|drive\.google\.com|sketchfab\.com|vimeo\.com|cdn\.jsdelivr\.net|example\.org/, r => r.abort());
   const page = await ctx.newPage();
   const errs = [];
   page.vtSkipped = 0;
@@ -508,6 +508,70 @@ async function music(browser) {
   }
 }
 
+/* ---------- Phòng nghe: iframe_api của YouTube được thay bằng bản giả, để tự phát tín hiệu hết bài / lỗi ---------- */
+async function room(browser) {
+  const t = 'room: ';
+  const loi = Array.from({ length: 40 }, (_, i) => 'Dòng ' + (i + 1)).join('\n');
+  const L = (p, n, id, gt = '', l = '', so = '') => [p, n, 'https://youtu.be/' + id.repeat(11), gt, l, so];
+  const nhac = [L('Bài hát', 'Bài một', 'A', '', loi, '12'), L('Bài hát', 'Bài hai', 'B', 'Giới thiệu ngắn'), L('Bài hát', 'Bài ba', 'C'), ['Tiêu thiền', 'Danh sách', 'https://www.youtube.com/playlist?list=PLabc', '', '', '']];
+  const API = `window.YT={Player:function(f,o){const p=window.__p={ids:[],idx:0,loadVideoById(i){p.ids.push(i)},getPlaylist:()=>['x','y'],getPlaylistIndex:()=>p.idx,fire:(k,d)=>o.events[k]({target:p,data:d})};setTimeout(()=>o.events.onReady({target:p}),0)}};onYouTubeIframeAPIReady();`;
+  const start = async (vp, api = true) => {
+    const p = await open(browser, vp);
+    await p.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(ROWS)};window.TIEU_NHAC=${JSON.stringify(nhac)};` }));
+    if (api) await p.ctx.route(/youtube\.com\/iframe_api/, r => r.fulfill({ contentType: 'application/javascript', body: API }));
+    return p;
+  };
+  const page = await start();
+  const h1 = () => page.textContent('#v-phong h1');
+  const src = () => page.$eval('#v-phong iframe', f => f.getAttribute('src')).catch(() => '');
+  await go(page, '#nghe-tieu', 600);
+  ok(t + 'trang Nghe tiêu có lối vào phòng nghe', !!(await page.$('#v-nghe a[href="#phong-nghe"]')), '');
+  await go(page, '#phong-nghe', 500);
+  const doors = await page.$$eval('#v-phong .pn-door li a', a => a.map(x => x.getAttribute('href')).join(' '));
+  ok(t + 'cửa phòng: chỉ các phần có bài', doors === '#phong-nghe-bai-hat #phong-nghe-tieu-thien', doors);
+  ok(t + 'ẩn đầu trang', await page.evaluate(s => getComputedStyle(document.querySelector(s)).display === 'none', SEL.head), '');
+  await page.click('#v-phong .pn-door li a'); await page.waitForTimeout(700);
+  ok(t + 'vào phần Bài hát: phát bài một', (await h1()) === 'Bài một' && /embed\/AAAAAAAAAAA\?.*autoplay=1.*enablejsapi=1/.test(await src()), await src());
+  ok(t + 'lời hiện bên cạnh, có liên kết pháp khí 012', (await page.textContent('.pn-text')).includes('Dòng 40') && !!(await page.$('.pn-sub a[href="#phap-khi-012"]')), '');
+  ok(t + 'máy tính: cả phòng gọn trong một màn hình', await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), await page.evaluate(() => document.documentElement.scrollHeight));
+  await page.evaluate(() => __p.fire('onStateChange', 1));
+  ok(t + 'đang phát thì không chuyển bài', (await h1()) === 'Bài một', '');
+  await page.evaluate(() => __p.fire('onStateChange', 0));
+  ok(t + 'hết bài tự sang bài kế, cùng trình phát', (await h1()) === 'Bài hai' && (await page.evaluate(() => __p.ids.join())) === 'BBBBBBBBBBB', await h1());
+  ok(t + 'bài không có lời: không có khung lời trống', !(await page.isVisible('.pn-text')), '');
+  await page.evaluate(() => __p.fire('onError', 150));
+  ok(t + 'video không cho nhúng: báo và dẫn sang YouTube', (await page.getAttribute('.pn-msg a', 'href')) === 'https://youtu.be/BBBBBBBBBBB', '');
+  await page.click('[data-pn="1"]');
+  ok(t + 'nút Sau; ở bài cuối nút Sau tắt', (await h1()) === 'Bài ba' && (await page.getAttribute('[data-pn="1"]', 'aria-disabled')) === 'true' && (await page.textContent('.pn-msg')) === '', '');
+  await page.evaluate(() => __p.fire('onStateChange', 0));
+  ok(t + 'hết bài cuối: dừng, có báo hết phần', (await h1()) === 'Bài ba' && /Đã hết phần/.test(await page.textContent('.pn-msg')), '');
+  await page.click('[data-pn=list]'); await page.click('[data-pn-i="0"]');
+  ok(t + 'chọn bài từ danh sách', (await h1()) === 'Bài một' && !(await page.$('#v-phong dialog[open]')), '');
+  await page.click('[data-pn=list]'); await page.click('#v-phong dialog ul a'); await page.waitForTimeout(700);
+  ok(t + 'sang phần khác từ danh sách', /videoseries\?list=PLabc&/.test(await src()), await src());
+  await page.evaluate(() => __p.fire('onStateChange', 0));
+  ok(t + 'danh sách phát: chưa hết danh sách thì chưa báo hết', (await page.textContent('.pn-msg')) === '', '');
+  await page.evaluate(() => { __p.idx = 1; __p.fire('onStateChange', 0); });
+  ok(t + 'danh sách phát: hết video cuối mới báo hết', /Đã hết/.test(await page.textContent('.pn-msg')), '');
+  await page.click('.pn-top a'); await page.waitForTimeout(600);
+  ok(t + 'rời phòng: dừng phát, đầu trang trở lại', !(await page.$('#v-phong iframe')) && (await visibleView(page))[0] === '#v-nghe' && await page.isVisible(SEL.head), '');
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.ctx.close();
+  const off = await start(undefined, false);
+  await go(off, '#phong-nghe-bai-hat', 700); await off.click('[data-pn="1"]');
+  ok(t + 'không tải được iframe_api: vẫn phát và bấm Sau được', /embed\/BBBBBBBBBBB/.test(await off.$eval('#v-phong iframe', f => f.getAttribute('src'))) && !off.errs.length, off.errs.join(' | '));
+  await off.ctx.close();
+  for (const vp of VIEWPORTS) {
+    const p = await start(vp);
+    for (const [n, h] of [['cua', '#phong-nghe'], ['loi', '#phong-nghe-bai-hat'], ['khongloi', '#phong-nghe-tieu-thien']]) {
+      await go(p, h, 900);
+      ok(t + `${vp.name} ${n}: không cuộn ngang`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '');
+      if (SHOTS) { const dir = path.join(__dirname, '..', 'shots', 'site', SHOTS); fs.mkdirSync(dir, { recursive: true }); await p.screenshot({ path: path.join(dir, `${vp.name}-phong-${n}.png`) }); }
+    }
+    await p.ctx.close();
+  }
+}
+
 /* ---------- Tiêu đề trang, mô tả ---------- */
 async function meta(browser) {
   const t = 'meta: ';
@@ -617,7 +681,7 @@ async function shots(browser) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, music, meta, nav, motion, print, live, shots };
+  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, music, room, meta, nav, motion, print, live, shots };
   for (const s of SECTIONS) {
     if (!want(s)) continue;
     try { await run[s](browser); } catch (e) { ok(s + ': chạy xong', false, e.message.split('\n')[0]); }
