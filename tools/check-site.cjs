@@ -436,8 +436,8 @@ async function media(browser) {
   ok(t + 'chọn Bộ Thuỷ → 30 pháp khí', (await page.$$(SEL.results)).length === 30, (await page.$$(SEL.results)).length);
   await go(page, '#bo', 600);
   const boTxt = await page.textContent('#v-bo');
-  const boN = await page.$$eval('#v-bo section', s => s.map(x => x.querySelector('h2').textContent + ':' + x.querySelectorAll('.idx a').length).join('|'));
-  ok(t + 'trang Bộ: cây thuộc hai bộ có mặt ở cả hai, hoa thường gộp một, bỏ cột N', boN === 'Bộ Phong20:20|Bộ Thuỷ30:30' && !/Bộ Cũ/.test(boTxt), boN);
+  const boN = await page.$$eval('#v-bo section', s => s.map(x => x.querySelector('h2').textContent + ':' + x.querySelectorAll('li a').length).join('|'));
+  ok(t + 'trang Bộ: cây thuộc hai bộ có mặt ở cả hai, hoa thường gộp một, bỏ cột N', boN === 'Bộ Phong:20|Bộ Thuỷ:30' && !/Bộ Cũ/.test(boTxt), boN);
   await go(page, '#phap-khi-015', 600);
   ok(t + 'hồ sơ ghi cả hai bộ', /Bộ Phong · Bộ Thuỷ/.test(await page.textContent('#v-detail')), '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));

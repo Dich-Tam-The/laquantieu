@@ -329,22 +329,15 @@ function renderBo(){
   const m=new Map();
   DATA.forEach(d=>d.bo.forEach(b=>{if(!m.has(b))m.set(b,[]);m.get(b).push(d)}));
   const groups=[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi'));
-  // Mã neo duy nhất cho mỗi bộ, kể cả khi hai tên chỉ khác hoa/thường hay dấu
-  const used=new Map(),ids=new Map(groups.map(([t])=>{const s='bo-'+fold(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),k=used.get(s)||0;used.set(s,k+1);return [t,k?s+'-'+(k+1):s]}));
-  const slug=t=>ids.get(t);
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
-    ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}
-    ${groups.length>1?`<nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}</header>
-    ${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
-      <h2 id="${slug(t)}-t">${esc(t)}<small>${ds.length}</small></h2>
-      <div class="idx">${ds.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(dname(d))}</span><span class="w"><span class="num">${NO(d)}</span>${esc(d.the||'')}</span></a>`).join('')}</div>
+    ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}</header>
+    ${groups.map(([t,ds],i)=>`<section class="bo-group" aria-labelledby="bo-${i}">
+      <h2 id="bo-${i}">${t.split(/,\s*/).map(esc).join(', <br>')}</h2>
+      <ul>${ds.map(d=>`<li><a href="#${hid(d.n)}"><span class="num">${NO(d)}</span><span class="k">${esc(dname(d))}</span>${d.the?`<span class="w">${esc(d.the)}</span>`:''}</a></li>`).join('')}</ul>
     </section>`).join('')}
   </div>`;
-  // Mục lục trong trang: cuộn tới bộ, không đổi đường dẫn (giữ #bo)
-  $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
-    document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
-  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
+  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .bo-group li'));
   setMeta(`Bộ — ${CONFIG.site}`,'Các bộ theo chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
@@ -1082,7 +1075,7 @@ initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
 
 /* ---------- Chuyển động riêng của từng trang ----------
-   Trang đầu: quầng sáng và vòng âm. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
+   Trang đầu: quầng sáng và vòng âm. Bộ sưu tập: đèn soi theo con trỏ. Bộ: quầng sáng ở bộ đang xem. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
    Màn hình chạm không có con trỏ: tủ, bài kệ, bản nhạc ở tầm mắt tự sáng lên (--n từ 0 đến 1).
    Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Trừ ánh sáng ở sảnh, không ai chạm thì không vẽ. */
 if(MOTION){
@@ -1153,7 +1146,7 @@ if(MOTION){
     document.documentElement.addEventListener('mouseleave',()=>{if(L){L.on=false;lamp()}});
   }
   /* Màn hình chạm: thứ đang ở tầm mắt sáng lên */
-  let ef=0;const EYE={'v-home':'#rooms .entry .vit,.zero .vit','v-ke':'#v-ke .verses a','v-nghe':'#v-nghe .track','v-bo':'#v-bo .idx a'};
+  let ef=0;const EYE={'v-home':'#rooms .entry .vit,.zero .vit','v-ke':'#v-ke .verses a','v-nghe':'#v-nghe .track','v-bo':'#v-bo .bo-group'};
   function eye(){
     ef=0;const s=EYE[current];if(!s)return;const H=innerHeight,m=H*.46;
     document.querySelectorAll(s).forEach(e=>{const r=e.getBoundingClientRect();if(!r.height||r.bottom<-60||r.top>H+60)return;

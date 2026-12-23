@@ -982,10 +982,30 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   .motion .track .track-vid button img{opacity:calc(.5 + .5*var(--n,.6));scale:calc(1 + .06*var(--n,0));transition:none}
   .motion .track.near .track-play::before,.motion .track.near .track-play::after{animation:t-ring 2.1s ease-out 2}
   .motion .track.near .track-play::after{animation-delay:.7s}
-  .motion #v-bo .idx a>*{opacity:calc(.65 + .35*var(--n,1))}
 }
 /* Nghe tiêu: dải sóng âm và vòng ngân quanh nút phát */
 .motion .nghe-wave{display:block;width:100%;height:clamp(72px,9vw,120px);margin-top:var(--s4)}
 .track-play::before,.track-play::after{content:"";position:absolute;inset:-1px;border:1px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
 @keyframes t-ring{0%{opacity:.75;scale:1}100%{opacity:0;scale:2.3}}
 @media print{.motion .rings,.motion .nghe-wave{display:none}.motion .verses .rv .kl{opacity:1;translate:0 0}}
+
+/* ---------- Bộ: mỗi bộ một khoảng lặng. Tên bộ bên trái, pháp khí bên phải; bộ đang xem có quầng sáng tròn mờ như ở trang đầu ---------- */
+#v-bo .bo-group{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(40px,6vw,96px);padding:clamp(44px,5vw,72px) 0}
+#v-bo .bo-group::before{content:"";position:absolute;z-index:-1;left:12%;top:calc(clamp(44px,5vw,72px) + 44px);width:520px;aspect-ratio:1;translate:-50% -50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(176,142,58,.2),rgba(176,142,58,.1) 40%,rgba(176,142,58,.03) 72%,transparent);opacity:var(--n,0);transition:opacity .9s ease}
+#v-bo .bo-group h2{display:block;padding:0;border:0;font:300 clamp(30px,3vw,44px)/1.25 var(--disp);letter-spacing:0;color:var(--tx-l)}
+#v-bo .bo-group ul{list-style:none;margin:0;padding:0}
+#v-bo .bo-group li a{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);align-items:baseline;column-gap:16px;min-height:52px;padding:12px 0;color:var(--tx-l2);transition:color .4s ease}
+#v-bo .bo-group .num{font:400 14px/1.4 var(--sans);letter-spacing:.08em;color:var(--tx-l3)}
+#v-bo .bo-group .k{font:400 clamp(20px,1.6vw,23px)/1.35 var(--serif)}
+#v-bo .bo-group .w{font:italic 400 17px/1.4 var(--serif);color:var(--tx-l3)}
+#v-bo .bo-group a:hover{color:var(--accent-l)}
+@media(hover:hover) and (pointer:fine){#v-bo .bo-group:hover::before,#v-bo .bo-group:focus-within::before{opacity:1}}
+@media(max-width:759px){
+  #v-bo .bo-group{display:block;padding:36px 0}
+  #v-bo .bo-group::before{left:30%;top:50%;width:420px}
+  #v-bo .bo-group h2{margin-bottom:14px}
+  #v-bo .bo-group li a{grid-template-columns:44px minmax(0,1fr);column-gap:10px}
+  #v-bo .bo-group .w{grid-column:2}
+}
+@media print{#v-bo .bo-group::before{display:none}}
