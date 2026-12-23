@@ -334,7 +334,7 @@ function renderBo(){
   const slug=t=>ids.get(t);
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
-    <p class="lede">${groups.length?`${groups.length} bộ, xếp theo chức năng.`:'Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.'}</p>
+    ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}
     ${groups.length>1?`<nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}</header>
     ${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
       <h2 id="${slug(t)}-t">${esc(t)}<small>${ds.length}</small></h2>
