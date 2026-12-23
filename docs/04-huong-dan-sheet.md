@@ -34,6 +34,9 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 3. Bộ lọc **Có ảnh**, **Có 360°**, **Có video**, **Bộ** và **Nhóm chức năng** tự xuất hiện trên website khi có ít nhất một pháp khí được điền cột tương ứng.
 4. Đường dẫn QR của mỗi pháp khí: `https://dich-tam-the.github.io/laquantieu/c/<Mã web>`, ví dụ `…/c/004`.
 
+5. Thể tánh, giải nghĩa, ứng dụng, ghi chú, kệ **để trống thì website bỏ hẳn phần đó**, không ghi “chưa có”.
+6. **Không ghi ai dâng tiêu.** Nếu lỡ có dòng như “cô A dâng” hoặc “Người dâng: …” ở cột F, G, H thì website và bản lưu tự bỏ dòng đó. Bảng tính chia sẻ công khai, nên vẫn cần xoá trong Sheet.
+
 ## Kiểu chữ trên website
 
 Trong Sheet gõ hoa hay thường đều được, website tự hiện theo một kiểu. Chữ trong Sheet không bị sửa.

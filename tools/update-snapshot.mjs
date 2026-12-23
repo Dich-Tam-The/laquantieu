@@ -37,6 +37,9 @@ async function loadText() {
   return res.text();
 }
 
+// Không lưu, không hiện ai dâng tiêu: bỏ dòng dạng “cô A dâng”, “Người dâng: …”. Giữ giống nhau ở app.js, build-pages.mjs, update-snapshot.mjs.
+const NGUOI_DANG=/^[\s(.]*(?:(?:cô|chú|anh|chị|em|bác|ông|bà|gia đình|đạo hữu|phật tử)\s.{1,60}\s(?:cúng dường|cúng dàng|dâng|tặng|dâng tặng|dâng tiêu|tặng tiêu)|người (?:dâng|tặng)(?:[\s:–-].*)?)[\s).]*$/iu;
+const boNguoiDang=s=>String(s??'').normalize('NFC').split('\n').filter(l=>!NGUOI_DANG.test(l)).join('\n');
 // Chuyển phản hồi gviz thành các dòng, cùng cách với hàm live() trong assets/app.js
 function toRows(txt) {
   const start = txt.indexOf('{'), end = txt.lastIndexOf('}');
@@ -45,7 +48,7 @@ function toRows(txt) {
   if (j.status === 'error' || !j.table) fail('Google Sheets báo lỗi: ' + JSON.stringify(j.errors || j.status));
   const v = c => c == null || c.v == null ? '' : (typeof c.v === 'number' ? c.v : String(c.v));
   return j.table.rows.map((r, i) => [r.c || [], i]).filter(([c]) => v(c[2]) !== '')
-    .map(([c, i]) => [v(c[0]) === '' ? i + 1 : v(c[0]), v(c[2]), v(c[3]), v(c[4]), v(c[5]), v(c[6]), v(c[7]),
+    .map(([c, i]) => [v(c[0]) === '' ? i + 1 : v(c[0]), v(c[2]), v(c[3]), v(c[4]), ...[c[5], c[6], c[7]].map(x => boNguoiDang(v(x))),
       v(c[9]), v(c[10]), v(c[11]), v(c[13]), v(c[14]), v(c[15]), v(c[8])]);
 }
 

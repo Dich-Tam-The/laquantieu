@@ -390,10 +390,17 @@ async function media(browser) {
   row(7)[9] = 'https://example.org/tieu.glb';
   row(8)[9] = 'https://example.org/tu-lieu';
   Object.assign(row(9), { 1: 'BẢN nguyệt tiêu', 2: 'linh vọng HỘI NGUỒN', 3: 'này ai ở Ta Bà\ntiếng trăng', 4: '(cung thỉnh các bậc Thánh Tôn)' });
+  Object.assign(row(50), { 2: '', 3: '', 4: '', 5: 'Dâng hiến về nguồn\ncô Thử Nghiệm dâng', 6: 'Người dâng: Ai Đó', 8: '' });
+  Object.assign(row(51), { 2: '', 3: '', 4: '', 5: '', 6: '', 8: '' });
   // Bộ giả cho số 1–20 và 21–40: gian phải chia theo Bộ, ô chọn Bộ phải hiện, trang Bộ phải có mục lục
   rows.forEach(r => { const n = +r[12]; if (n >= 1 && n <= 20) r[10] = 'Bộ Phong'; else if (n >= 21 && n <= 40) r[10] = 'Bộ Thuỷ'; });
   const spin = { 1: { f: Array.from({ length: 8 }, (_, i) => `http://127.0.0.1:${port}/fake-img-s${i}.png`), l: false }, 3: { f: ['http://127.0.0.1:' + port + '/fake-img-x.png'], l: false } };
   await page.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(rows)};window.TIEU_SPIN=${JSON.stringify(spin)};` }));
+  const muc = () => page.$$eval('#v-detail dt', x => x.map(e => e.textContent).join('|'));
+  await go(page, '#phap-khi-050', 900);
+  ok(t + 'chỉ hiện phần có thông tin; không hiện ai dâng tiêu', (await muc()) === 'Ứng dụng' && !/Thử Nghiệm|Ai Đó|chưa có/i.test(await page.textContent('#v-detail')) && (await page.textContent('#v-detail dd')) === 'Dâng hiến về nguồn' && !(await page.$('#v-detail .verse-room')), await muc());
+  await go(page, '#phap-khi-051', 900);
+  ok(t + 'chỉ có tên: không có mục trống', (await muc()) === '' && !(await page.$('#v-detail .facts-wrap, #v-detail .verse-room')), await muc());
   await go(page, '#phap-khi-009', 900);
   const chu = await page.textContent('#v-detail');
   ok(t + 'kiểu chữ: một kiểu dù Sheet gõ hoa hay thường', ['Bản Nguyệt Tiêu', 'Linh Vọng Hội Nguồn', 'Này ai ở Ta Bà', 'Tiếng trăng', 'Cung thỉnh các bậc Thánh Tôn'].every(x => chu.includes(x)), '');

@@ -24,6 +24,9 @@ const hid=n=>'phap-khi-'+pad(n);
 function clean(s){s=String(s||'').trim().replace(/^\.\s*/,'');const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;
   if(s.startsWith('(')&&s.endsWith(')')&&o===1&&c===1)s=s.slice(1,-1);else{if(o>c&&s.startsWith('('))s=s.slice(1);if(c>o&&s.endsWith(')'))s=s.slice(0,-1)}return s.trim()}
 
+// Không lưu, không hiện ai dâng tiêu: bỏ dòng dạng “cô A dâng”, “Người dâng: …”. Giữ giống nhau ở app.js, build-pages.mjs, update-snapshot.mjs.
+const NGUOI_DANG=/^[\s(.]*(?:(?:cô|chú|anh|chị|em|bác|ông|bà|gia đình|đạo hữu|phật tử)\s.{1,60}\s(?:cúng dường|cúng dàng|dâng|tặng|dâng tặng|dâng tiêu|tặng tiêu)|người (?:dâng|tặng)(?:[\s:–-].*)?)[\s).]*$/iu;
+const boNguoiDang=s=>String(s??'').normalize('NFC').split('\n').filter(l=>!NGUOI_DANG.test(l)).join('\n');
 // Quy tắc kiểu chữ: Sheet gõ hoa hay thường thế nào, web vẫn hiện một kiểu (không sửa dữ liệu gốc).
 // hoaTen: tên gọi và thể tánh, Viết Hoa Đầu Mỗi Từ; giữ số La Mã (II, IV) khi ô không viết hoa toàn bộ.
 // hoaCau: đoạn văn, kệ, lời hát, hoa chữ đầu mỗi dòng, phần sau giữ như Sheet (vì có tên riêng). Dòng là link thì để yên.
@@ -39,7 +42,7 @@ function toItem(r){const src=+r[0];return{
   src, so:String(r[12]??'').trim(), n:NaN, ma:+(String(r[13]??'').trim()||src),
   raw:String(r[1]||'').trim(), name:hoaTen(clean(r[1])),
   the:hoaTen(clean(r[2])), ke:hoaCau(String(r[3]||'').replace(/\r/g,'').trim()),
-  giai:hoaCau(clean(r[4])), ung:hoaCau(clean(r[5])), note:hoaCau(clean(r[6])),
+  giai:hoaCau(clean(boNguoiDang(r[4]))), ung:hoaCau(clean(boNguoiDang(r[5]))), note:hoaCau(clean(boNguoiDang(r[6]))),
   anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
   bo:hoaTen(clean(r[10])), nhom:String(r[11]||'').split(/[;\n]/).map(s=>hoaCau(s.trim())).filter(Boolean),
   spin:[], x360:!!String(r[9]||'').trim()
@@ -264,9 +267,9 @@ function renderDetail(n){
   if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
   const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
-  const fact=(t,val)=>`<div><dt>${t}</dt><dd${val?'':' class="none"'}>${esc(val||NONE)}</dd></div>`;
-  const extra=[['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
-  const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',d.video]];
+  // Có thông tin nào thì hiện phần đó, không ghi "chưa có"
+  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
+  const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',vid]].filter(x=>x[1]);
   $('v-detail').innerHTML=`
   <div class="wrap">
     <nav class="crumbs" aria-label="Vị trí"><span><a href="#danh-muc">Không gian trưng bày</a> &nbsp;/&nbsp; ${esc(label(d))}</span><a href="#luu-tru">Lưu trữ</a></nav>
@@ -282,17 +285,17 @@ function renderDetail(n){
           :`<button class="t360${m.k==='spin'?' tspin':''}" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
           <span class="vis-cap" id="viscap"></span></div>
       </section>
-      <section class="dossier facts-wrap" aria-label="Hồ sơ">
-        <dl class="facts">${fact('Thể tánh',d.the)}${fact('Giải nghĩa',d.giai)}${fact('Ứng dụng',d.ung)}${fact('Ghi chú',d.note)}${extra.map(x=>fact(x[0],x[1])).join('')}</dl>
-        <p class="docs" aria-label="Tư liệu đã có">${docs.map(x=>`<span class="${x[1]?'on':''}">${x[0]}${x[1]?'':' · chưa có'}</span>`).join('')}</p>
-      </section>
+      ${facts.length||docs.length?`<section class="dossier facts-wrap" aria-label="Hồ sơ">
+        ${facts.length?`<dl class="facts">${facts.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:''}
+        ${docs.length?`<p class="docs" aria-label="Tư liệu đã có">${docs.map(x=>`<span class="on">${x[0]}</span>`).join('')}</p>`:''}
+      </section>`:''}
     </div>
   </div>
-  <section class="verse-room" aria-labelledby="t-verse"><div class="wrap">
-    <p class="label">Kệ</p><h2 id="t-verse">${esc(name)}</h2>
-    ${d.ke?`<div class="verse" id="verse">${verseHTML(d.ke)}</div><div class="end" aria-hidden="true"></div>`:`<p class="verse none-v">${NONE}</p>`}
+  ${d.ke||vid?`<section class="verse-room" aria-labelledby="t-verse"><div class="wrap">
+    <p class="label">${d.ke?'Kệ':'Video'}</p><h2 id="t-verse">${esc(name)}</h2>
+    ${d.ke?`<div class="verse" id="verse">${verseHTML(d.ke)}</div><div class="end" aria-hidden="true"></div>`:''}
     ${vid?`<div class="recital"><div class="vid">${mediaHTML(vid,'video','Video · '+name)}</div></div>`:''}
-  </div></section>
+  </div></section>`:''}
   <div class="wrap"><nav class="pager" aria-label="Pháp khí liền kề">
     ${prev?`<a class="prev" href="#${hid(prev.n)}"><span>← Số ${NO(prev)}</span><b>${esc(dname(prev))}</b></a>`:'<span></span>'}
     <a class="home" href="#danh-muc">Toàn bộ pháp khí</a>

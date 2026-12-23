@@ -30,6 +30,9 @@ function clean(s) {
   return s.trim();
 }
 const links = s => String(s || '').split(/[\s,]+/).filter(x => /^https?:\/\//.test(x));
+// Không lưu, không hiện ai dâng tiêu: bỏ dòng dạng “cô A dâng”, “Người dâng: …”. Giữ giống nhau ở app.js, build-pages.mjs, update-snapshot.mjs.
+const NGUOI_DANG=/^[\s(.]*(?:(?:cô|chú|anh|chị|em|bác|ông|bà|gia đình|đạo hữu|phật tử)\s.{1,60}\s(?:cúng dường|cúng dàng|dâng|tặng|dâng tặng|dâng tiêu|tặng tiêu)|người (?:dâng|tặng)(?:[\s:–-].*)?)[\s).]*$/iu;
+const boNguoiDang=s=>String(s??'').normalize('NFC').split('\n').filter(l=>!NGUOI_DANG.test(l)).join('\n');
 // Quy tắc kiểu chữ: Sheet gõ hoa hay thường thế nào, web vẫn hiện một kiểu (không sửa dữ liệu gốc).
 // hoaTen: tên gọi và thể tánh, Viết Hoa Đầu Mỗi Từ; giữ số La Mã (II, IV) khi ô không viết hoa toàn bộ.
 // hoaCau: đoạn văn, kệ, lời hát, hoa chữ đầu mỗi dòng, phần sau giữ như Sheet (vì có tên riêng). Dòng là link thì để yên.
@@ -39,7 +42,7 @@ const hoaCau=s=>String(s||'').normalize('NFC').replace(/^([^\p{L}\p{N}\n]*)(\p{L
 const items = JSON.parse(found[1]).map(r => ({
   src: +r[0], so: String(r[12] ?? '').trim(), shaku: /shaku\s*hachi/i.test(r[1]), n: NaN,
   name: hoaTen(clean(r[1])).replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i, '(').replace(/shaku\s*hachi/ig, 'Shaku Hachi').trim(),
-  the: hoaTen(clean(r[2])), ke: hoaCau(String(r[3] || '').replace(/\r/g, '').trim()), giai: hoaCau(clean(r[4])), ung: hoaCau(clean(r[5])), note: hoaCau(clean(r[6])),
+  the: hoaTen(clean(r[2])), ke: hoaCau(String(r[3] || '').replace(/\r/g, '').trim()), giai: hoaCau(clean(boNguoiDang(r[4]))), ung: hoaCau(clean(boNguoiDang(r[5]))), note: hoaCau(clean(boNguoiDang(r[6]))),
   anh: links(r[7]), video: links(r[8])[0] || '', bo: hoaTen(clean(r[10])),
   nhom: String(r[11] || '').split(/[;\n]/).map(s => hoaCau(s.trim())).filter(Boolean).join(' · ')
 })).sort((a, b) => a.src - b.src);

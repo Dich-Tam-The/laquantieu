@@ -226,7 +226,6 @@ p{margin:0}
 .facts div{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr);gap:var(--s4);padding:18px 0;border-bottom:1px solid var(--line)}
 .facts dt{font:500 15px/1.5 var(--serif);font-size:17px;color:var(--tx-2)}
 .facts dd{margin:0;font:300 15.5px/1.7 var(--sans);color:var(--tx);white-space:pre-line}
-.facts dd.none{font:italic 400 16px/1.6 var(--serif);color:var(--tx-2)}
 @media(max-width:520px){.facts div{grid-template-columns:1fr;gap:4px}}
 .docs{margin-top:var(--s4);display:flex;flex-wrap:wrap;gap:6px 18px;font:400 12px/1.5 var(--sans);color:var(--tx-2);letter-spacing:.04em}
 .docs span::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;border:1px solid var(--tx-2);border-radius:50%;vertical-align:1px}
@@ -316,11 +315,10 @@ a.vit{display:block}
 .sheet .facts-wrap{grid-area:facts}
 @media(max-width:900px){.sheet{grid-template-areas:"head" "vis" "facts";grid-template-rows:none}.sheet .visual{position:static}.visual .vit{aspect-ratio:1;max-height:none}}
 .facts{margin-top:var(--s2)}
-.facts div:first-child dd:not(.none){font:400 clamp(20px,1.8vw,23px)/1.5 var(--serif)}
+.facts div:first-child dd{font:400 clamp(20px,1.8vw,23px)/1.5 var(--serif)}
 .record .label{font:500 11px/1.4 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--tx-2)}
 .verse-room .label{color:var(--tx-l3)}
 .sheet{row-gap:var(--s4)}
-.verse.none-v{font:italic 400 19px/1.6 var(--serif);color:var(--tx-l2)}
 .pager a>span{font:400 12px/1.4 var(--sans);letter-spacing:.08em;color:var(--tx-2)}
 .record .crumbs{border-bottom:1px solid var(--line);margin-bottom:var(--s5)}
 @media(max-width:640px){.crumbs>a{display:none}}
