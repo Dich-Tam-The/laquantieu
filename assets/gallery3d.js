@@ -19,12 +19,12 @@ import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
-// Bản “Ấm 1” (22/12/2026): nền, đá, rãnh, đèn đất, sàn và tường ngả nhẹ sang đỏ rượu; đèn, vàng, ngà giữ nguyên.
+// Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A, đá và tường ngả ô liu, ánh sáng là vàng trầm --accent #C7A447.
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
 const C = {
-  bg: '#120A09', wood: '#211811', bronze: '#60452D', gold: '#B18A5C', ivory: '#E6D5B9',
-  rod: '#B3A288', rodDim: '#4A3B2D', hover: '#D6C4A6', pick: '#E6D5B9',
-  stone: '#1E1311', groove: '#0C0605', plinth: '#3A2919', label: '#A8957A'
+  bg: '#0D0E0A', wood: '#1A1A13', bronze: '#6B5733', gold: '#C7A447', ivory: '#E6D6A6',
+  rod: '#B3A57F', rodDim: '#403C2C', hover: '#D8C792', pick: '#E6D6A6',
+  stone: '#171812', groove: '#080905', plinth: '#332D1B', label: '#8F8458'
 };
 const ROD_H = 1.6, ROD_R = 0.022, PER_RING = 50, R0 = 3.2, GAP = 2.0;
 // 150 cây đầu đứng trên ba vòng; từ số 151 trở đi đặt rải rác quanh phòng, ngoài vòng thứ ba
@@ -104,9 +104,9 @@ export function mount(root, items, opts = {}) {
      D trung tâm: một đèn điểm ấm trên Shaku Hachi số 0, cùng vũng sáng lớn quanh bệ.
      E chân trụ: vũng sáng ấm dưới mỗi trụ (lớp cộng sáng phẳng, không phải đèn thật).
      F kiến trúc: ánh champagne hắt gián tiếp từ khe giấu dưới chân tường, loang lên tường và ra mặt sàn. */
-  scene.add(new THREE.HemisphereLight('#EADBC2', '#140A09', 0.45));
-  const key = new THREE.DirectionalLight('#EFDDC2', 0.85); key.position.set(1.5, 12, 3); scene.add(key);
-  const center = new THREE.PointLight('#E8CFA6', 1.6, 5.5, 1.6); center.position.set(0, 3.6, 0); scene.add(center);
+  scene.add(new THREE.HemisphereLight('#E6DFC8', '#0C0D08', 0.45));
+  const key = new THREE.DirectionalLight('#EBDFC2', 0.85); key.position.set(1.5, 12, 3); scene.add(key);
+  const center = new THREE.PointLight('#EBCF8E', 1.6, 5.5, 1.6); center.position.set(0, 3.6, 0); scene.add(center);
 
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, {
@@ -139,7 +139,7 @@ export function mount(root, items, opts = {}) {
   function floorLabel(text, r) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192;
     const g = cv.getContext('2d'); g.fillStyle = C.label; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '400 112px "Cormorant Garamond", Georgia, serif'; g.fillText(text, 512, 100);
+    g.font = '400 104px "Newsreader", Georgia, serif'; g.fillText(text, 512, 100);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.49), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, fog: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, r - 0.72); return m;
@@ -158,7 +158,7 @@ export function mount(root, items, opts = {}) {
     g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const marker = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spotTex, color: '#E3CDA8', transparent: true, opacity: 0,
+  const marker = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spotTex, color: '#E3C987', transparent: true, opacity: 0,
     depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.name = 'spot'; marker.renderOrder = 1; scene.add(marker);
   let markA = 0, markT = 0;
@@ -173,7 +173,7 @@ export function mount(root, items, opts = {}) {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const POOL = new THREE.Color('#DCC29C');  // pha giữa vàng ấm và ngà, không tươi
+  const POOL = new THREE.Color('#E2BC76');  // pha giữa vàng ấm và ngà, không tươi
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const PC = new THREE.Color(), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -207,7 +207,7 @@ export function mount(root, items, opts = {}) {
     const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N * N; i++) {
       const v = base + (rn() - 0.5) * amp;
-      im.data[i * 4] = v * (warm ? 1.06 : 1); im.data[i * 4 + 1] = v * (warm ? 0.95 : 1); im.data[i * 4 + 2] = v * (warm ? 0.84 : 1); im.data[i * 4 + 3] = 255;
+      im.data[i * 4] = v * (warm ? 1.02 : 1); im.data[i * 4 + 1] = v * (warm ? 0.99 : 1); im.data[i * 4 + 2] = v * (warm ? 0.86 : 1); im.data[i * 4 + 3] = 255;
     }
     g.putImageData(im, 0, 0);
     for (let k = 0; k < 70; k++) {
@@ -224,7 +224,7 @@ export function mount(root, items, opts = {}) {
   const woodTex = (() => {
     const W = 1024, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'); let x = 3; const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = 'rgb(128,104,84)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgb(116,108,82)'; g.fillRect(0, 0, W, H);
     for (let k = 0; k < 420; k++) { const px = rn() * W, w = 1 + rn() * 6; g.fillStyle = rn() < 0.5 ? `rgba(0,0,0,${0.05 + rn() * 0.12})` : `rgba(255,236,210,${0.03 + rn() * 0.05})`; g.fillRect(px, 0, w, H); }
     const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   })();
@@ -243,7 +243,7 @@ export function mount(root, items, opts = {}) {
     const rep = R_WALL / 2.2;
     stoneMap.repeat.set(rep, rep); stoneRough.repeat.set(rep, rep);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(R_WALL + 0.05, 160),
-      new THREE.MeshStandardMaterial({ color: '#433029', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
+      new THREE.MeshStandardMaterial({ color: '#35352A', map: stoneMap, roughnessMap: stoneRough, roughness: 0.86, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; floor.name = 'floor'; world.add(floor);
     // Ba rãnh tròn đồng tâm đúng bán kính ba vòng: lòng rãnh tối, đáy rãnh có một dải sáng hắt rất mảnh, quanh đó loang nhẹ
     grooves = [];
@@ -265,10 +265,10 @@ export function mount(root, items, opts = {}) {
       return 1 - 0.45 * e;
     });
     wallMesh = new THREE.Mesh(wallGeo,
-      new THREE.MeshStandardMaterial({ color: '#9C7564', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
+      new THREE.MeshStandardMaterial({ color: '#8C7C58', map: woodTex, vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.BackSide }));
     woodTex.repeat.set(Math.round(R_WALL * 1.2), 1);
     wallMesh.position.y = WALL_H / 2; wallMesh.name = 'wall'; world.add(wallMesh);
-    // Lớp phủ đúng màu nền ở nửa trên mặt tường (tường gỗ phía sau vẫn đặc): mép trên tan vào nền đen nâu, không còn đường viền
+    // Lớp phủ đúng màu nền ở nửa trên mặt tường (tường gỗ phía sau vẫn đặc): mép trên tan vào nền đen ô liu, không còn đường viền
     const veilGeo = new THREE.CylinderGeometry(R_WALL - 0.005, R_WALL - 0.005, WALL_H, 200, 10, true), vp = veilGeo.attributes.position, va = new Float32Array(vp.count * 4);
     for (let i = 0; i < vp.count; i++) {
       const h = (vp.getY(i) + WALL_H / 2) / WALL_H, t = Math.min(1, Math.max(0, (h - 0.42) / 0.58));
@@ -279,10 +279,10 @@ export function mount(root, items, opts = {}) {
     veil.position.y = WALL_H / 2; veil.renderOrder = 2; veil.name = 'wall-veil'; world.add(veil);
     // Hắt sáng từ khe giấu dưới chân tường: loang lên mặt tường và ra mặt sàn, mờ dần, không thấy nguồn
     const up = new THREE.Mesh(fade(new THREE.CylinderGeometry(R_WALL - 0.01, R_WALL - 0.01, 0.95, 200, 6, true), (x, y) => { const k = 1 - (y + 0.475) / 0.95; return k * k; }),
-      washMat('#C9A97E', 0.3, THREE.BackSide));
+      washMat('#CFAA66', 0.3, THREE.BackSide));
     up.position.y = 0.475; up.renderOrder = 1; up.name = 'wash';
     const out = new THREE.Mesh(fade(new THREE.RingGeometry(R_WALL - 1.4, R_WALL, 200, 6), (x, y) => { const k = 1 - (R_WALL - Math.hypot(x, y)) / 1.4; return k * k; }),
-      washMat('#C9A97E', 0.13, THREE.FrontSide));
+      washMat('#CFAA66', 0.13, THREE.FrontSide));
     out.rotation.x = -Math.PI / 2; out.position.y = 0.003; out.renderOrder = 1; out.name = 'wash';
     world.add(up, out);
   }

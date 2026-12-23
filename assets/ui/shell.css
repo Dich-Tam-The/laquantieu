@@ -1,7 +1,7 @@
 /* ============================================================
    LA QUÁN TIÊU · Khung chung: đầu trang, bảng Bộ sưu tập, menu điện thoại, hộp tra cứu, chân trang
    (giai đoạn 1, 22/12/2026). Mọi lớp có tiền tố lq- để không va chạm với lớp cũ trong site.css.
-   Dùng biến trong ui/tokens.css. Không có quy tắc nào chạm vào #v-3d.
+   Dùng biến trong ui/tokens.css. Phòng 3D dùng đúng đầu trang này, không có bản riêng.
    ============================================================ */
 
 /* ---------- Đầu trang ---------- */
@@ -79,21 +79,6 @@ body.lq-lock{overflow:hidden}
 @media(min-width:960px){.lq-menu{display:none!important}}
 /* Năm mục menu ở khổ hẹp: ô tra cứu nhường chỗ, chữ menu và nút 3D giữ nguyên cỡ */
 @media(min-width:960px) and (max-width:1100px){.lq-nav{gap:0}.lq-nav__a{flex:none;white-space:nowrap}.lq-nav__a svg,.lq-3d,.lq-3d__dot{flex:none}.lq-find{width:auto;min-width:0}.lq-find__t,.lq-find kbd{display:none}}
-
-/* ---------- Đầu trang trên phòng 3D: đen sâu hơn, nút 3D vàng ---------- */
-html[data-view=v-3d] .lq-head{background:var(--than);color:var(--nga);border-bottom-color:var(--than-vach)}
-html[data-view=v-3d] .lq-logo{color:var(--nga)}
-html[data-view=v-3d] .lq-nav__a{color:var(--nga-2)}
-html[data-view=v-3d] .lq-nav__a:hover,html[data-view=v-3d] .lq-nav__a[aria-expanded=true]{color:var(--nga)}
-html[data-view=v-3d] .lq-nav__a::after{background:var(--nga)}
-html[data-view=v-3d] .lq-find{background:var(--than-2);border-color:var(--than-vach);color:var(--nga-3)}
-html[data-view=v-3d] .lq-find:hover{border-color:var(--nga-3)}
-html[data-view=v-3d] .lq-find kbd{background:var(--than);border-color:var(--than-vach);color:var(--nga-2)}
-html[data-view=v-3d] .lq-3d{background:var(--cham);border-color:var(--cham);color:var(--than)!important}
-html[data-view=v-3d] .lq-3d[aria-current=page]{box-shadow:none}
-html[data-view=v-3d] .lq-ico{color:var(--nga)}
-html[data-view=v-3d] .lq-ico:hover{border-color:var(--than-vach)}
-html[data-view=v-3d] .lq-head :focus-visible{outline-color:var(--cham-h)}
 
 /* ---------- Hộp tra cứu ---------- */
 .lq-look{width:min(680px,calc(100% - 24px));max-height:min(720px,calc(100svh - 48px));margin:max(24px,8svh) auto auto;padding:0;border:1px solid var(--vach);border-radius:2px;background:var(--giay);color:var(--muc);

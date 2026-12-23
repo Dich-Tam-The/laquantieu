@@ -260,14 +260,16 @@ async function shell(browser) {
   await page.keyboard.press('Escape');
   // Đầu trang ban đêm trên phòng 3D
   await go(page, '#khong-gian-3d', 800);
-  // Màu chuẩn đọc từ biến trong ui/tokens.css (--than: đầu trang trên 3D, --giay: đầu trang thường), không ghi cứng
+  // Màu chuẩn đọc từ biến trong ui/tokens.css (--giay: đầu trang, giống nhau ở mọi trang kể cả phòng 3D), không ghi cứng
   const tok = v => page.evaluate(v => { const d = document.createElement('i'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue(v); document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, v);
-  const bg = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head), than = await tok('--than');
-  ok(t + 'phòng 3D: đầu trang nền than', bg === than, bg + ' / ' + than);
+  const bg = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head), giay = await tok('--giay');
+  ok(t + 'phòng 3D: đầu trang cùng nền với các trang khác', bg === giay, bg + ' / ' + giay);
+  const g = await page.evaluate(() => { const c = (s, k) => getComputedStyle(document.querySelector(s))[k], l = s => Math.round(document.querySelector(s).getBoundingClientRect().left); return [c('.g3d', 'backgroundColor') === c('body', 'backgroundColor'), /Noto Serif Display/.test(c('.g3d-head h1', 'fontFamily')), c('.g3d-head h1', 'textTransform') === 'none', Math.abs(l('.g3d-head') - l('.lq-logo')) <= 6].join() });
+  ok(t + 'phòng 3D: nền, phông tiêu đề và mép trái trùng với toàn web', g === 'true,true,true,true', g);
   ok(t + 'phòng 3D: nút Phòng 3D đánh dấu đang mở', !!(await page.$(SEL.navCurrent('3d'))), '');
   await go(page, '#ke', 600);
-  const bg2 = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head), giay = await tok('--giay');
-  ok(t + 'rời phòng 3D: đầu trang về nền thường', bg2 === giay && bg2 !== than, bg2 + ' / ' + giay);
+  const bg2 = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head);
+  ok(t + 'rời phòng 3D: đầu trang giữ nguyên nền', bg2 === giay, bg2 + ' / ' + giay);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
 
@@ -756,8 +758,8 @@ async function motion(browser) {
   await p2.ctx.close();
   // Con trỏ: một quầng sáng dùng chung, tới nơi rồi đứng yên (không vẽ khi rảnh)
   const p5 = await open(browser);
-  for (const h of ['', '#danh-muc', '#bo', '#ke', '#nghe-tieu', '#tim-hieu', '#luu-tru']) {
-    await go(p5, h, 500); await p5.mouse.move(300, 300); await p5.mouse.move(700, 500, { steps: 4 }); await p5.waitForTimeout(1300);
+  for (const h of ['', '#danh-muc', '#bo', '#ke', '#nghe-tieu', '#tim-hieu', '#khong-gian-3d', '#luu-tru']) {
+    await go(p5, h, 500); await p5.mouse.move(300, 300); await p5.mouse.move(700, 500, { steps: 4 }); await p5.waitForTimeout(/3d/.test(h) ? 4000 : 1300);
     const c = await p5.evaluate(() => { const e = document.querySelectorAll('.cur'), b = e[0].getBoundingClientRect(); return [e.length, Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), getComputedStyle(e[0]).opacity > .5].join() });
     ok(t + `con trỏ ở ${h || 'trang đầu'}: đúng một quầng sáng, đi theo chuột`, c === '1,700,500,true', c);
   }

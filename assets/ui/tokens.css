@@ -2,15 +2,14 @@
    LA QUÁN TIÊU · Biến thiết kế “Dark Mineral – Inner Gold” (giai đoạn 1, 22/12/2026)
    ------------------------------------------------------------
    Nền đen ô liu như khoáng thạch; vàng trầm là ánh sáng bên trong, dùng ít: tương tác, số hiệu.
-   Xanh khoáng dành cho các phòng riêng (Kệ, phòng 3D). Không trắng, không kem, không đỏ.
+   Xanh khoáng dành cho phòng Kệ. Không trắng, không kem, không đỏ.
    Tên biến giữ như bản “Ngày và Đêm” để khung chung không phải đổi cấu trúc;
-   mọi biến mang tên MỚI, không trùng biến cũ của site.css (--bg, --tx, --accent, --serif…),
-   và không chạm tới phòng 3D (biến cũ của 3D cố định trong g3d.css).
+   mọi biến mang tên MỚI, không trùng biến của site.css (--bg, --tx, --accent, --serif…), là các biến phòng 3D cũng dùng.
    Tỉ lệ tương phản ghi trong ngoặc là so với nền #0D0E0A (chữ thường cần ≥ 4.5).
    ============================================================ */
 :root{
   /* Gốc khoáng */
-  --ink-0:#080804;       /* đen sâu nhất: chân trang, đầu trang phòng 3D */
+  --ink-0:#080804;       /* đen sâu nhất: chân trang */
   --teal:#122C2E;        /* xanh khoáng */
   --teal-2:#0D2123;      /* xanh phòng Kệ */
   --bronze:#6B5733;      /* đồng cổ: đường kẻ nhấn */
@@ -28,7 +27,7 @@
   --cham:#B08E3A;        /* tương tác: nút chính, liên kết, tiêu điểm (6.3) */
   --cham-h:#C7A447;      /* tương tác khi rê chuột */
   --son:#C7A447;         /* số hiệu và dấu nhận diện (8.1) */
-  /* Đêm sâu (chân trang, phòng 3D) */
+  /* Đêm sâu (chân trang) */
   --than:#080804;
   --than-2:#13140F;
   --than-vach:rgba(220,215,202,.14);

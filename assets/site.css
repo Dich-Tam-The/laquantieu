@@ -9,7 +9,7 @@
    - Một nút đặc mỗi màn hình (nền óc chó #3A2513, viền vàng trầm mảnh); còn lại là nút viền hoặc liên kết gạch chân.
    - Tiêu đề lớn: Noto Serif Display, viết thường. Chữ có chân cho lời dẫn, kệ, danh xưng: Newsreader.
      Cả hai đặt dấu tiếng Việt đúng ở cỡ lớn.
-   - Tên biến giữ như cũ để không đổi cấu trúc; phòng 3D có bản biến riêng, cố định trong g3d.css.
+   - Tên biến giữ như cũ để không đổi cấu trúc; phòng 3D dùng chung các biến này.
    Tương phản (WCAG), trên #0D0E0A: chữ 13.5 · phụ 8.1 · siêu dữ liệu 6.3 · vàng 8.1.
      Phòng đọc, ở lõi xanh sáng nhất #172B33: chữ 10.2 · phụ 6.1 · siêu dữ liệu 4.75 · vàng 6.2. Chữ #DCD7CA trên nút #3A2513: 10.0.
    ============================================================ */

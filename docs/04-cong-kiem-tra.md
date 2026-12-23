@@ -63,6 +63,8 @@ node tools/check-3d-style.cjs 8774 check shots/3d-style.json
 
 Mốc được ghi trên mã chưa sửa bằng `save`. Lệch một thuộc tính là báo lỗi. Ngoại lệ duy nhất là chiều cao khung 3D, được phép đổi theo đầu trang (thay đổi số 4 đã duyệt ngày 22/12/2026). Thêm `--strict` để so cả chiều cao.
 
+**Từ 24/12/2026 phòng 3D dùng chung màu, phông và mép lề với toàn web, nên mốc cũ không còn đúng: muốn dùng lại lệnh này thì ghi mốc mới bằng `save` trước.**
+
 Mốc được ghi lại một lần ở giai đoạn 1, ngày 22/12/2026, sau khi duyệt: trên máy tính bảng (820px), đầu trang mới chỉ còn một dòng (61px thay vì 129px), nên khung 3D cao thêm 68px. Ngoài chiều cao đó, không thuộc tính nào trong `#v-3d` thay đổi. Mốc cũ được giữ trong thư mục nháp của phiên làm việc, không đưa lên git.
 
 ## Cổng 3 · Phòng 3D trùng từng điểm ảnh

@@ -700,7 +700,9 @@ function renderGallery(){
   setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
-  import('./gallery3d.js?v=20261222a').then(m=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
+  const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
+  Promise.all([import('./gallery3d.js?v=20261224o'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
@@ -1181,7 +1183,7 @@ if(MOTION){
   const HOT='a,button,select,input,summary,label,[role=button],[role=tab]';
   function light(now){
     lf=0;if(!L)return;const dt=Math.min(.1,Math.max(.004,(now-lt)/1000));lt=now;
-    const show=L.on&&current!=='v-phong'&&current!=='v-3d',to=show&&L.hot?.62:1;
+    const show=L.on&&current!=='v-phong',to=show&&L.hot?.62:1;
     cx+=(L.x-cx)*pace(.16,dt);cy+=(L.y-cy)*pace(.16,dt);cs+=(to-cs)*pace(.12,dt);
     cur.style.transform=`translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0) scale(${cs.toFixed(3)})`;cur.style.opacity=show?(L.hot?1:.8):0;
     const near=(q,f)=>setN([...document.querySelectorAll(q)].map(e=>[e,e.getBoundingClientRect()]).filter(([,b])=>b.bottom>-40&&b.top<innerHeight+40).map(([e,b])=>[e,L.on?f(b).toFixed(2):'']));
@@ -1192,7 +1194,7 @@ if(MOTION){
   const lamp=()=>{if(L&&!lf){lt=performance.now()-16;lf=requestAnimationFrame(light)}};
   if(FINE){
     cur=document.createElement('div');cur.className='cur';cur.setAttribute('aria-hidden','true');document.body.append(cur);
-    addEventListener('pointermove',e=>{if(!L){cx=e.clientX;cy=e.clientY}L={x:e.clientX,y:e.clientY,on:true,hot:!!(e.target.closest&&e.target.closest(HOT))};lamp();read()},{passive:true});
+    addEventListener('pointermove',e=>{if(!L){cx=e.clientX;cy=e.clientY}L={x:e.clientX,y:e.clientY,on:true,hot:!!(e.target.closest&&e.target.closest(HOT))||e.target.style?.cursor==='pointer'};lamp();read()},{passive:true});
     document.documentElement.addEventListener('mouseleave',()=>{if(L){L.on=false;lamp();read()}});
   }
   /* Lời giới thiệu và lời kệ trong hồ sơ: câu ở tầm mắt (hoặc ngang con trỏ) sáng lên, các câu khác dịu xuống */

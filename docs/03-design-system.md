@@ -8,7 +8,7 @@ Bảng màu đọc từ các bức tranh tham chiếu của chủ website: đen 
 Không dùng: trắng, kem, be, xám lạnh, xanh cyan, đỏ, neon, kính mờ, lớp vân phủ.
 
 Mã nguồn: `assets/ui/tokens.css` và `assets/ui/shell.css` (khung chung: đầu trang, bảng Bộ sưu tập, menu, hộp tra cứu, chân trang),
-`assets/site.css` (thân trang), `assets/g3d.css` (phòng 3D, biến riêng, cố định), `assets/app.js` (dữ liệu & hiển thị),
+`assets/site.css` (thân trang), `assets/g3d.css` (phòng 3D, dùng chung biến màu và phông), `assets/app.js` (dữ liệu & hiển thị),
 `assets/gallery3d.js` (không gian 3D), `data/snapshot.js` (bản lưu dự phòng).
 
 ## 1. Màu sắc
@@ -30,14 +30,14 @@ Thân trang (`site.css`, tên biến giữ như cũ):
 
 Khung chung (`ui/tokens.css`): cùng giá trị, tên riêng (`--giay`, `--muc`, `--cham`, `--son`, `--than`…). Nút chính của khung là nền vàng #B08E3A, chữ đen (6.3:1).
 
-Phòng 3D: bảng “Sacred Zen” bản **Ấm 1** trong `gallery3d.js`. Nền, đá, rãnh, đèn đất, sàn, tường ngả nhẹ sang đỏ rượu; đèn, vàng, ngà giữ như gốc. Phòng 3D cố ý giữ một bản ấm riêng, khác website.
+Phòng 3D (24/12/2026): **cùng màu, phông, mép lề và đầu trang với toàn web**. Khung giao diện dùng chung biến của `site.css`; màu trong cảnh nằm ở bảng `C` của `gallery3d.js`: nền đúng `--bg`, đá và tường ô liu đen, ánh sáng vàng trầm. Nút điều khiển theo kiểu menu đầu trang, góc khung 2px. Bản ấm đỏ rượu trước đây đã bỏ.
 
 ## 2. Chữ
 
 - **Noto Serif Display, viết thường**: tiêu đề lớn (sảnh, các trang, danh xưng trong hồ sơ) và số hiệu chờ ảnh trong hốc.
 - **Newsreader**: “giọng” của pháp khí: danh xưng trong danh sách, thể tánh, kệ, lời dẫn; logo và khung chung.
 - **Be Vietnam Pro 500**: điều hướng, nhãn, nút, số liệu. Nhãn 11–12px viết hoa, giãn chữ .12–.18em.
-- Cả hai phông có chân đặt dấu tiếng Việt đúng ở cỡ lớn (Cormorant Garamond chỉ còn dùng cho nhãn trong phòng 3D).
+- Cả hai phông có chân đặt dấu tiếng Việt đúng ở cỡ lớn.
 - Số luôn ở dạng **số đứng** (lining).
 - Thang cỡ chữ: display 48–128px · title-l 36–64px · title-m 26–36px · lede 20–26px · thân bài 16px · nhãn 11–12px.
 
