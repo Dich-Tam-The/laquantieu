@@ -724,7 +724,7 @@ function route(){
     const s=h!=='#nghe-tieu'&&$(h.slice(1));   // #nghe-tieu-noi-luc…: mở đúng phần
     if(s)s.scrollIntoView({behavior:current==='v-nghe'&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
   else if(view==='v-tim-hieu'){
-    setMeta(`Tìm hiểu — ${CONFIG.site}`,'Thầy Trịnh Thắng là ai, Dịch Tâm Thể là gì, La Quán Tiêu là gì.');
+    setMeta(`Tìm hiểu — ${CONFIG.site}`,'Giới thiệu TS. Trịnh Thắng, Dịch Tâm Thể và bộ sưu tập La Quán Tiêu.');
     const s=h!=='#tim-hieu'&&$(h.slice(1));   // #tim-hieu-thay…: mở đúng phần
     if(s)s.scrollIntoView({behavior:current===view&&!REDUCE?'smooth':'auto'});else window.scrollTo(0,0)}
   else if(view==='v-phong'){renderRoom();if(current!=='v-phong'||!quiet)window.scrollTo(0,0)}
