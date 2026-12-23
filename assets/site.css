@@ -760,7 +760,11 @@ main:focus{outline:none}
    Dùng translate/scale/opacity/clip-path, không đổi kích thước nên trang không xô lệch. */
 .ab-frame{overflow:hidden}
 .ab-lqt blockquote span{display:block}
-.ab-glow{display:none}
+.ab-glow,.ab-flow{display:none}
+/* Dòng hơi: sợi mảnh chảy sau nội dung, vẽ bằng canvas (app.js); khung vẽ dính theo màn hình, chỉ cao bằng màn hình */
+.motion .ab-flow{display:block;position:absolute;inset:0;pointer-events:none}
+.ab-flow canvas{position:sticky;top:0;display:block;width:100%;height:100vh}
+@media print{.motion .ab-flow{display:none}}
 .motion #v-tim-hieu{position:relative;overflow:clip}
 .motion #v-tim-hieu>.wrap{position:relative;z-index:1}
 /* Hiện khi cuộn tới, một lần, lần lượt theo --d */
