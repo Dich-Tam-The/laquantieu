@@ -723,14 +723,14 @@ async function motion(browser) {
   await go(p2, '', 600);
   ok(t + 'bình thường: có lớp “motion”', await p2.evaluate(() => document.documentElement.classList.contains('motion')), '');
   await go(p2, '#tim-hieu', 2600);
-  ok(t + 'Tìm hiểu: dòng hơi có vẽ', await p2.$eval('.ab-flow canvas', c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v)), '');
+  ok(t + 'Tìm hiểu: sóng âm có vẽ', await p2.$eval('.ab-wave canvas', c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v)), '');
   for (let y = 0; y < 6000; y += 500) { await p2.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), y); await p2.waitForTimeout(90); }
   await p2.waitForTimeout(1500);
   ok(t + 'Tìm hiểu: cuộn hết trang thì mọi phần đều đã hiện', await p2.$$eval('#v-tim-hieu :is(.mv,.mv-w,.mv-img)', e => e.length > 20 && e.every(x => x.classList.contains('in'))), '');
   await p2.ctx.close();
   const p3 = await open(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
   await go(p3, '#tim-hieu', 600);
-  ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-flow')).display === 'none'), '');
+  ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-wave')).display === 'none'), '');
   await p3.ctx.close();
 }
 
