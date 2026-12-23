@@ -31,7 +31,7 @@ Lệnh này kiểm tra theo hành vi và dữ liệu, không theo tên lớp CSS
 | `view` | Phiếu / Sổ, ghi nhớ trong `localStorage['tieu-view']` |
 | `halls` | Mỗi gian 50 pháp khí, phím ← → |
 | `record` | Kệ ngắt khổ. Trước / sau. Video Thầy đọc kệ. Khung ảnh khi chưa có ảnh |
-| `media` | Dùng dữ liệu giả: ảnh Drive, ảnh xoay 360°, Sketchfab, Vimeo, .glb, link ngoài, chặn `javascript:`. Chia gian theo Bộ |
+| `media` | Dùng dữ liệu giả: ảnh Drive, ảnh xoay 360°, Sketchfab, Vimeo, .glb, link ngoài, chặn `javascript:`. Bộ lấy từ cột O, một cây nhiều bộ |
 | `indexes` | Kệ, Bộ, Lưu trữ: số dòng và số liệu |
 | `meta` | Tiêu đề trang, mô tả |
 | `nav` | Bỏ qua điều hướng. Giữ vị trí cuộn sảnh. Không cuộn ngang ở 1440 / 820 / 390 |

@@ -44,7 +44,8 @@ function toItem(r){const src=+r[0];return{
   the:hoaTen(clean(r[2])), ke:hoaCau(String(r[3]||'').replace(/\r/g,'').trim()),
   giai:hoaCau(clean(boNguoiDang(r[4]))), ung:hoaCau(clean(boNguoiDang(r[5]))), note:hoaCau(clean(boNguoiDang(r[6]))),
   anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
-  bo:hoaTen(clean(r[10])), nhom:String(r[11]||'').split(/[;\n]/).map(s=>hoaCau(s.trim())).filter(Boolean),
+  // Các bộ của pháp khí: chỉ lấy từ cột O, một cây có thể thuộc nhiều bộ, cách nhau bằng dấu “;”. Cột N không dùng nữa.
+  bo:[...new Set(String(r[11]||'').split(/[;\n]/).map(s=>hoaTen(s.replace(/\s+/g,' ').trim())).filter(Boolean))],
   spin:[], x360:!!String(r[9]||'').trim()
 }}
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
@@ -161,7 +162,7 @@ function renderHall(){
 }
 
 /* ---------- Không gian trưng bày ---------- */
-const state={filter:'all',query:'',bo:'',nhom:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
+const state={filter:'all',query:'',bo:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
 const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['x360','360°'],['video','Video']];
 function fillSelect(el,lbl,vals,cur){
   vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
@@ -174,8 +175,7 @@ function renderFilters(){
   $('chips').innerHTML=FILTERS.map(([k,l])=>{const n=k==='all'?f.length:f.filter(d=>d[k]).length;if(!n)return '';
     return `<button class="chip" data-f="${k}" aria-pressed="${state.filter===k}">${l}<small>${n}</small></button>`}).join('');
   if(!f.some(d=>d[state.filter])&&state.filter!=='all')state.filter='all';
-  fillSelect($('fBo'),'Tất cả các bộ',f.map(d=>d.bo).filter(Boolean),state.bo);
-  fillSelect($('fNhom'),'Mọi nhóm chức năng',f.flatMap(d=>d.nhom),state.nhom);
+  fillSelect($('fBo'),'Tất cả các bộ',f.flatMap(d=>d.bo),state.bo);
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===state.view));
 }
 // Mỗi pháp khí: tủ trưng bày + nhãn giấy (số hiệu, loại, danh xưng, thể tánh)
@@ -188,11 +188,9 @@ function rowHTML(d){
   const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.x360&&'360°',d.video&&'Video'].filter(Boolean);
   return `<a class="row" href="#${hid(d.n)}"><span class="no">${NO(d)}</span><b>${esc(dname(d))}</b><i>${esc(d.the)}</i><span>${has.join(' · ')}</span></a>`;
 }
-// Gian trưng bày: theo Bộ nếu Sheet đã điền, nếu chưa thì theo khoảng 50 số hiệu.
+// Gian trưng bày: theo khoảng 50 số hiệu. Không chia theo Bộ, vì một pháp khí có thể thuộc nhiều bộ.
 function hallsOf(){
   const f=FLUTES();
-  if(f.some(d=>d.bo)){const m=new Map();f.forEach(d=>{const g=d.bo||'Chưa xếp bộ';if(!m.has(g))m.set(g,[]);m.get(g).push(d)});
-    return [...m].map(([g,ds])=>({t:g,s:`${ds.length} pháp khí`,ds}))}
   const max=f.reduce((a,d)=>Math.max(a,d.n),0),out=[];
   for(let a=1;a<=max;a+=50){const ds=f.filter(d=>d.n>=a&&d.n<a+50);if(ds.length)out.push({t:`${pad(a)} – ${pad(a+49)}`,s:`Gian ${['I','II','III','IV','V','VI','VII','VIII'][out.length]||out.length+1}`,ds})}
   return out;
@@ -204,9 +202,9 @@ function renderList(still){
   rv(items,x=>state.view+x.getAttribute('href'));
 }
 function listHTML(){
-  const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo||state.nhom;
-  const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo===state.bo)&&(!state.nhom||d.nhom.includes(state.nhom))
-    &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo,d.nhom.join(' ')].join(' ')).includes(q));
+  const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo;
+  const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo.includes(state.bo))
+    &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo.join(' ')].join(' ')).includes(q));
   const list=state.view==='list',wrap=ds=>`<div class="${list?'list':'grid'}">${ds.map(list?rowHTML:entryHTML).join('')}</div>`;
   const halls=hallsOf(),tabs=$('halls');
   if(!filtered&&halls.length>1){
@@ -268,7 +266,7 @@ function renderDetail(n){
   const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
   // Có thông tin nào thì hiện phần đó, không ghi "chưa có"
-  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
+  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo.join(' · ')]].filter(x=>x[1]);
   const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',vid]].filter(x=>x[1]);
   $('v-detail').innerHTML=`
   <div class="wrap">
@@ -325,18 +323,18 @@ function revealVerse(el){
 }
 
 /* ---------- Thư mục Bộ ---------- */
-// Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) lấy từ cột N "Bộ" của bảng tính.
+// Các bộ theo chức năng (Cầu An, Sáng Tác…) lấy từ cột O của bảng tính; pháp khí thuộc nhiều bộ có mặt ở từng bộ.
 // Thể tánh của từng pháp khí nằm trong phần thông tin của hồ sơ, nên ở đây chỉ dẫn tới hồ sơ.
 function renderBo(){
   const m=new Map();
-  DATA.filter(d=>d.bo).forEach(d=>{if(!m.has(d.bo))m.set(d.bo,[]);m.get(d.bo).push(d)});
+  DATA.forEach(d=>d.bo.forEach(b=>{if(!m.has(b))m.set(b,[]);m.get(b).push(d)}));
   const groups=[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi'));
   // Mã neo duy nhất cho mỗi bộ, kể cả khi hai tên chỉ khác hoa/thường hay dấu
   const used=new Map(),ids=new Map(groups.map(([t])=>{const s='bo-'+fold(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),k=used.get(s)||0;used.set(s,k+1);return [t,k?s+'-'+(k+1):s]}));
   const slug=t=>ids.get(t);
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
-    <p class="lede">${groups.length?`${groups.length} bộ, xếp theo nhóm chức năng.`:'Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) sẽ hiện ở đây khi cột “Bộ” trong bảng tính được điền.'}</p>
+    <p class="lede">${groups.length?`${groups.length} bộ, xếp theo chức năng.`:'Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.'}</p>
     ${groups.length>1?`<nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}</header>
     ${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
       <h2 id="${slug(t)}-t">${esc(t)}<small>${ds.length}</small></h2>
@@ -347,7 +345,7 @@ function renderBo(){
   $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
     document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
   rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
-  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
+  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ theo chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 /* ---------- Chỉ mục Kệ ---------- */
@@ -874,7 +872,6 @@ $('halls').addEventListener('click',e=>{const b=e.target.closest('[data-hall]');
 $('halls').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const n=$('halls').children.length;state.hall=(state.hall+k+n)%n;renderList();$('halls').querySelector('[aria-selected=true]').focus()});
 $('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)});
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
-$('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
 // "Bỏ qua điều hướng": đưa tiêu điểm vào nội dung của trang đang xem, không đổi đường dẫn (nếu đổi, bộ định tuyến sẽ đưa về trang chủ)
 document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true})});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
@@ -901,14 +898,14 @@ setMh();window.addEventListener('resize',setMh);window.addEventListener('load',s
 
 /* ---------- Khung chung: bảng Bộ sưu tập, menu điện thoại, đi tới số hiệu, hộp tra cứu (giai đoạn 1) ---------- */
 const ROMAN=['I','II','III'];
-// Nhãn gian cho bảng và menu: theo Bộ khi Sheet có cột Bộ; không thì Gian I–III (50 số mỗi gian) và Quanh phòng (từ 151)
+// Nhãn gian cho bảng và menu: Gian I–III (50 số mỗi gian) và Quanh phòng (từ 151)
 function shellHalls(){
-  const hs=hallsOf(),byBo=FLUTES().some(d=>d.bo);
+  const hs=hallsOf();
   return hs.map((g,k)=>{const ns=g.ds.map(d=>d.n),r=`${pad(Math.min(...ns))} – ${pad(Math.max(...ns))}`;
-    return byBo?{k,t:g.t,s:g.s}:{k,t:k<3?'Gian '+ROMAN[k]:'Quanh phòng',s:r}});
+    return {k,t:k<3?'Gian '+ROMAN[k]:'Quanh phòng',s:r}});
 }
 function renderShell(){
-  const z=ZERO(),bo=FLUTES().filter(d=>d.bo).length;
+  const z=ZERO(),bo=DATA.filter(d=>d.bo.length).length;
   const main=`<li><a href="#danh-muc" data-nav="catalogue"><span>Tất cả pháp khí</span><small>${DATA.length}</small></a></li>`+
     (z?`<li><a href="#${hid(0)}"><span>Pháp khí số 0</span><small>Shaku Hachi</small></a></li>`:'')+
     `<li><a href="#bo" data-nav="bo"><span>Theo bộ</span><small>${bo?bo+' pháp khí':'chưa có dữ liệu'}</small></a></li>`;

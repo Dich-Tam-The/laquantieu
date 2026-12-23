@@ -14,15 +14,15 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | D | Thể tánh | Người quản trị |
 | E | Kệ. Xuống dòng bằng Ctrl+Enter; để một dòng trống giữa hai khổ | Người quản trị |
 | F | Giải nghĩa | Người quản trị |
-| G | Chức năng / Ứng dụng | Người quản trị |
+| G | Chức năng / Ứng dụng: chỉ ghi điều riêng của cây mà tên bộ ở cột O chưa nói | Người quản trị |
 | H | Ghi chú | Người quản trị |
 | I | Mã web, dùng cho QR | **Tự động** |
 | J | Link ảnh. Nhiều ảnh cách nhau bằng dấu cách hoặc xuống dòng; ảnh đầu là ảnh chính | Người quản trị |
 | K | Link video Thầy đọc kệ (YouTube, Google Drive) | Người quản trị |
 | L | Link 360° (Sketchfab, Polycam, Kuula, Momento360, Matterport, Vimeo, YouTube, .glb) | Người quản trị |
 | M | Trạng thái: còn thiếu gì | **Tự động** |
-| N | Bộ | Người quản trị |
-| O | Nhóm chức năng, cách nhau bằng dấu `;` (tham khảo Sheet2) | Người quản trị |
+| N | Bộ (cũ): **website không dùng nữa**, để trống. Không xoá cột, vì các cột sau sẽ lệch | |
+| O | Nhóm chức năng: chính là **Bộ** trên website. Một cây có thể thuộc nhiều bộ, cách nhau bằng dấu `;` (ví dụ `Cầu an; Chữa lành`) và có mặt ở từng bộ. Viết hoa hay thường đều được, nhưng dấu phải giống nhau | Người quản trị |
 | P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Năm cây Shaku Hachi thêm sau mang số 190–194; mọi cây thêm mới từ dòng 197 (kể cả Shaku Hachi) nhận số kế tiếp, từ 195 | **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
@@ -31,7 +31,7 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 
 1. **Chỉ thêm dòng mới ở cuối bảng.** Không chèn vào giữa, không sắp xếp hay xoá dòng. Số hiệu (cột P) và mã QR (cột I) tính theo thứ tự dòng, nên chèn hoặc xoá sẽ làm số và QR của các dòng phía sau bị lệch.
 2. **Ảnh và video trên Google Drive** phải chia sẻ “Bất kỳ ai có đường liên kết”, nếu không website không hiển thị được.
-3. Bộ lọc **Có ảnh**, **Có 360°**, **Có video**, **Bộ** và **Nhóm chức năng** tự xuất hiện trên website khi có ít nhất một pháp khí được điền cột tương ứng.
+3. Bộ lọc **Có ảnh**, **Có 360°**, **Có video** và **Bộ** tự xuất hiện trên website khi có ít nhất một pháp khí được điền cột tương ứng.
 4. Đường dẫn QR của mỗi pháp khí: `https://dich-tam-the.github.io/laquantieu/c/<Mã web>`, ví dụ `…/c/004`.
 
 5. Thể tánh, giải nghĩa, ứng dụng, ghi chú, kệ **để trống thì website bỏ hẳn phần đó**, không ghi “chưa có”.
