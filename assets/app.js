@@ -374,14 +374,18 @@ function fluteOf(s){
   return named.find(d=>nameKey(d.name)===q)
     ||named.filter(d=>(' '+q+' ').includes(' '+nameKey(d.name)+' ')).sort((a,b)=>nameKey(b.name).length-nameKey(a.name).length)[0]||null;
 }
-function trackHTML(r){
+// Ngoài thẻ chỉ hiện lời giới thiệu ngắn. Chữ dài (trên 2 dòng hoặc 160 ký tự) thu vào mục bấm mở, dù điền ở cột nào.
+const longText=s=>s.length>160||s.split('\n').filter(x=>x.trim()).length>2;
+const foldHTML=(t,s)=>`<details><summary>${t}</summary><p>${esc(s)}</p></details>`;
+function trackHTML(r,song){
   const [,ten,u,gt,loi,so]=r,y=ytId(u),d=fluteOf(so);
   return `<article class="track">
     <div class="track-vid"><button type="button" data-play="${esc(u)}" aria-label="Phát: ${esc(ten)}">${y?`<img src="https://i.ytimg.com/vi/${esc(y)}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`:''}<span class="track-play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3.5v13l11-6.5z"/></svg></span></button></div>
     <h3>${esc(ten)}</h3>
-    ${gt?`<p class="track-gt">${esc(gt)}</p>`:''}
+    ${gt&&!longText(gt)?`<p class="track-gt">${esc(gt)}</p>`:''}
     ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?`<p class="track-gt">${esc(so)}</p>`:''}
-    ${loi?`<details><summary>Lời bài hát</summary><p>${esc(loi)}</p></details>`:''}
+    ${gt&&longText(gt)?foldHTML(song&&!loi?'Lời bài hát':'Giới thiệu',gt):''}
+    ${loi?foldHTML('Lời bài hát',loi):''}
   </article>`;
 }
 function renderMusic(){
@@ -394,7 +398,7 @@ function renderMusic(){
     <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav></header>
     ${gs.map(g=>`<section class="bo-group" id="${g.id}" aria-labelledby="${g.id}-t">
       <h2 id="${g.id}-t">${esc(g.t)}<small>${g.xs.length}</small></h2>
-      ${g.xs.length?`<div class="tracks">${g.xs.map(trackHTML).join('')}</div>`:`<p class="track-none">${NONE}</p>`}
+      ${g.xs.length?`<div class="tracks">${g.xs.map(r=>trackHTML(r,g.id==='nghe-tieu-bai-hat')).join('')}</div>`:`<p class="track-none">${NONE}</p>`}
     </section>`).join('')}
   </div>`;
   rv(document.querySelectorAll('#v-nghe .index-head>*,#v-nghe .bo-group h2,#v-nghe .track'));

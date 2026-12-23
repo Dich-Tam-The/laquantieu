@@ -465,7 +465,7 @@ async function music(browser) {
   const HEAD = ['Phần', 'Tên bài', 'Link YouTube', 'Giới thiệu', 'Lời bài hát', ''];
   const ROW = [HEAD,
     ['Bài hát', 'Bài thử A', 'https://youtu.be/AAAAAAAAAAA', 'Giới thiệu thử', 'Dòng một\nDòng hai', 12],
-    ['', 'Bài thử B <b>', 'https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5', '', '', ''],
+    ['', 'Bài thử B <b>', 'https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5', 'Một\nHai\nBa\nBốn', '', ''],
     ['Tiêu thiền', 'Thiền thử', 'https://www.youtube.com/playlist?list=PLabc_123', '', '', 'Thủy Liên Tiêu'],
     ['Nội lực', 'Nội lực thử', 'https://youtube.com/shorts/CCCCCCCCCCC', '', '', 'Shaku Hachi - Tú Ban Tiêu'],
     ['Hoà tấu', 'Hoà tấu thử', 'https://youtu.be/DDDDDDDDDDD', '', '', ''],
@@ -480,6 +480,7 @@ async function music(browser) {
   ok(t + 'tên bài hiện nguyên văn, không thành HTML', (await page.$$eval('#v-nghe h3', h => h.map(x => x.textContent))).includes('Bài thử B <b>'), '');
   ok(t + 'số hiệu 12 dẫn tới hồ sơ 012', !!(await page.$('#v-nghe article a[href="#phap-khi-012"]')), '');
   ok(t + 'ghi tên pháp khí cũng dẫn tới hồ sơ', !!(await page.$('#nghe-tieu-tieu-thien a[href="#phap-khi-003"]')) && !!(await page.$('#nghe-tieu-noi-luc a[href="#phap-khi-000"]')), '');
+  ok(t + 'lời dài điền ở cột Giới thiệu: thu gọn thành “Lời bài hát”', await page.evaluate(() => { const a = document.querySelectorAll('#v-nghe article')[1], d = a.querySelector('details'); return !a.querySelector('.track-gt') && !!d && !d.open && d.querySelector('summary').textContent === 'Lời bài hát' && /Bốn/.test(d.textContent); }), '');
   ok(t + 'chưa bấm thì chưa tải khung YouTube', !(await page.$('#v-nghe iframe')), '');
   ok(t + 'ảnh bìa lỗi thì bỏ, vẫn còn nút phát', !(await page.$('#v-nghe img')) && (await page.$$('#v-nghe [data-play]')).length === 5, '');
   const srcs = () => page.$$eval('#v-nghe iframe', f => f.map(x => x.getAttribute('src')).join(' '));

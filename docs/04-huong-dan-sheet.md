@@ -72,8 +72,8 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 | A | Phần | `Bài hát`, `Tiêu thiền` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Tên khác tự thành một phần mới ở cuối trang |
 | B | Tên bài | Bắt buộc |
 | C | Link YouTube | Bắt buộc. Link một video hoặc cả danh sách phát |
-| D | Giới thiệu | Không bắt buộc |
-| E | Lời bài hát | Không bắt buộc. Xuống dòng bằng Ctrl+Enter |
+| D | Giới thiệu | Không bắt buộc. Tối đa 2 dòng ngắn thì hiện ngay dưới tên bài; dài hơn thì thu gọn, bấm mới mở |
+| E | Lời bài hát | Không bắt buộc. Luôn thu gọn, bấm mới mở. Xuống dòng bằng Ctrl+Enter |
 | F | Số hiệu pháp khí | Không bắt buộc. Số hiệu (`12`) hoặc danh xưng (`Thủy Liên Tiêu`): hiện liên kết tới hồ sơ cây tiêu đó. Tên không khớp pháp khí nào thì chỉ hiện chữ |
 
 - Tiêu đề cột B và C phải giữ nguyên “Tên bài” và “Link YouTube”, vì website dựa vào đó để nhận đúng trang.
