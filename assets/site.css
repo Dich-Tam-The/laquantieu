@@ -684,17 +684,18 @@ main:focus{outline:none}
 .intro audio{display:block;width:100%;height:44px}
 
 /* Tìm hiểu ở trang đầu: ảnh Thầy và ba lối vào */
-.ask{background:var(--bg);padding:clamp(56px,7vw,104px) 0}
-.ask .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,104px);align-items:center}
-.ask img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
-.ask a{position:relative;display:block;padding:clamp(24px,2.6vw,40px) 56px clamp(24px,2.6vw,40px) 0;border-bottom:1px solid var(--line);color:var(--tx)}
-.ask a:first-child{border-top:1px solid var(--line)}
-.ask a::after{content:"→";position:absolute;right:4px;top:50%;translate:0 -50%;font:400 20px/1 var(--serif);color:var(--accent);transition:translate var(--m-out) var(--m-ease)}
-.ask a:hover::after,.ask a:focus-visible::after{translate:4px -50%}
-.ask b{font:400 clamp(28px,2.9vw,42px)/1.2 var(--disp);letter-spacing:-.01em;background:linear-gradient(currentColor,currentColor) right 100%/0 1px no-repeat;transition:background-size var(--m-out) var(--m-ease)}
-.ask a:hover b,.ask a:focus-visible b{background-position:left 100%;background-size:100% 1px}
-.ask span{display:block;text-wrap:balance;margin-top:10px;max-width:44ch;font:400 16px/1.6 var(--sans);color:var(--tx-2)}
-@media(max-width:680px){.ask .wrap{grid-template-columns:1fr}.ask img{aspect-ratio:1;object-position:50% 45%}}
+.ask{background:var(--bg);padding:clamp(56px,7vw,104px) 0;overflow:hidden}
+/* Ba lối vào cùng một kiểu, canh giữa như sảnh; không kẻ ngang, không gạch chân. Trỏ vào thì có quầng sáng tròn mờ */
+.ask .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,64px)}
+.ask a{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;padding:clamp(20px,2.6vw,40px) 0;text-align:center;color:var(--tx)}
+.ask a::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(460px,120vw);aspect-ratio:1;translate:-50% -50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(176,142,58,.19),rgba(176,142,58,.09) 42%,rgba(176,142,58,.02) 74%,transparent);opacity:var(--n,0);transition:opacity .8s ease}
+.ask b{font:400 clamp(28px,2.9vw,42px)/1.2 var(--disp);letter-spacing:-.01em}
+.ask span{text-wrap:balance;margin-top:12px;max-width:32ch;font:400 16px/1.6 var(--sans);color:var(--tx-2)}
+.ask a::after{content:"→";margin-top:auto;padding-top:18px;font:400 20px/1 var(--serif);color:var(--accent);transition:translate var(--m-out) var(--m-ease)}
+.ask a:is(:hover,:focus-visible)::after{translate:6px 0}
+@media(hover:hover) and (pointer:fine){.ask a:is(:hover,:focus-visible)::before{opacity:1}}
+@media(max-width:759px){.ask .wrap{grid-template-columns:1fr;gap:20px}}
 .ask a:focus-visible{outline-width:2px}
 
 /* Trang Tìm hiểu: cùng nền phòng đọc với Kệ và Bộ (các mảng xanh khai báo ở khối #v-bo,#v-ke) */
@@ -751,7 +752,7 @@ main:focus{outline:none}
 }
 /* Điện thoại xoay ngang: thanh mục cuộn theo trang, không giữ mất một phần ba màn hình */
 @media(max-height:480px){.about-nav{position:static}#v-tim-hieu section[id]{scroll-margin-top:var(--head-h)}}
-@media(prefers-reduced-motion:reduce){.ask a::after,.ask b,.about-nav a::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.ask a::after,.ask a::before,.about-nav a::after{transition:none}}
 @media print{.ask,.about-nav,.ab-film .track-vid{display:none}#v-tim-hieu{background:#fff;color:#000}}
 
 /* ---------- Chuyển động của phần Tìm hiểu ----------
@@ -786,8 +787,6 @@ main:focus{outline:none}
   .motion .ab-l li:hover b,.motion .ab-l:not(.ab-l--y) li:hover span,.motion .ab-years div:hover dd{translate:8px 0}
   .ab-l--y li:hover span{color:var(--accent-l)}
   .ab-l:hover li:not(:hover)>*,.ab-years:hover div:not(:hover)>*{opacity:.72}
-  .ask a>*{transition:opacity .3s ease,background-size var(--m-out) var(--m-ease)}
-  .ask .wrap>div:hover a:not(:hover)>*{opacity:.72}
 }
 /* Màn hình chạm: --n (0–1) là độ gần tầm mắt, --z là độ phóng ảnh theo cuộn */
 @media not all and (hover:hover) and (pointer:fine){
@@ -796,8 +795,8 @@ main:focus{outline:none}
   .motion .mv-w .w>span{translate:0 -1.9em}
   .motion .mv-w.in .w>span{translate:0 0}
   .motion .mv-img img{transform:scale(var(--z,1))}
-  .motion :is(.ab-l>li,.ab-years>div,.ask a)>*{opacity:calc(.6 + .4*var(--n,1))}
-  .motion :is(.ab-l>li>b,.ab-l:not(.ab-l--y)>li>span,.ab-years dd,.ask a>b,.ask a>span){translate:calc(12px*var(--n,0)) 0}
+  .motion :is(.ab-l>li,.ab-years>div)>*{opacity:calc(.6 + .4*var(--n,1))}
+  .motion :is(.ab-l>li>b,.ab-l:not(.ab-l--y)>li>span,.ab-years dd){translate:calc(12px*var(--n,0)) 0}
   .motion .ab-years dt{scale:calc(1 + .22*var(--n,0));transform-origin:0 60%}
   .motion .ab-l--y>li>span{color:color-mix(in srgb,var(--accent-l) calc(100%*var(--n,0)),var(--tx-2))}
 }
