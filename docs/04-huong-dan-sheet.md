@@ -22,7 +22,7 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | L | Link 360° (Sketchfab, Polycam, Kuula, Momento360, Matterport, Vimeo, YouTube, .glb) | Người quản trị |
 | M | Trạng thái: còn thiếu gì | **Tự động** |
 | N | Bộ (cũ): **website không dùng nữa**, để trống. Không xoá cột, vì các cột sau sẽ lệch | |
-| O | Nhóm chức năng: chính là **Bộ** trên website. Một cây có thể thuộc nhiều bộ, cách nhau bằng dấu `;` (ví dụ `Cầu an; Chữa lành`) và có mặt ở từng bộ. Viết hoa hay thường đều được, nhưng dấu phải giống nhau | Người quản trị |
+| O | Nhóm chức năng: chính là **Bộ** trên website. **Tự lọc từ cột G** (xem “Tự xếp bộ” bên dưới), gõ tay đè lên được. Một cây có thể thuộc nhiều bộ, cách nhau bằng dấu `;` (ví dụ `Cầu an; Chữa lành`) và có mặt ở từng bộ. Viết hoa hay thường đều được, nhưng dấu phải giống nhau | Người quản trị |
 | P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Năm cây Shaku Hachi thêm sau mang số 190–194; mọi cây thêm mới từ dòng 197 (kể cả Shaku Hachi) nhận số kế tiếp, từ 195 | **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
@@ -48,6 +48,15 @@ Trong Sheet gõ hoa hay thường đều được, website tự hiện theo mộ
 | Kệ, lời bài hát | Hoa chữ đầu mỗi dòng, phần sau giữ như đã gõ | |
 
 Đoạn văn gõ hoa toàn bộ thì website vẫn hiện hoa toàn bộ, vì không tự biết chữ nào là tên riêng.
+
+## Tự xếp bộ (trang “TuKhoaBo”)
+
+Mỗi ô ở cột O có công thức dò từ khoá trong cột G. Trang `TuKhoaBo` ghi mỗi bộ một dòng: cột A tên bộ, cột B các từ khoá cách nhau bằng dấu phẩy. Cột C (số cây) và D (mẫu dò) tự tính, không gõ vào.
+
+- Thêm từ khoá: ghi vào cột B. Thêm bộ: ghi vào dòng trống tiếp theo (tới dòng 30). Đổi tên bộ ở cột A thì mọi cây đổi theo, trừ các ô đã gõ tay.
+- Không phân biệt hoa thường, nhưng dấu phải giống; chữ có hai cách đặt dấu thì ghi cả hai (`tịnh hóa, tịnh hoá`).
+- Tự chọn bộ cho một cây: gõ đè vào ô cột O; xoá trắng ô thì cây đó không thuộc bộ nào. Muốn tự động lại: chép ô cột O của cây khác vào.
+- Công thức có sẵn tới dòng 1000 của Sheet1. Công thức chỉ dò chữ, không hiểu nghĩa: thêm từ khoá xong nên xem lại cột O.
 
 ## Ảnh xoay 360° (trang “Anh360”)
 
