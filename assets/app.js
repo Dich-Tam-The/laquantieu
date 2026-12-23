@@ -366,13 +366,14 @@ function musicGroups(){
   return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
 }
 const ytList=u=>/youtu/.test(u)?(u.match(/[?&]list=([\w-]+)/)||[])[1]:'';
-// Cột F ghi số hiệu ("12") hoặc danh xưng ("Thủy Liên Tiêu", "Shaku Hachi - Tú Ban Tiêu"); so tên không kể dấu, hoa thường.
-const nameKey=s=>fold(s).replace(/\(.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+// Cột F ghi số hiệu ("12") hoặc danh xưng ("Thủy Liên Tiêu", "Shaku Hachi - Tú Ban Tiêu").
+// Chỉ nối khi đúng nguyên tên trong Sheet1, kể cả dấu; không đoán tên gần giống. Chỉ bỏ qua hoa thường và chỗ đặt dấu thanh (Thủy = Thuỷ).
+const TONE=/[\u0300\u0301\u0303\u0309\u0323]/g;
+const nameKey=s=>String(s).replace(/\(.*$/,'').normalize('NFD').toLowerCase().split(/\s+/).filter(Boolean).map(w=>w.replace(TONE,'')+(w.match(TONE)||[]).join('')).join(' ');
 function fluteOf(s){
   if(!s)return null;if(/^\d+$/.test(s))return byN(+s)||null;
-  const q=nameKey(s),named=DATA.filter(d=>nameKey(d.name));
-  return named.find(d=>nameKey(d.name)===q)
-    ||named.filter(d=>(' '+q+' ').includes(' '+nameKey(d.name)+' ')).sort((a,b)=>nameKey(b.name).length-nameKey(a.name).length)[0]||null;
+  const qs=[s,...s.split(/\s+[-–—]\s+/)].map(nameKey).filter(Boolean);
+  return DATA.find(d=>qs.includes(nameKey(d.name)))||null;
 }
 // Ngoài thẻ chỉ hiện lời giới thiệu ngắn. Chữ dài (trên 2 dòng hoặc 160 ký tự) thu vào mục bấm mở, dù điền ở cột nào.
 const longText=s=>s.length>160||s.split('\n').filter(x=>x.trim()).length>2;
