@@ -948,9 +948,9 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 @media print{.pn-vid,.pn-bar{display:none}}
 
 /* ---------- Chuyển động riêng của từng trang (biến --n --lx --ly do app.js gán) ---------- */
-.strings,.nghe-wave{display:none}
-/* Trang đầu: dây tĩnh sau lời chào, chạm thì rung */
-.motion .strings{display:block;position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:var(--po,1)}
+.rings,.nghe-wave{display:none}
+/* Trang đầu: vòng âm sau lời chào */
+.motion .rings{display:block;position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:var(--po,1)}
 /* Bộ sưu tập: ánh đèn soi trong tủ, lan nhẹ sang tủ bên cạnh */
 .motion :is(.entry,.zero) .vit .ghost{color:rgba(199,164,71,calc(.36 + .5*var(--n,0)))}
 .motion :is(.entry .vit,.zero .vit)::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px circle at var(--lx,50%) var(--ly,62%),rgba(226,192,112,calc(.26*var(--n,0))),rgba(199,164,71,calc(.09*var(--n,0))) 48%,transparent 75%)}
@@ -988,7 +988,7 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .motion .nghe-wave{display:block;width:100%;height:clamp(72px,9vw,120px);margin-top:var(--s4)}
 .track-play::before,.track-play::after{content:"";position:absolute;inset:-1px;border:1px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
 @keyframes t-ring{0%{opacity:.75;scale:1}100%{opacity:0;scale:2.3}}
-@media print{.motion .strings,.motion .nghe-wave{display:none}.motion .verses .rv .kl{opacity:1;translate:0 0}}
+@media print{.motion .rings,.motion .nghe-wave{display:none}.motion .verses .rv .kl{opacity:1;translate:0 0}}
 
 /* ---------- Bộ: mục lục đứng yên bên trái, sợi duyên nối pháp khí với các bộ của nó ---------- */
 #v-bo .index-head{padding-bottom:clamp(32px,4vw,48px)}

@@ -1109,48 +1109,48 @@ initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
 
 /* ---------- Chuyển động riêng của từng trang ----------
-   Trang đầu: dây tĩnh, chạm thì rung rồi lặng. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
+   Trang đầu: vòng âm tỏa ra. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
    Màn hình chạm không có con trỏ: tủ, bài kệ, bản nhạc ở tầm mắt tự sáng lên (--n từ 0 đến 1).
-   Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Không ai chạm thì không vẽ. */
+   Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Trừ vòng âm ở sảnh, không ai chạm thì không vẽ. */
 if(MOTION){
   const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
   const fit=(c,cx)=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);return[w,h]};
 
-  /* Trang đầu: dây đứng như hàng tiêu. a: biên độ, p: điểm gảy, w: chờ tiếng lan tới */
-  const sc=HALL.querySelector('.strings'),sx=sc.getContext('2d');let str=[],sf=0,sl=0,px=null;
-  function layStrings(){
-    const w=sc.clientWidth,out=[];if(!w)return;
-    if(w<700)for(let i=0;i<9;i++)out.push(w*(i+.5)/9);
-    else for(let i=0;i<8;i++){const x=w*(.035+i*.032);out.push(x,w-x)}
-    str=out.sort((a,b)=>a-b).map((x,i)=>str.length===out.length?{...str[i],x}:{x,a:0,t:0,p:.5,w:0,s:0});
-  }
-  function drawStrings(now){
-    sf=0;if(!sc.clientWidth||!sc.clientHeight)return;   // đã sang trang khác: khung vẽ cao 0
-    const dt=Math.min(.05,(now-sl)/1000||.016);sl=now;const[w,h]=fit(sc,sx),small=w<700;let live=false;
-    str.forEach((s,i)=>{
-      if(s.w>0){s.w-=dt;live=true;if(s.w<=0){s.a=Math.max(s.a,s.s);s.t=0}}
-      s.a*=Math.exp(-dt*1.15);s.t+=dt;if(s.a>.12)live=true;else s.a=0;
-      const e=clamp(s.a/9),g=sx.createLinearGradient(0,0,0,h),c=e>.02?`${Math.round(150+49*e)},${Math.round(146+18*e)},${Math.round(128-57*e)}`:'150,146,128',al=(small?.13:.2)+(small?.38:.65)*e;
-      g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.25,`rgba(${c},${al})`);g.addColorStop(.75,`rgba(${c},${al})`);g.addColorStop(1,`rgba(${c},0)`);
-      sx.strokeStyle=g;sx.lineWidth=1+e*.5;sx.beginPath();sx.moveTo(s.x,0);
-      if(!s.a)sx.lineTo(s.x,h);
-      else for(let j=0;j<=40;j++){const y=j*h/40,q=j/40*Math.PI,f=26+i%5*2.2;
-        sx.lineTo(s.x+s.a*(Math.sin(q)*Math.sin(q===0?0:s.p*Math.PI)*Math.cos(s.t*f)+.42*Math.sin(q*2)*Math.sin(s.p*2*Math.PI)*Math.cos(s.t*f*2)+.2*Math.sin(q*3)*Math.sin(s.p*3*Math.PI)*Math.cos(s.t*f*3)),y)}
+  /* Trang đầu: vòng âm tỏa ra từ chấm vàng dưới tên, theo nhịp hơi; chạm hoặc bấm ở đâu thì ngân ra từ đó.
+     Đường vòng hơi uốn và cong quanh con trỏ. Chỉ vẽ khi sảnh còn trên màn hình. */
+  const sc=HALL.querySelector('.rings'),sx=sc.getContext('2d'),seal=HALL.querySelector('.seal');
+  const BEAT=[.55,.85,1,.7,.4];let rg=[],rf=0,rl=0,rt=0,next=0,nth=0,lp=null;const Q={x:0,y:0,k:0,on:false,tx:0,ty:0};
+  function drawRings(now){
+    rf=0;if(current!=='v-home'||!sc.clientWidth||!sc.clientHeight||scrollY>HALL.offsetHeight)return;
+    const dt=Math.min(.05,(now-rl)/1000||.016);rl=now;rt+=dt;
+    const[w,h]=fit(sc,sx),o=sc.getBoundingClientRect(),c=seal.getBoundingClientRect(),X=c.left-o.left+c.width/2,Y=c.top-o.top+c.height/2,small=w<700;
+    const far=Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y))*1.05,v=small?74:118;
+    if(rt>=next){rg.push({r:0,a:BEAT[nth%5],gold:nth%5===2,main:true});nth++;next=rt+(nth%5?.72:1.5)}   // năm vòng một hơi, rồi nghỉ
+    Q.k+=((Q.on?1:0)-Q.k)*.08;Q.x+=(Q.tx-Q.x)*.14;Q.y+=(Q.ty-Q.y)*.14;
+    rg=rg.filter(g=>(g.r+=(g.main?v:g.v)*dt)<(g.main?far:g.R));
+    rg.forEach((g,n)=>{
+      const R=g.main?far:g.R,q=g.r/R,x=g.main?X:g.x,y=g.main?Y:g.y;
+      const al=g.a*(g.main?(small?.42:.66)*clamp((g.r-14)/(small?120:300)+.26)*clamp(g.r/26):.5*clamp(g.r/20))*Math.pow(1-q,.8);if(al<.006)return;
+      sx.strokeStyle=`rgba(${g.gold?'199,164,71':'176,170,148'},${al.toFixed(3)})`;sx.lineWidth=g.gold?1.5:1.1;sx.beginPath();
+      const N=Math.min(150,36+Math.round(g.r/5)),wob=Math.min(3.5,g.r*.008);
+      for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,r=g.r+wob*(Math.sin(a*3+rt*.7+g.r*.004)+.6*Math.sin(a*5-rt*.9));
+        let px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
+        if(Q.k>.01){const dx=px-Q.x,dy=py-Q.y,d2=dx*dx+dy*dy,f=Math.exp(-d2/15000)*34*Q.k/(Math.sqrt(d2)+30);px+=dx*f;py+=dy*f}
+        k?sx.lineTo(px,py):sx.moveTo(px,py)}
       sx.stroke();
     });
-    if(live&&current==='v-home'&&scrollY<h)sf=requestAnimationFrame(drawStrings);
+    rf=requestAnimationFrame(drawRings);
   }
-  const ring=()=>{if(!sf){sl=performance.now();sf=requestAnimationFrame(drawStrings)}};
-  const pluck=(s,a,p,w=0)=>{if(w){s.w=w;s.s=a;s.p=p}else{s.a=Math.min(13,s.a+a);s.p=p;s.t=0}};
-  const spread=(x,a,p)=>{str.forEach(s=>{const d=Math.abs(s.x-x);pluck(s,a*Math.exp(-d/sc.clientWidth*2.2),p,.001+d/900)});ring()};
-  new ResizeObserver(()=>{if(!sc.clientWidth)return;layStrings();ring()}).observe(sc);
-  if(FINE)HALL.addEventListener('pointermove',e=>{
-    const r=sc.getBoundingClientRect(),x=e.clientX-r.left,p=clamp((e.clientY-r.top)/r.height);
-    if(px!==null){let hit=false;str.forEach(s=>{if((s.x-px)*(s.x-x)<=0&&px!==x){pluck(s,Math.min(9,2.5+Math.abs(x-px)*.16),Math.min(.85,Math.max(.15,p)));hit=true}});if(hit)ring()}
-    px=x},{passive:true});
-  HALL.addEventListener('pointerleave',()=>{px=null});
-  if(!FINE)HALL.addEventListener('touchstart',e=>{const r=sc.getBoundingClientRect(),t=e.touches[0];spread(t.clientX-r.left,9,Math.min(.8,Math.max(.2,(t.clientY-r.top)/r.height)))},{passive:true});
-  setTimeout(()=>{if(current==='v-home'&&scrollY<HALL.offsetHeight*.5)spread(sc.clientWidth/2,7,.38)},1300);   // tiếng đầu, lan từ giữa ra
+  const ring=()=>{if(!rf&&current==='v-home'){rl=performance.now();rf=requestAnimationFrame(drawRings)}};
+  const sound=(x,y,R,a,v,gold)=>{if(rg.length<34)rg.push({x,y,r:4,R,a,v,gold});ring()};
+  new ResizeObserver(ring).observe(sc);
+  HALL.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&!Q.on)return;const o=sc.getBoundingClientRect(),x=e.clientX-o.left,y=e.clientY-o.top;
+    if(!Q.on&&Q.k<.05){Q.x=x;Q.y=y}Q.on=true;Q.tx=x;Q.ty=y;
+    if(!lp||Math.hypot(x-lp.x,y-lp.y)>280){if(lp)sound(x,y,190,.42,95,false);lp={x,y}}},{passive:true});
+  HALL.addEventListener('pointerdown',e=>{const o=sc.getBoundingClientRect(),x=e.clientX-o.left,y=e.clientY-o.top;Q.on=true;Q.tx=x;Q.ty=y;
+    [0,140,280].forEach((t,i)=>setTimeout(()=>sound(x,y,Math.max(320,o.width*.42),1-i*.25,190,i===0),t))},{passive:true});
+  for(const n of['pointerleave','pointercancel'])HALL.addEventListener(n,()=>{Q.on=false;lp=null});
+  addEventListener('pointerup',e=>{if(e.pointerType==='touch')Q.on=false},{passive:true});
 
   /* Nghe tiêu: dải sóng ở đầu trang. hot: độ sáng từng thanh */
   let wf=0,wl=0,wt=0,wlife=0,wx=null,hot=[],wk=0;
@@ -1198,9 +1198,9 @@ if(MOTION){
       const d=Math.max(r.top-m,0,m-r.bottom),n=smooth(clamp(1-d/(H*.14)));e.style.setProperty('--n',n.toFixed(3));if(current==='v-nghe')e.classList.toggle('near',n>.95)});
   }
   const look=()=>{if(!FINE&&!ef)ef=requestAnimationFrame(eye)};
-  addEventListener('scroll',()=>{if(FINE)L&&lamp();else look();if(current==='v-home'&&scrollY<HALL.offsetHeight*.6&&!FINE)str.forEach(s=>{if(s.a<1.6)pluck(s,.5,.4)}),ring();if(current==='v-nghe'&&scrollY<innerHeight)sing()},{passive:true});
+  addEventListener('scroll',()=>{if(FINE)L&&lamp();else look();if(current==='v-home'&&scrollY<HALL.offsetHeight)ring();if(current==='v-nghe'&&scrollY<innerHeight)sing()},{passive:true});
   new ResizeObserver(look).observe($('main'));
-  addEventListener('hashchange',()=>setTimeout(()=>{look();sing()},80));
-  setTimeout(()=>{look();sing()},120);
+  addEventListener('hashchange',()=>setTimeout(()=>{look();sing();ring()},80));
+  setTimeout(()=>{look();sing();ring()},120);
 }
 })();
