@@ -685,6 +685,9 @@ main:focus{outline:none}
 .intro .listen{max-width:520px;margin:clamp(40px,6vw,64px) auto 0}
 .intro .listen .label{display:block;margin-bottom:var(--s3)}
 .intro audio{display:block;width:100%;height:44px}
+.intro .recital{max-width:720px}
+.intro .recital .label{text-align:center}
+.intro .recital .vid{aspect-ratio:4/3}
 
 /* Nghe tiêu: các bản nhạc YouTube, chia theo phần */
 #v-nghe{padding-bottom:var(--s7)}
