@@ -29,7 +29,7 @@ const VIEWPORTS = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'table
 
 /* Bộ chọn phụ thuộc giao diện hiện tại. Giai đoạn sau: chỉ cập nhật ở đây. */
 const SEL = {
-  views: ['#v-home', '#v-detail', '#v-bo', '#v-ke', '#v-luu-tru', '#v-nghe', '#v-phong', '#v-3d'],
+  views: ['#v-home', '#v-detail', '#v-bo', '#v-ke', '#v-luu-tru', '#v-nghe', '#v-phong', '#v-3d', '#v-tim-hieu'],
   search: '#q',                       // ô tìm trong danh mục
   count: '#count',                    // dòng đếm kết quả
   results: '#rooms a[href^="#phap-khi-"]',
@@ -125,7 +125,7 @@ async function data(browser) {
 async function routes(browser) {
   const t = 'routes: ';
   const page = await open(browser);
-  const cases = [['', '#v-home', 'home'], ['#danh-muc', '#v-home', 'catalogue'], ['#bo', '#v-bo', 'bo'], ['#ke', '#v-ke', 'ke'], ['#luu-tru', '#v-luu-tru', 'luu-tru'], ['#khong-gian-3d', '#v-3d', '3d'], ['#phap-khi-027', '#v-detail', 'catalogue']];
+  const cases = [['', '#v-home', 'home'], ['#danh-muc', '#v-home', 'catalogue'], ['#bo', '#v-bo', 'bo'], ['#ke', '#v-ke', 'ke'], ['#luu-tru', '#v-luu-tru', 'luu-tru'], ['#tim-hieu', '#v-tim-hieu', 'tim-hieu'], ['#tim-hieu-dich-tam-the', '#v-tim-hieu', 'tim-hieu'], ['#khong-gian-3d', '#v-3d', '3d'], ['#phap-khi-027', '#v-detail', 'catalogue']];
   for (const [h, v, nav] of cases) {
     await go(page, h, 600);
     const vis = await visibleView(page);
@@ -660,7 +660,7 @@ async function meta(browser) {
   const t = 'meta: ';
   const page = await open(browser);
   const def = 'La Quán Tiêu · Bộ sưu tập pháp khí của Thầy Trịnh Thắng';
-  for (const [h, re] of [['', new RegExp('^' + def + '$')], ['#phap-khi-027', /^Pháp khí số 027 · .+ — La Quán Tiêu$/], ['#phap-khi-000', /^Pháp khí số 0 · Shaku Hachi · .+ — La Quán Tiêu$/], ['#bo', /^Bộ — La Quán Tiêu$/], ['#ke', /^Kệ — La Quán Tiêu$/], ['#luu-tru', /^Lưu trữ — La Quán Tiêu$/], ['#nghe-tieu', /^Nghe tiêu — La Quán Tiêu$/], ['#khong-gian-3d', /^Không gian 3D — La Quán Tiêu$/]]) {
+  for (const [h, re] of [['', new RegExp('^' + def + '$')], ['#phap-khi-027', /^Pháp khí số 027 · .+ — La Quán Tiêu$/], ['#phap-khi-000', /^Pháp khí số 0 · Shaku Hachi · .+ — La Quán Tiêu$/], ['#bo', /^Bộ — La Quán Tiêu$/], ['#ke', /^Kệ — La Quán Tiêu$/], ['#tim-hieu', /^Tìm hiểu — La Quán Tiêu$/], ['#luu-tru', /^Lưu trữ — La Quán Tiêu$/], ['#nghe-tieu', /^Nghe tiêu — La Quán Tiêu$/], ['#khong-gian-3d', /^Không gian 3D — La Quán Tiêu$/]]) {
     await go(page, h, 600);
     ok(t + `tiêu đề ${h || '#'}`, re.test(await page.title()), await page.title());
   }

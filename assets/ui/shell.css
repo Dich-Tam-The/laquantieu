@@ -77,6 +77,8 @@ body.lq-lock{overflow:hidden}
   .lq-panel{display:none}
 }
 @media(min-width:960px){.lq-menu{display:none!important}}
+/* Năm mục menu ở khổ hẹp: ô tra cứu nhường chỗ, chữ menu và nút 3D giữ nguyên cỡ */
+@media(min-width:960px) and (max-width:1100px){.lq-nav{gap:0}.lq-nav__a{flex:none;white-space:nowrap}.lq-nav__a svg,.lq-3d,.lq-3d__dot{flex:none}.lq-find{width:auto;min-width:0}.lq-find__t,.lq-find kbd{display:none}}
 
 /* ---------- Đầu trang trên phòng 3D: đen sâu hơn, nút 3D vàng ---------- */
 html[data-view=v-3d] .lq-head{background:var(--than);color:var(--nga);border-bottom-color:var(--than-vach)}

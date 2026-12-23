@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="assets/site.css?v=20261223f">
 <link rel="stylesheet" href="assets/g3d.css?v=20261222a">
 <link rel="stylesheet" href="assets/ui/tokens.css?v=20261222a">
-<link rel="stylesheet" href="assets/ui/shell.css?v=20261222b">
+<link rel="stylesheet" href="assets/ui/shell.css?v=20261223a">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Collection","name":"La Quán Tiêu","url":"https://dich-tam-the.github.io/laquantieu/","inLanguage":"vi","description":"Bộ sưu tập pháp khí của Thầy Trịnh Thắng, gồm các cây tiêu (đánh số từ 1) và một cây Shaku Hachi (số 0).","creator":{"@type":"Person","name":"Trịnh Thắng"}}
@@ -39,12 +39,13 @@
     <a class="lq-logo" href="#" data-nav="home" aria-label="La Quán Tiêu: về trang đầu"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M19.6 1.45A15 15 0 1 1 12.4 1.45" stroke="currentColor" stroke-width=".9" stroke-linecap="round" opacity=".55"/><rect x="15.1" y="6.2" width="1.8" height="21.8" rx=".9" fill="currentColor"/><circle cx="16" cy="3.1" r="1.6" fill="#C7A447"/></svg><span>La Quán Tiêu</span></a>
     <nav class="lq-nav" aria-label="Điều hướng chính">
       <button type="button" class="lq-nav__a" data-nav="catalogue bo" aria-expanded="false" aria-controls="lq-panel">Bộ sưu tập <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+      <a class="lq-nav__a" href="#tim-hieu" data-nav="tim-hieu">Tìm hiểu</a>
       <a class="lq-nav__a" href="#ke" data-nav="ke">Kệ</a>
       <a class="lq-nav__a" href="#nghe-tieu" data-nav="nghe" data-music hidden>Nghe tiêu</a>
       <a class="lq-nav__a" href="#luu-tru" data-nav="luu-tru">Lưu trữ</a>
     </nav>
     <div class="lq-tools">
-      <button type="button" class="lq-find" data-find aria-haspopup="dialog" aria-keyshortcuts="/"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span class="lq-find__t">Tra cứu số, tên, thể tánh</span><kbd aria-hidden="true">/</kbd></button>
+      <button type="button" class="lq-find" data-find aria-label="Tra cứu số, tên, thể tánh" aria-haspopup="dialog" aria-keyshortcuts="/"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span class="lq-find__t">Tra cứu số, tên, thể tánh</span><kbd aria-hidden="true">/</kbd></button>
       <a class="lq-3d" href="#khong-gian-3d" data-nav="3d"><span class="lq-3d__dot" aria-hidden="true"></span>Phòng 3D</a>
       <button type="button" class="lq-ico" data-find aria-haspopup="dialog" aria-label="Tra cứu pháp khí"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg></button>
       <button type="button" class="lq-ico" data-menu aria-expanded="false" aria-controls="lq-menu" aria-label="Mở menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path class="o" d="M2 6h16M2 14h16"/></svg></button>
@@ -63,7 +64,7 @@
     <div><h2>Bộ sưu tập</h2><ul class="lq-links lq-big" data-shell="main"></ul></div>
     <div><h2>Theo gian</h2><ul class="lq-links lq-halls" data-shell="halls"></ul></div>
     <div class="lq-goto"><h2>Đi tới số hiệu</h2><form data-goto novalidate><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="042" aria-label="Số hiệu pháp khí" autocomplete="off"><button class="lq-btn" type="submit">Mở hồ sơ</button></form><p class="lq-msg" role="status"></p></div>
-    <div><h2>Đọc</h2><ul class="lq-links lq-big"><li><a href="#ke" data-nav="ke">Kệ</a></li><li data-music hidden><a href="#nghe-tieu" data-nav="nghe">Nghe tiêu</a></li><li><a href="#luu-tru" data-nav="luu-tru">Lưu trữ</a></li></ul></div>
+    <div><h2>Đọc</h2><ul class="lq-links lq-big"><li><a href="#tim-hieu" data-nav="tim-hieu">Tìm hiểu</a></li><li><a href="#ke" data-nav="ke">Kệ</a></li><li data-music hidden><a href="#nghe-tieu" data-nav="nghe">Nghe tiêu</a></li><li><a href="#luu-tru" data-nav="luu-tru">Lưu trữ</a></li></ul></div>
     <a class="lq-menu__3d" href="#khong-gian-3d"><b>Phòng trưng bày 3D</b><span>Số 0 ở tâm, các cây tiêu trên ba vòng. Phù hợp nhất với máy tính hoặc máy tính bảng.</span></a>
   </div>
 </div>
@@ -95,6 +96,13 @@
     </section>
     <div class="ledger-band"><div class="wrap"><div class="ledger" id="ledger"></div></div></div>
 
+    <!-- Lối vào trang Tìm hiểu -->
+    <nav class="ask" aria-label="Tìm hiểu"><div class="wrap">
+      <a href="#tim-hieu-thay"><b>Thầy Trịnh Thắng là ai?</b><span>Bác sĩ, tiến sĩ y tế công cộng, người sáng lập Thiền Dịch Tâm Thể.</span></a>
+      <a href="#tim-hieu-dich-tam-the"><b>Dịch Tâm Thể là gì?</b><span>Pháp thiền do Thầy sáng lập và truyền dạy từ năm 2012.</span></a>
+      <a href="#tim-hieu-la-quan-tieu"><b>La Quán Tiêu là gì?</b><span>Bộ sưu tập các cây tiêu và một cây Shaku Hachi của Thầy.</span></a>
+    </div></nav>
+
     <!-- Lời giới thiệu của Thầy cho bộ tiêu -->
     <section class="verse-room intro" id="gioi-thieu" aria-labelledby="t-intro"><div class="wrap">
       <p class="label">Lời giới thiệu của Thầy</p>
@@ -109,10 +117,6 @@
       <figure class="listen">
         <figcaption class="label">Nghe Thầy giới thiệu bộ tiêu</figcaption>
         <audio controls preload="none" src="assets/audio/hoi-tho-tieu-truc-thanh-binh.m4a"><a href="assets/audio/hoi-tho-tieu-truc-thanh-binh.m4a">Tải bản ghi âm</a></audio>
-      </figure>
-      <figure class="recital">
-        <figcaption class="label">Thầy Trịnh Thắng · Chân dung và hành trình</figcaption>
-        <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/GFtKaAd0YuY?rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="Thầy Trịnh Thắng · Chân dung và hành trình"></iframe></div>
       </figure>
     </div></section>
 
@@ -152,6 +156,47 @@
   <!-- Hồ sơ pháp khí -->
   <article id="v-detail" class="record" hidden></article>
 
+  <!-- Tìm hiểu. Tiểu sử, triển lãm, ấn phẩm: theo tài liệu "Bio Trinh Thang" -->
+  <section id="v-tim-hieu" aria-labelledby="t-tim-hieu" hidden><div class="wrap">
+    <header class="index-head"><p class="eyebrow">Tìm hiểu</p><h1 class="title-l" id="t-tim-hieu">Người thầy, pháp thiền và bộ tiêu</h1></header>
+
+    <section class="about" id="tim-hieu-thay" aria-labelledby="t-thay">
+      <h2 id="t-thay">Thầy Trịnh Thắng là ai?</h2>
+      <div class="about-b">
+        <p>Tiến sĩ Trịnh Thắng sinh năm 1972 tại Thái Bình. Thầy tốt nghiệp bác sĩ tại Đại học Y khoa Thái Bình năm 1996, rồi tự học tiếng Anh và đỗ thủ khoa kỳ thi học bổng Thạc sĩ tại Mỹ do quỹ Ford Foundation tài trợ.</p>
+        <p>Năm 2007, Thầy nhận bằng Tiến sĩ y tế công cộng, chuyên ngành khoa học xã hội và hành vi, tại Đại học Bắc Carolina, Hoa Kỳ (UNC), với học bổng của quỹ VEF. Thầy có nhiều năm nghiên cứu, giảng dạy và làm chuyên gia về y tế công cộng, giáo dục và phát triển xã hội.</p>
+        <p>Thầy là tác giả của hàng chục cuốn sách về y tế, văn hóa, khí công và thiền, cùng tiểu thuyết, truyện ngắn, thơ, thư họa và những bài hát mang âm hưởng dân gian.</p>
+        <figure class="about-vid">
+          <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/GFtKaAd0YuY?rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="TS. Trịnh Thắng: Chân dung và hành trình"></iframe></div>
+          <figcaption>TS. Trịnh Thắng: Chân dung và hành trình (23.12.2023)</figcaption>
+        </figure>
+        <h3>Triển lãm tranh cá nhân</h3>
+        <ul class="about-l about-y"><li><b>Hẹn Ước Mùa Sau</b><span>2026</span></li><li><b>Hồng Hoang Mã Tánh</b><span>2026</span></li><li><b>Hơi thở Bồ đề trong Vang âm Thánh linh</b><span>2025</span></li><li><b>Rung Động Từ Hư Vô</b><span>2024</span></li><li><b>Vô</b><span>2020</span></li><li><b>Lãng xưa</b><span>2020</span></li><li><b>Đến Từ Ánh sáng</b><span>2018</span></li><li><b>Hơi Thở Cuộc Sống</b><span>2016</span></li><li><b>Nẻo Về</b><span>2015</span></li><li><b>Tìm Trong Bóng Tối</b><span>2011</span></li></ul>
+        <h3>Một số ấn phẩm</h3>
+        <ul class="about-l"><li><b>Hồng Hoang Mã Tánh</b><span>thư họa, NXB Mỹ thuật, 2026</span></li><li><b>Tâm trọn lành</b><span>tái bản lần 2, NXB Dân trí, 2026</span></li><li><b>Những lời mở cửa</b><span>tái bản lần 2, Việt – Anh, NXB Hội Nhà văn, 2026</span></li><li><b>Vang Âm Thánh Linh</b><span>thư họa, NXB Hội Nhà văn, 2025</span></li><li><b>Ấn Tâm Kinh</b><span>NXB Hội Nhà văn, 2025</span></li><li><b>Năm Giáo Lý Cốt Tủy</b><span>NXB Hội Nhà văn, 2025</span></li><li><b>Chạm vào Kailash – Những câu chuyện thánh linh</b><span>NXB Dân trí, 2023</span></li><li><b>Trước thềm</b><span>thơ, Việt – Pháp – Anh, 2021</span></li></ul>
+      </div>
+    </section>
+
+    <section class="about" id="tim-hieu-dich-tam-the" aria-labelledby="t-dtt">
+      <h2 id="t-dtt">Dịch Tâm Thể là gì?</h2>
+      <div class="about-b">
+        <p>Dịch Tâm Thể là pháp thiền do Thầy Trịnh Thắng sáng lập năm 2012, sau 30 năm nghiên cứu, tập luyện và giảng dạy võ học, khí công, thiền định và năng lượng trường sinh học. Thầy cũng là người hướng dẫn và truyền dạy.</p>
+        <p>Thầy đã xuất bản cuốn <i>Dịch Tâm Thể</i> (tái bản lần 2, NXB Thể dục Thể thao, 2013) và tập thơ <i>Dịch Tâm Thể Tinh hoa</i> (NXB Hội Nhà văn, 2016).</p>
+        <p><a class="about-a" href="https://www.youtube.com/@dichtamthetheessenceofinne5626" target="_blank" rel="noopener">Kênh YouTube Dịch Tâm Thể</a></p>
+      </div>
+    </section>
+
+    <section class="about" id="tim-hieu-la-quan-tieu" aria-labelledby="t-lqt">
+      <h2 id="t-lqt">La Quán Tiêu là gì?</h2>
+      <div class="about-b">
+        <p>La Quán Tiêu là bộ sưu tập pháp khí của Thầy Trịnh Thắng, gồm các cây tiêu đánh số từ 1 và một cây Shaku Hachi mang số 0.</p>
+        <p>Mỗi pháp khí có số hiệu, danh xưng và hồ sơ riêng. Nhiều cây có thể tánh, lời giải nghĩa và bài kệ đi kèm. Website này lưu giữ các hồ sơ ấy, cùng những bản tiêu Thầy đã thổi.</p>
+        <blockquote>150 cây tiêu vốn hòa hợp nhân duyên trời đất,<br>Người mở lòng thì vậy mà thôi.<cite>Trích “Hơi Thở Tiêu Trúc Thanh Bình”, lời giới thiệu của Thầy</cite></blockquote>
+        <p class="about-go"><a class="about-a" href="#gioi-thieu">Đọc và nghe lời giới thiệu</a><a class="about-a" href="#danh-muc">Xem bộ sưu tập</a></p>
+      </div>
+    </section>
+  </div></section>
+
   <!-- III. Bộ -->
   <section id="v-bo" hidden></section>
 
@@ -177,13 +222,13 @@
   <div class="lq-foot__in">
     <div class="lq-foot__brand"><b>La Quán Tiêu</b><p>Bộ sưu tập pháp khí của Thầy Trịnh Thắng</p><small>Dữ liệu đồng bộ từ sổ “Tiêu Sách”, có bản lưu dự phòng làm mới mỗi ngày.</small></div>
     <div><h2>Bộ sưu tập</h2><ul><li><a href="#danh-muc">Tất cả pháp khí</a></li><li><a href="#phap-khi-000">Pháp khí số 0</a></li><li><a href="#bo">Theo bộ</a></li></ul></div>
-    <div><h2>Đọc</h2><ul><li><a href="#ke">Kệ</a></li><li><a href="#luu-tru">Lưu trữ</a></li><li><a href="ho-so/">Danh sách hồ sơ</a></li></ul></div>
+    <div><h2>Đọc</h2><ul><li><a href="#tim-hieu">Tìm hiểu</a></li><li><a href="#ke">Kệ</a></li><li><a href="#luu-tru">Lưu trữ</a></li><li><a href="ho-so/">Danh sách hồ sơ</a></li></ul></div>
     <div><h2>Trải nghiệm</h2><ul><li data-music hidden><a href="#nghe-tieu">Nghe tiêu</a></li><li data-music hidden><a href="#phong-nghe">Phòng nghe</a></li><li><a href="#khong-gian-3d">Phòng trưng bày 3D</a></li><li><button type="button" data-find>Tra cứu</button></li></ul></div>
   </div>
   <div class="lq-foot__base">La Quán Tiêu · Bộ sưu tập pháp khí của Thầy Trịnh Thắng</div>
 </footer>
 
 <script src="data/snapshot.js?v=20261222a"></script>
-<script src="assets/app.js?v=20261223h"></script>
+<script src="assets/app.js?v=20261223i"></script>
 </body>
 </html>
