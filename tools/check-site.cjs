@@ -751,6 +751,20 @@ async function motion(browser) {
   await go(p2, '#ke', 3500);
   ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval('#v-ke .rv.in .kl', e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
   await p2.ctx.close();
+  // Con trỏ: một quầng sáng dùng chung, tới nơi rồi đứng yên (không vẽ khi rảnh)
+  const p5 = await open(browser);
+  for (const h of ['', '#danh-muc', '#bo', '#ke', '#nghe-tieu', '#tim-hieu', '#luu-tru']) {
+    await go(p5, h, 500); await p5.mouse.move(300, 300); await p5.mouse.move(700, 500, { steps: 4 }); await p5.waitForTimeout(1300);
+    const c = await p5.evaluate(() => { const e = document.querySelectorAll('.cur'), b = e[0].getBoundingClientRect(); return [e.length, Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), getComputedStyle(e[0]).opacity > .5].join() });
+    ok(t + `con trỏ ở ${h || 'trang đầu'}: đúng một quầng sáng, đi theo chuột`, c === '1,700,500,true', c);
+  }
+  const lt = await p5.evaluate(() => new Promise(r => { let n = 0; const o = requestAnimationFrame; window.requestAnimationFrame = f => { n++; return o(f) }; setTimeout(() => r([n, [...document.querySelectorAll('.ledger-table .dot.on')].slice(0, 5).every(d => getComputedStyle(d).scale === '1' || getComputedStyle(d).scale === 'none')].join()), 500) }));
+  ok(t + 'Lưu trữ: dấu tư liệu hiện đủ, chuột đứng yên thì không vẽ', lt === '0,true', lt);
+  await go(p5, '#gioi-thieu', 900);
+  await p5.evaluate(() => document.querySelector('#intro-verse').lastElementChild.scrollIntoView({ block: 'center' })); await p5.waitForTimeout(3600);
+  ok(t + 'Lời giới thiệu: cuộn tới cuối thì mọi câu trên màn hình đều hiện', await p5.evaluate(() => [...document.querySelectorAll('#intro-verse .ln')].filter(l => { const b = l.getBoundingClientRect(); return b.top > 80 && b.bottom < innerHeight * .9 }).every(l => getComputedStyle(l).opacity > .95)), '');
+  ok(t + 'con trỏ, lưu trữ, lời giới thiệu: không lỗi console', !p5.errs.length, p5.errs.join(' | '));
+  await p5.ctx.close();
   const p3 = await open(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
   await go(p3, '#tim-hieu', 600);
   ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-wave')).display === 'none'), '');
