@@ -718,7 +718,7 @@ main:focus{outline:none}
 .ab-years dt{font:400 24px/1.2 var(--disp);font-variant-numeric:lining-nums;color:var(--accent-l)}
 .ab-years dd{margin:0;font:400 16px/1.65 var(--sans);color:var(--tx)}
 .ab-film{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,80px);align-items:center;padding:clamp(56px,7vw,104px) 0;border-top:1px dashed var(--cork)}
-.ab-film .track-vid{aspect-ratio:4/3}
+.ab-film .track-vid img{transform:scale(1.08);opacity:.9}   /* bìa gốc có viền đen mảnh hai bên: phóng nhẹ cho khuất */
 .ab-film .track-play{width:72px;height:72px}
 .ab-film p{margin-top:var(--s4)}
 .ab-works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,5vw,80px);padding-bottom:clamp(56px,7vw,104px)}
