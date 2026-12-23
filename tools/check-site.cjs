@@ -454,17 +454,17 @@ async function music(browser) {
   const t = 'music: ';
   let page = await open(browser);
   await go(page, '#nghe-tieu', 600);
-  const navShown = p => p.evaluate(() => [...document.querySelectorAll('[data-music]')].filter(x => !x.hidden).length);
   const real = await page.evaluate(() => (window.TIEU_NHAC || []).length);
-  ok(t + 'mở được trang, có đủ ba phần', (await visibleView(page))[0] === '#v-nghe' && (await page.$$('#v-nghe section')).length >= 3, '');
+  const navShown = p => p.evaluate(() => [...document.querySelectorAll('[data-music]')].filter(x => !x.hidden).length);
+  ok(t + 'mở được trang; có dữ liệu thì chỉ hiện phần có bài', (await visibleView(page))[0] === '#v-nghe' && await page.evaluate(n => { const s = [...document.querySelectorAll('#v-nghe section')]; return n ? s.length > 0 && s.every(x => x.querySelector('article')) : s.length >= 4; }, real), '');
   if (!real) ok(t + 'chưa có bản nhạc: ẩn khỏi menu', (await navShown(page)) === 0, '');
   await page.ctx.close();
 
   const cell = v => v === '' ? null : { v };
   const sheet = rows => '/*O_o*/\ngoogle.visualization.Query.setResponse(' + JSON.stringify({ status: 'ok', table: { rows: rows.map(r => ({ c: r.map(cell) })) } }) + ');';
-  const HEAD = ['Phần', 'Tên bài', 'Link YouTube', 'Giới thiệu', 'Lời bài hát', ''];
+  const HEAD = ['Phần', 'Tên bài', 'Link YouTube', 'Giới thiệu', 'Lời bài hát', '', 'Người biểu diễn'];
   const ROW = [HEAD,
-    ['Bài hát', 'Bài thử A', 'https://youtu.be/AAAAAAAAAAA', 'Giới thiệu thử', 'Dòng một\nDòng hai', 12],
+    ['Bài hát', 'Bài thử A', 'https://youtu.be/AAAAAAAAAAA', 'Giới thiệu thử', 'Dòng một\nDòng hai', 12, 'Nghệ sĩ thử'],
     ['', 'Bài thử B <b>', 'https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5', 'Một\nHai\nBa\nBốn', '', ''],
     ['Tiêu thiền', 'Thiền thử', 'https://www.youtube.com/playlist?list=PLabc_123', '', '', 'Thủy Liên Tiêu'],
     ['Nội lực', 'Nội lực thử', 'https://youtube.com/shorts/CCCCCCCCCCC', '', '', 'Shaku Hachi - Tú Ban Tiêu'],
@@ -478,6 +478,7 @@ async function music(browser) {
   ok(t + 'chia đúng phần, ô trống theo dòng trên, bỏ dòng thiếu link', per === 'nghe-tieu-bai-hat:2 nghe-tieu-tieu-thien:1 nghe-tieu-noi-luc:1 nghe-tieu-hoa-tau:1', per);
   ok(t + 'có bản nhạc: hiện trên menu', (await navShown(page)) >= 3 && !!(await page.$(SEL.navCurrent('nghe'))), '');
   ok(t + 'tên bài hiện nguyên văn, không thành HTML', (await page.$$eval('#v-nghe h3', h => h.map(x => x.textContent))).includes('Bài thử B <b>'), '');
+  ok(t + 'cột G: hiện người biểu diễn', /Nghệ sĩ thử/.test(await page.textContent('#nghe-tieu-bai-hat article')), '');
   ok(t + 'số hiệu 12 dẫn tới hồ sơ 012', !!(await page.$('#v-nghe article a[href="#phap-khi-012"]')), '');
   ok(t + 'ghi tên pháp khí cũng dẫn tới hồ sơ', !!(await page.$('#nghe-tieu-tieu-thien a[href="#phap-khi-003"]')) && !!(await page.$('#nghe-tieu-noi-luc a[href="#phap-khi-000"]')), '');
   ok(t + 'lời dài điền ở cột Giới thiệu: thu gọn thành “Lời bài hát”', await page.evaluate(() => { const a = document.querySelectorAll('#v-nghe article')[1], d = a.querySelector('details'); return !a.querySelector('.track-gt') && !!d && !d.open && d.querySelector('summary').textContent === 'Lời bài hát' && /Bốn/.test(d.textContent); }), '');
@@ -512,9 +513,9 @@ async function music(browser) {
 async function room(browser) {
   const t = 'room: ';
   const loi = Array.from({ length: 40 }, (_, i) => 'Dòng ' + (i + 1)).join('\n');
-  const L = (p, n, id, gt = '', l = '', so = '') => [p, n, 'https://youtu.be/' + id.repeat(11), gt, l, so];
-  const nhac = [L('Bài hát', 'Bài một', 'A', '', loi, '12'), L('Bài hát', 'Bài hai', 'B', 'Giới thiệu ngắn'), L('Bài hát', 'Bài ba', 'C'), ['Tiêu thiền', 'Danh sách', 'https://www.youtube.com/playlist?list=PLabc', '', '', '']];
-  const API = `window.YT={Player:function(f,o){const p=window.__p={ids:[],idx:0,loadVideoById(i){p.ids.push(i)},getPlaylist:()=>['x','y'],getPlaylistIndex:()=>p.idx,fire:(k,d)=>o.events[k]({target:p,data:d})};setTimeout(()=>o.events.onReady({target:p}),0)}};onYouTubeIframeAPIReady();`;
+  const L = (p, n, id, gt = '', l = '', so = '', by = '') => [p, n, 'https://youtu.be/' + id.repeat(11), gt, l, so, by];
+  const nhac = [L('Bài hát', 'Bài một', 'A', '', loi, '12', 'Nghệ sĩ thử'), L('Bài hát', 'Bài hai', 'B', 'Giới thiệu ngắn'), L('Bài hát', 'Bài ba', 'C'), ['Tiêu thiền', 'Danh sách', 'https://www.youtube.com/playlist?list=PLabc', '', '', '']];
+  const API = `window.YT={Player:function(f,o){const p=window.__p={ids:[],idx:0,loadVideoById(i){p.ids.push(i)},getPlaylist:()=>['x','y'],getPlaylistIndex:()=>p.idx,t:65,d:245,s:-1,v:80,m:false,getCurrentTime:()=>p.t,getDuration:()=>p.d,seekTo(x){p.t=x},getPlayerState:()=>p.s,playVideo(){p.fire('onStateChange',1)},pauseVideo(){p.fire('onStateChange',2)},getVolume:()=>p.v,setVolume(x){p.v=x},isMuted:()=>p.m,mute(){p.m=true},unMute(){p.m=false},fire:(k,d)=>{if(k==='onStateChange')p.s=d;o.events[k]({target:p,data:d})}};setTimeout(()=>o.events.onReady({target:p}),0)}};onYouTubeIframeAPIReady();`;
   const start = async (vp, api = true) => {
     const p = await open(browser, vp);
     await p.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(ROWS)};window.TIEU_NHAC=${JSON.stringify(nhac)};` }));
@@ -536,13 +537,49 @@ async function room(browser) {
   ok(t + 'máy tính: cả phòng gọn trong một màn hình', await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), await page.evaluate(() => document.documentElement.scrollHeight));
   await page.evaluate(() => __p.fire('onStateChange', 1));
   ok(t + 'đang phát thì không chuyển bài', (await h1()) === 'Bài một', '');
+  // Điều khiển trình phát
+  const lab = k => page.getAttribute(`.pn-bar [data-pn=${k}]`, 'aria-label');
+  const P = k => page.evaluate(x => __p[x], k);
+  const vid = () => page.$eval('.pn-vid', e => { const b = e.getBoundingClientRect(); return [b.width, b.height, b.left, b.top].map(Math.round); });
+  ok(t + 'hiện người biểu diễn', (await page.textContent('.pn-by')) === 'Nghệ sĩ thử', '');
+  ok(t + 'đang phát: nút thành Tạm dừng; hiện 1:05 / 4:05', (await lab('play')) === 'Tạm dừng' && (await page.textContent('.pn-t')) === '1:05' && (await page.textContent('.pn-d')) === '4:05', await page.textContent('.pn-seek'));
+  await page.click('.pn-bar [data-pn=play]');
+  ok(t + 'bấm Tạm dừng', (await P('s')) === 2 && (await lab('play')) === 'Phát', '');
+  await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press(' ');
+  ok(t + 'phím cách: phát lại', (await P('s')) === 1, '');
+  await page.evaluate(() => __p.fire('onStateChange', 2));
+  ok(t + 'tạm dừng ngay trên khung YouTube: nút đổi theo', (await lab('play')) === 'Phát', '');
+  await page.focus('.pn-seek input'); await page.keyboard.press('End');
+  ok(t + 'tua bằng bàn phím tới cuối', (await P('t')) === 245, await P('t'));
+  const sb = await (await page.$('.pn-seek input')).boundingBox();
+  await page.mouse.click(sb.x + sb.width / 2, sb.y + sb.height / 2);
+  ok(t + 'bấm giữa thanh tiến trình: tới giữa bài', Math.abs((await P('t')) - 122) < 6, await P('t'));
+  await page.focus('.pn-vol input'); await page.keyboard.press('Home');
+  ok(t + 'âm lượng về 0: nút thành Bật tiếng', (await P('v')) === 0 && (await lab('mute')) === 'Bật tiếng' || (await page.waitForTimeout(600), await lab('mute')) === 'Bật tiếng', '');
+  await page.click('[data-pn=mute]');
+  ok(t + 'bật tiếng lại từ 0', (await P('v')) === 50 && !(await P('m')), await P('v'));
+  await page.click('[data-pn=mute]');
+  ok(t + 'tắt tiếng', await P('m') && (await lab('mute')) === 'Bật tiếng', '');
+  await page.click('[data-pn=mute]');
+  // Tĩnh tâm
+  const v0 = await vid();
+  await page.click('[data-pn=calm]'); await page.waitForTimeout(1200);
+  const v1 = await vid(), W = page.viewportSize().width;
+  ok(t + 'tĩnh tâm: ẩn lời, thanh điều khiển, đầu phòng', !(await page.isVisible('.pn-text')) && !(await page.isVisible('.pn-seek')) && !(await page.isVisible('.pn-top a')), '');
+  ok(t + 'tĩnh tâm: video giữ cỡ, vào giữa, không bị tải lại', v1[0] === v0[0] && v1[1] === v0[1] && v1[3] === v0[3] && Math.abs(v1[2] + v1[0] / 2 - W / 2) < 2 && /AAAAAAAAAAA/.test(await src()), v0 + ' → ' + v1);
+  ok(t + 'tĩnh tâm: nút Hiện lại phòng đang được chọn', await page.evaluate(() => document.activeElement.dataset.pn === 'uncalm'), '');
+  if (SHOTS) { const dir = path.join(__dirname, '..', 'shots', 'site', SHOTS); fs.mkdirSync(dir, { recursive: true }); await page.screenshot({ path: path.join(dir, 'desktop-phong-tinhtam.png') }); }
+  await page.keyboard.press('Escape'); await page.waitForTimeout(1200);
+  ok(t + 'Esc: tiêu điểm về nút Tĩnh tâm', await page.evaluate(() => document.activeElement.dataset.pn === 'calm'), '');
+  ok(t + 'Esc: trở lại như cũ', (await page.isVisible('.pn-text')) && String(await vid()) === String(v0), await vid());
   await page.evaluate(() => __p.fire('onStateChange', 0));
   ok(t + 'hết bài tự sang bài kế, cùng trình phát', (await h1()) === 'Bài hai' && (await page.evaluate(() => __p.ids.join())) === 'BBBBBBBBBBB', await h1());
-  ok(t + 'bài không có lời: không có khung lời trống', !(await page.isVisible('.pn-text')), '');
+  ok(t + 'bài chỉ có giới thiệu ngắn: hiện giới thiệu', (await page.textContent('.pn-text')) === 'Giới thiệu ngắn', '');
+  ok(t + 'đổi bài: video không đổi cỡ và chỗ', String(await vid()) === String(v0), await vid());
   await page.evaluate(() => __p.fire('onError', 150));
   ok(t + 'video không cho nhúng: báo và dẫn sang YouTube', (await page.getAttribute('.pn-msg a', 'href')) === 'https://youtu.be/BBBBBBBBBBB', '');
   await page.click('[data-pn="1"]');
-  ok(t + 'nút Sau; ở bài cuối nút Sau tắt', (await h1()) === 'Bài ba' && (await page.getAttribute('[data-pn="1"]', 'aria-disabled')) === 'true' && (await page.textContent('.pn-msg')) === '', '');
+  ok(t + 'nút Sau; ở bài cuối nút Sau tắt', (await h1()) === 'Bài ba' && (await page.getAttribute('[data-pn="1"]', 'aria-disabled')) === 'true' && (await page.textContent('.pn-msg')) === '' && !(await page.isVisible('.pn-text')), '');
   await page.evaluate(() => __p.fire('onStateChange', 0));
   ok(t + 'hết bài cuối: dừng, có báo hết phần', (await h1()) === 'Bài ba' && /Đã hết phần/.test(await page.textContent('.pn-msg')), '');
   await page.click('[data-pn=list]'); await page.click('[data-pn-i="0"]');
@@ -559,7 +596,7 @@ async function room(browser) {
   await page.ctx.close();
   const off = await start(undefined, false);
   await go(off, '#phong-nghe-bai-hat', 700); await off.click('[data-pn="1"]');
-  ok(t + 'không tải được iframe_api: vẫn phát và bấm Sau được', /embed\/BBBBBBBBBBB/.test(await off.$eval('#v-phong iframe', f => f.getAttribute('src'))) && !off.errs.length, off.errs.join(' | '));
+  ok(t + 'không tải được iframe_api: vẫn phát và bấm Sau được', /embed\/BBBBBBBBBBB/.test(await off.$eval('#v-phong iframe', f => f.getAttribute('src'))) && !(await off.isVisible('.pn-seek')) && !off.errs.length, off.errs.join(' | '));
   await off.ctx.close();
   for (const vp of VIEWPORTS) {
     const p = await start(vp);

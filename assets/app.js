@@ -353,15 +353,15 @@ function renderKe(){
 }
 
 /* ---------- Nghe tiêu: các bản nhạc trên YouTube ----------
-   Dữ liệu: trang "NgheTieu" của bảng tính, mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí].
-   Ba phần có sẵn; tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
+   Dữ liệu: trang "NgheTieu" của bảng tính, mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí, người biểu diễn].
+   Bốn phần có sẵn, chỉ hiện khi có bài; tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
    Mục "Nghe tiêu" trên menu chỉ hiện khi đã có ít nhất một bản nhạc. */
-const MUSIC_GROUPS=[['bai-hat','Bài hát Thầy sáng tác cùng tiêu'],['tieu-thien','Các bản tiêu thiền'],['noi-luc','Các bản nội lực']];
+const MUSIC_GROUPS=[['bai-hat','Bài hát Thầy sáng tác cùng tiêu'],['tieu-thien','Các bản tiêu thiền'],['dang-tieu','Dâng tiêu'],['noi-luc','Các bản nội lực']];
 let MUSIC=window.TIEU_NHAC||[],musicDrawn='';
 function musicGroups(){
   const m=new Map(MUSIC_GROUPS.map(([k,t])=>[k,{t,xs:[]}]));
   MUSIC.forEach(r=>{const f=fold(r[0]);
-    const k=/noi luc/.test(f)?'noi-luc':/thien/.test(f)?'tieu-thien':!f||/bai hat|sang tac/.test(f)?'bai-hat':f.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'khac';
+    const k=/noi luc/.test(f)?'noi-luc':/thien/.test(f)?'tieu-thien':/dang tieu/.test(f)?'dang-tieu':!f||/bai hat|sang tac/.test(f)?'bai-hat':f.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'khac';
     if(!m.has(k))m.set(k,{t:r[0],xs:[]});m.get(k).xs.push(r)});
   return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
 }
@@ -378,10 +378,11 @@ function fluteOf(s){
 const longText=s=>s.length>160||s.split('\n').filter(x=>x.trim()).length>2;
 const foldHTML=(t,s)=>`<details><summary>${t}</summary><p>${esc(s)}</p></details>`;
 function trackHTML(r,song){
-  const [,ten,u,gt,loi,so]=r,y=ytId(u),d=fluteOf(so);
+  const [,ten,u,gt,loi,so,by]=r,y=ytId(u),d=fluteOf(so);
   return `<article class="track">
     <div class="track-vid"><button type="button" data-play="${esc(u)}" aria-label="Phát: ${esc(ten)}">${y?`<img src="https://i.ytimg.com/vi/${esc(y)}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`:''}<span class="track-play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3.5v13l11-6.5z"/></svg></span></button></div>
     <h3>${esc(ten)}</h3>
+    ${by?`<p class="track-gt">${esc(by)}</p>`:''}
     ${gt&&!longText(gt)?`<p class="track-gt">${esc(gt)}</p>`:''}
     ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?`<p class="track-gt">${esc(so)}</p>`:''}
     ${gt&&longText(gt)?foldHTML(song&&!loi?'Lời bài hát':'Giới thiệu',gt):''}
@@ -392,7 +393,7 @@ function renderMusic(){
   setMeta(`Nghe tiêu — ${CONFIG.site}`,'Các bài hát Thầy Trịnh Thắng sáng tác cùng tiêu, các bản tiêu thiền và các bản nội lực.');
   // Dữ liệu không đổi thì không vẽ lại, để không ngắt bản nhạc đang phát
   const key=JSON.stringify([MUSIC,DATA.map(d=>d.n+d.name)]);if(key===musicDrawn)return;musicDrawn=key;
-  const gs=musicGroups();
+  const gs=musicGroups().filter(g=>g.xs.length||!MUSIC.length);
   $('v-nghe').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Nghe tiêu</p><h1 class="title-l" style="margin-top:16px">Tiếng tiêu của Thầy</h1>
     <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav>
@@ -421,8 +422,9 @@ $('v-nghe').addEventListener('click',e=>{
 
 /* ---------- Phòng nghe: nghe lần lượt các bản trong một phần ----------
    #phong-nghe: chọn phần; #phong-nghe-tieu-thien…: vào phòng của phần đó. Đầu và chân trang được ẩn (site.css).
-   Trình phát YouTube luôn hiện (quy định của YouTube). iframe_api chỉ để biết lúc hết bài mà sang bài kế;
-   không tải được thì video vẫn phát, người nghe tự bấm “Sau”. */
+   Ba khu vực: video · thông tin và lời · điều khiển. Khung video giữ nguyên cỡ và chỗ khi đổi bài.
+   Trình phát YouTube luôn hiện (quy định của YouTube), điều khiển qua iframe_api. Không tải được iframe_api thì
+   ẩn các nút cần nó (lớp no-api); người nghe dùng nút có sẵn trên khung YouTube và nút Trước, Sau của phòng. */
 let room=null,ytApi=null;
 const ROOM_RE=/^#phong-nghe(-|$)/,roomHash=g=>g.id.replace('nghe-tieu','phong-nghe');
 function loadYT(){
@@ -432,13 +434,19 @@ function loadYT(){
     const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
     s.onerror=()=>{ytApi=null;s.remove();no(new Error('iframe_api'))};document.head.appendChild(s)}));
 }
-const roomTop=(href,t)=>`<div class="pn-top"><p>Phòng nghe</p><a href="${href}">${t}</a></div>`;
+const PN=s=>$('v-phong').querySelector(s),PNA=s=>$('v-phong').querySelectorAll(s);
+const pnIco=d=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PI={play:pnIco('<path fill="currentColor" d="M6 3.5v13l11-6.5z"/>'),pause:pnIco('<path d="M7 4v12M13 4v12" stroke-width="2.5"/>'),
+  prev:pnIco('<path fill="currentColor" d="M16 4v12l-9-6z"/><path d="M4.5 4v12"/>'),next:pnIco('<path fill="currentColor" d="M4 4v12l9-6z"/><path d="M15.5 4v12"/>'),
+  vol:pnIco('<path d="M3 7.5v5h3l4 3.5V4L6 7.5zM13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/>'),mute:pnIco('<path d="M3 7.5v5h3l4 3.5V4L6 7.5zM13 8l4 4M17 8l-4 4"/>')};
+const mmss=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const roomTop=()=>`<div class="pn-top"><p>Phòng nghe</p><a href="#nghe-tieu">Rời phòng</a></div>`;
 function renderRoom(){
   const el=$('v-phong'),gs=musicGroups().filter(g=>g.xs.length),g=gs.find(x=>'#'+roomHash(x)===location.hash);
   setMeta(`${g?g.t+' · ':''}Phòng nghe — ${CONFIG.site}`,'Phòng nghe tiêu: nghe lần lượt từng bản trong không gian tĩnh.');
   if(!g){
     roomStop();
-    el.innerHTML=`<div class="pn">${roomTop('#nghe-tieu','Rời phòng')}
+    el.innerHTML=`<div class="pn">${roomTop()}
       <div class="pn-door"><h1 class="title-l">Phòng nghe tiêu</h1>
       ${gs.length?`<p class="lede">Chọn một phần để bắt đầu nghe.</p><ul>${gs.map(x=>`<li><a href="#${roomHash(x)}"><b>${esc(x.t)}</b><span>${x.xs.length} bản</span></a></li>`).join('')}</ul>`:`<p class="lede">${NONE}</p>`}</div></div>`;
     return;
@@ -449,57 +457,117 @@ function renderRoom(){
     if(i>=0){room.xs=g.xs;room.i=i;roomInfo();return}
   }
   roomStop();
-  el.innerHTML=`<div class="pn">${roomTop('#nghe-tieu','Rời phòng')}
-    <div class="pn-stage"><div class="pn-vid"></div><div class="pn-text" tabindex="0" role="region" aria-label="Lời"></div></div>
-    <div class="pn-bar"><div class="pn-now" aria-live="polite"><h1></h1><p class="pn-sub"></p><p class="pn-msg"></p></div>
-      <div class="pn-ctl"><button type="button" class="ghost-btn" data-pn="-1">Trước</button><button type="button" class="ghost-btn" data-pn="list" aria-haspopup="dialog">Danh sách</button><button type="button" class="ghost-btn" data-pn="1">Sau</button></div></div>
+  const btn=(k,label,ico,cls='')=>`<button type="button" class="pn-ico ${cls}" data-pn="${k}" aria-label="${label}">${ico}</button>`;
+  el.innerHTML=`<div class="pn">${roomTop()}
+    <div class="pn-stage"><div class="pn-vid"></div>
+      <div class="pn-side"><div aria-live="polite"><h1></h1><p class="pn-by"></p><p class="pn-sub"></p><p class="pn-msg"></p></div><div class="pn-text" tabindex="0" role="region" aria-label="Lời"></div></div></div>
+    <div class="pn-bar" role="group" aria-label="Điều khiển">
+      <div class="pn-main">${btn('-1','Bài trước',PI.prev)}${btn('play','Phát',PI.play,'pn-play pn-api')}${btn('1','Bài tiếp theo',PI.next)}</div>
+      <div class="pn-seek pn-api"><span class="pn-t">0:00</span><input type="range" min="0" max="0" step="1" value="0" disabled aria-label="Vị trí trong bài"><span class="pn-d">0:00</span></div>
+      <div class="pn-vol pn-api">${btn('mute','Tắt tiếng',PI.vol)}<input type="range" min="0" max="100" step="1" value="100" aria-label="Âm lượng"></div>
+      <div class="pn-more"><button type="button" data-pn="list" aria-haspopup="dialog">Danh sách</button><button type="button" data-pn="calm">Tĩnh tâm</button></div></div>
+    <div class="pn-calmbar" role="group" aria-label="Chế độ tĩnh tâm"><p></p>${btn('play','Phát',PI.play,'pn-api')}<button type="button" data-pn="uncalm">Hiện lại phòng</button></div>
     <dialog class="pn-list" aria-labelledby="pn-list-t"><div class="pn-list-h"><h2 id="pn-list-t">${esc(g.t)}</h2><button type="button" data-pn="close">Đóng</button></div><ol></ol>
       ${gs.length>1?`<p>Phần khác</p><ul>${gs.filter(x=>x!==g).map(x=>`<li><a href="#${roomHash(x)}">${esc(x.t)}</a></li>`).join('')}</ul>`:''}</dialog></div>`;
-  room={id:g.id,t:g.t,xs:g.xs,i:0,yt:null,token:null};
+  room={id:g.id,t:g.t,xs:g.xs,i:0,yt:null,token:null,drag:false,timer:setInterval(roomTick,500)};
   roomPlay(0);
 }
 function roomInfo(){
-  const el=$('v-phong'),[,ten,,gt,loi,so]=room.xs[room.i],d=fluteOf(so),n=room.xs.length,q=s=>el.querySelector(s);
-  q('h1').textContent=ten;
-  q('.pn-sub').innerHTML=[`Bản ${room.i+1} trên ${n}`,d?`<a href="#${hid(d.n)}">${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?esc(so):'',gt&&!longText(gt)?esc(gt):''].filter(Boolean).join('<i aria-hidden="true">·</i>');
-  const long=gt&&longText(gt)?gt:'',txt=[loi,long].filter(Boolean),box=q('.pn-text');
-  box.hidden=!txt.length;q('.pn-stage').classList.toggle('has-text',!!txt.length);
-  const html=txt.map(s=>`<p>${esc(s)}</p>`).join('');if(box.innerHTML!==html){box.innerHTML=html;box.scrollTop=0}
-  q('[data-pn="-1"]').setAttribute('aria-disabled',room.i===0);q('[data-pn="1"]').setAttribute('aria-disabled',room.i===n-1);
-  q('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(r[1])}</button></li>`).join('');
+  const [,ten,,gt,loi,so,by]=room.xs[room.i],d=fluteOf(so),n=room.xs.length;
+  PN('h1').textContent=PN('.pn-calmbar p').textContent=ten;PN('.pn-by').textContent=by||'';
+  PN('.pn-sub').innerHTML=[`Bản ${room.i+1} trên ${n}`,d?`<a href="#${hid(d.n)}">${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?esc(so):''].filter(Boolean).join('<i aria-hidden="true">·</i>');
+  // Giới thiệu ngắn và lời cùng nằm trong khung cuộn; không có gì thì không hiện khung
+  const box=PN('.pn-text'),html=[gt&&!longText(gt)?`<p class="pn-gt">${esc(gt)}</p>`:'',loi?`<p>${esc(loi)}</p>`:'',gt&&longText(gt)?`<p>${esc(gt)}</p>`:''].join('');
+  box.hidden=!html;if(room.html!==html){room.html=html;box.innerHTML=html;box.scrollTop=0}
+  PN('[data-pn="-1"]').setAttribute('aria-disabled',room.i===0);PN('[data-pn="1"]').setAttribute('aria-disabled',room.i===n-1);
+  PN('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(r[1])}${i===room.i?'<small>Đang nghe</small>':''}</button></li>`).join('');
 }
+// Đồng bộ nút và thanh trượt theo trình phát, kể cả khi người nghe bấm ngay trên khung YouTube
+function roomState(on){
+  PNA('[data-pn=play]').forEach(b=>{if(b.dataset.on===String(on))return;b.dataset.on=on;b.innerHTML=on?PI.pause:PI.play;b.setAttribute('aria-label',on?'Tạm dừng':'Phát')});
+}
+function pnFill(r){r.style.setProperty('--v',(r.max>0?r.value/r.max*100:0)+'%')}
+function roomTime(t,d){
+  const r=PN('.pn-seek input');r.max=Math.floor(d||0);r.disabled=!d;r.value=t;pnFill(r);
+  r.setAttribute('aria-valuetext',`${mmss(t)} trên ${mmss(d)}`);PN('.pn-t').textContent=mmss(t);PN('.pn-d').textContent=mmss(d);
+}
+function roomVol(v,m){
+  const r=PN('.pn-vol input'),b=PN('[data-pn=mute]');r.value=m?0:v;pnFill(r);
+  const k=String(!!m||v===0);if(b.dataset.on!==k){b.dataset.on=k;b.innerHTML=k==='true'?PI.mute:PI.vol;b.setAttribute('aria-label',k==='true'?'Bật tiếng':'Tắt tiếng')}
+}
+function roomTick(){
+  if(!room||!room.yt)return;const y=room.yt;
+  if(!room.drag)roomTime(y.getCurrentTime()||0,y.getDuration()||0);
+  if(!room.volDrag)roomVol(y.getVolume(),y.isMuted());
+}
+const pnSaved=()=>{try{const v=localStorage.getItem('tieu-am-luong');return v===null?null:+v}catch(e){return null}};
 function roomPlay(i){
-  const el=$('v-phong'),box=el.querySelector('.pn-vid'),msg=el.querySelector('.pn-msg');
-  room.i=i;msg.textContent='';roomInfo();
+  const box=PN('.pn-vid'),msg=PN('.pn-msg');
+  room.i=i;room.drag=false;msg.textContent='';roomInfo();roomTime(0,0);roomState(false);
   const u=room.xs[i][2],y=ytId(u),l=y?'':ytList(u),title=room.xs[i][1];
   room.list=!!l;
   // Cùng một trình phát cho các bài sau: trình duyệt điện thoại vẫn cho tự phát
   if(room.yt&&y){room.yt.loadVideoById(y);box.querySelector('iframe').title=title;return}
-  room.yt=null;const token=room.token={};
+  room.yt=null;const token=room.token={};PN('.pn').classList.toggle('no-api',!y&&!l);
   if(!y&&!l){box.innerHTML=mediaHTML(u,'video',title);return}
   box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(y?y+'?':'videoseries?list='+l+'&')}rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(title)}"></iframe>`;
   const fr=box.firstElementChild,mine=()=>room&&room.token===token;
   loadYT().then(()=>{
     if(!mine())return;
     new window.YT.Player(fr,{events:{
-      onReady:e=>{if(mine())room.yt=e.target},
+      onReady:e=>{if(!mine())return;room.yt=e.target;const v=pnSaved();if(v!==null)e.target.setVolume(v);roomTick()},
       onStateChange:e=>{
-        if(!mine()||e.data!==0)return;   // 0 = hết bài
+        if(!mine())return;
+        roomState(e.data===1||e.data===3);roomTick();   // 1 đang phát, 3 đang tải thêm, 0 hết bài
+        if(e.data!==0)return;
         if(room.list){const p=e.target.getPlaylist()||[];if(e.target.getPlaylistIndex()<p.length-1)return}
         if(room.i<room.xs.length-1)roomPlay(room.i+1);else msg.textContent=`Đã hết phần “${room.t}”.`},
-      onError:()=>{if(mine())msg.innerHTML=`Video này không phát được ở đây. <a href="${esc(room.xs[room.i][2])}" target="_blank" rel="noopener">Mở trên YouTube</a>`}
+      onError:()=>{if(!mine())return;roomState(false);roomCalm(false);msg.innerHTML=`Video này không phát được ở đây. <a href="${esc(room.xs[room.i][2])}" target="_blank" rel="noopener">Mở trên YouTube</a>`}
     }});
-  }).catch(()=>{});
+  }).catch(()=>{if(mine())PN('.pn').classList.add('no-api')});
 }
-function roomStop(){if(!room)return;room=null;$('v-phong').innerHTML=''}
+function roomToggle(){const y=room&&room.yt;if(!y)return;const s=y.getPlayerState();if(s===1||s===3)y.pauseVideo();else{PN('.pn-msg').textContent='';y.playVideo()}}
+/* Chế độ tĩnh tâm: ẩn mọi thứ trừ video, tên bài nhỏ và nút trở lại. Video giữ nguyên cỡ, chỉ trượt vào giữa. */
+function roomShift(){
+  const v=PN('.pn-vid');if(!v)return;const st=v.parentElement;
+  v.style.setProperty('--dx',PN('.pn').classList.contains('pn-calm')?(st.offsetWidth-v.offsetWidth)/2-(v.offsetLeft-st.offsetLeft)+'px':'0px');
+}
+function roomCalm(on){
+  const p=PN('.pn');if(!p||p.classList.contains('pn-calm')===on)return;
+  p.classList.toggle('pn-calm',on);roomShift();if(innerWidth<=900)window.scrollTo(0,0);
+  PN(on?'[data-pn=uncalm]':'[data-pn=calm]').focus({preventScroll:true});
+}
+window.addEventListener('resize',()=>{if(room)roomShift()});
+function roomStop(){if(!room)return;clearInterval(room.timer);room=null;$('v-phong').innerHTML=''}
 $('v-phong').addEventListener('click',e=>{
-  const dlg=$('v-phong').querySelector('dialog');
+  const dlg=PN('dialog');
   if(dlg&&e.target===dlg){dlg.close();return}
   const b=e.target.closest('button');if(!b||!room)return;
   if(b.dataset.pnI){dlg.close();if(+b.dataset.pnI!==room.i)roomPlay(+b.dataset.pnI);return}
-  const k=b.dataset.pn;
+  const k=b.dataset.pn,y=room.yt;
   if(k==='list')dlg.showModal();else if(k==='close')dlg.close();
+  else if(k==='calm'||k==='uncalm')roomCalm(k==='calm');
+  else if(k==='play')roomToggle();
+  else if(k==='mute'){if(!y)return;
+    // isMuted() của YouTube cập nhật chậm: hiện ngay trạng thái mới
+    if(y.isMuted()||y.getVolume()===0){y.unMute();const v=y.getVolume()||50;y.setVolume(v);roomVol(v,false)}else{y.mute();roomVol(0,true)}}
   else if(b.getAttribute('aria-disabled')!=='true')roomPlay(room.i+ +k);
+});
+$('v-phong').addEventListener('input',e=>{
+  const r=e.target;if(!room||r.type!=='range')return;pnFill(r);
+  if(r.closest('.pn-seek')){room.drag=true;PN('.pn-t').textContent=mmss(r.value);r.setAttribute('aria-valuetext',`${mmss(r.value)} trên ${mmss(r.max)}`)}
+  else if(room.yt){room.volDrag=true;const v=+r.value;if(v&&room.yt.isMuted())room.yt.unMute();room.yt.setVolume(v)}
+});
+$('v-phong').addEventListener('change',e=>{
+  const r=e.target;if(!room||r.type!=='range')return;
+  if(r.closest('.pn-seek')){room.drag=false;if(room.yt)room.yt.seekTo(+r.value,true)}
+  else{room.volDrag=false;try{localStorage.setItem('tieu-am-luong',r.value)}catch(_){}}
+});
+// Phím cách: phát hoặc tạm dừng; Esc: ra khỏi chế độ tĩnh tâm
+document.addEventListener('keydown',e=>{
+  if(!room||PN('dialog[open]')||LOOK.open)return;
+  if(e.key==='Escape')roomCalm(false);
+  else if(e.key===' '&&!e.target.closest('button,a,input,.pn-text')){e.preventDefault();roomToggle()}
 });
 
 /* ---------- Lưu trữ: sổ đăng ký tư liệu ---------- */
@@ -791,7 +859,7 @@ async function live(){
 // Trang NgheTieu (bản nhạc). Kiểm tra hàng tiêu đề như trang Anh360; không đọc được thì giữ bản lưu.
 async function liveMusic(){
   try{
-    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:F`;
+    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:G`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
     if(!xs)return;
@@ -804,8 +872,9 @@ function parseMusic(j){
   if(!j.table)return null;
   const v=c=>c==null||c.v==null?'':String(c.v).replace(/\r/g,'').trim(),rows=j.table.rows.map(r=>r.c||[]);
   if(!rows.length||!fold(v(rows[0][1])).startsWith('ten bai')||!fold(v(rows[0][2])).startsWith('link'))return null;
+  const by=fold(v(rows[0][6])).startsWith('nguoi');   // cột G “Người biểu diễn” không bắt buộc
   let phan='';   // ô "Phần" để trống: lấy theo dòng phía trên
-  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5])]}).filter(r=>r[1]&&r[2]);
+  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5]),by?v(c[6]):'']}).filter(r=>r[1]&&r[2]);
 }
 
 // Trang Anh360 (ảnh xoay 360°). Kiểm tra hàng tiêu đề để chắc đúng trang: gviz trả về trang đầu tiên nếu tên trang không tồn tại.

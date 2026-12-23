@@ -69,18 +69,19 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 
 | Cột | Tiêu đề ở hàng 1 | Nội dung |
 |---|---|---|
-| A | Phần | `Bài hát`, `Tiêu thiền` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Tên khác tự thành một phần mới ở cuối trang |
+| A | Phần | `Bài hát`, `Tiêu thiền`, `Dâng tiêu` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Tên khác tự thành một phần mới ở cuối trang |
 | B | Tên bài | Bắt buộc |
 | C | Link YouTube | Bắt buộc. Link một video hoặc cả danh sách phát |
 | D | Giới thiệu | Không bắt buộc. Tối đa 2 dòng ngắn thì hiện ngay dưới tên bài; dài hơn thì thu gọn, bấm mới mở |
 | E | Lời bài hát | Không bắt buộc. Luôn thu gọn, bấm mới mở. Xuống dòng bằng Ctrl+Enter |
 | F | Số hiệu pháp khí | Không bắt buộc. Số hiệu (`12`) hoặc danh xưng (`Thủy Liên Tiêu`): hiện liên kết tới hồ sơ cây tiêu đó. Tên không khớp pháp khí nào thì chỉ hiện chữ |
+| G | Người biểu diễn | Không bắt buộc. Tiêu đề phải bắt đầu bằng “Người”. Hiện dưới tên bài |
 
 - Tiêu đề cột B và C phải giữ nguyên “Tên bài” và “Link YouTube”, vì website dựa vào đó để nhận đúng trang.
 - Thứ tự trên website theo thứ tự dòng trong bảng; ở đây được phép sắp xếp, chèn và xoá dòng.
 - Video YouTube để **Công khai** hoặc **Không công khai (Unlisted)**, và phải cho phép nhúng. Video **Riêng tư** không phát được.
 - Mục “Nghe tiêu” chỉ hiện trên menu khi đã có ít nhất một bản nhạc.
-- **Phòng nghe** (`#phong-nghe`): không gian nghe riêng, mỗi lúc một bài, hết bài tự sang bài kế trong cùng phần, theo thứ tự dòng trong bảng. Lời hiện bên cạnh video. Liên kết thẳng: `#phong-nghe-bai-hat`, `#phong-nghe-tieu-thien`, `#phong-nghe-noi-luc`.
+- **Phòng nghe** (`#phong-nghe`): không gian nghe riêng, mỗi lúc một bài, hết bài tự sang bài kế trong cùng phần, theo thứ tự dòng trong bảng. Lời hiện bên cạnh video. Có nút phát, tua, âm lượng, danh sách bài và chế độ tĩnh tâm (chỉ còn video, bấm “Hiện lại phòng” hoặc phím Esc để trở lại). Phòng nghe không có bảng nhập liệu riêng. Liên kết thẳng: `#phong-nghe-bai-hat`, `#phong-nghe-tieu-thien`, `#phong-nghe-noi-luc`.
 - Liên kết thẳng tới từng phần: `#nghe-tieu-bai-hat`, `#nghe-tieu-tieu-thien`, `#nghe-tieu-noi-luc`.
 
 ## Không gian 3D
