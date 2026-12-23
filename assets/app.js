@@ -684,6 +684,52 @@ function aboutSpy(){
 }
 addEventListener('scroll',aboutSpy,{passive:true});
 
+/* Chuyển động của phần Tìm hiểu (trang riêng và lối vào ở sảnh). Trạng thái ẩn chỉ gán ở đây, nên JavaScript lỗi thì nội dung vẫn hiện. */
+if(MOTION){
+  const V=$('v-tim-hieu'),q=(s,r=document)=>[...r.querySelectorAll(s)];
+  const io=new IntersectionObserver(es=>{let i=0;
+    es.filter(e=>e.isIntersecting).forEach(e=>{const el=e.target;io.unobserve(el);el.style.setProperty('--d',Math.min(i++,9)*.07+'s');el.classList.add('in')});
+  },{threshold:.1,rootMargin:'0px 0px -8% 0px'});
+  const add=(els,c)=>els.forEach(el=>{el.classList.add(c);io.observe(el)});
+  const words=(el,f)=>{el.innerHTML=el.textContent.trim().split(/\s+/).map(f).join(' ')};
+  q('.title-l',V).forEach(h=>words(h,(w,i)=>`<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`));
+  add(q('.title-l',V),'mv-w');
+  add(q('.ab-frame'),'mv-img');
+  add(q('.ab-bio>.eyebrow,.ab-bio>.lede,.ab-years>div,.ab-h,.ab-film p,.ab-l>li,.ab-dtt>p:not(.lede),.ab-dtt>.go,.ab-lqt .lede,.ab-lqt p:not(.lede),.ab-lqt .cta,.ab-lqt .go,.ab-lqt blockquote span',V).concat(q('.ask a')),'mv');
+  const read=V.querySelector('.ab-dtt .lede');words(read,w=>`<span>${esc(w)}</span>`);read.classList.add('mv-read');
+  const lit=q('span',read),film=$('ab-vid'),glow=V.querySelector('.ab-glow'),frames=q('.ab-frame'),clamp=x=>Math.min(1,Math.max(0,x));
+  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,P={x:0,y:0,on:false},at=new Map();let raf=0;
+  // Mỗi biến trượt dần về đích; vòng lặp tự dừng khi mọi thứ đã yên
+  let moving=false;
+  const ease=(el,k,to,unit='px',r=.12)=>{const id=k+(el.id||frames.indexOf(el)),v=at.has(id)?at.get(id):to,n=Math.abs(to-v)<(unit?.2:.002)?to:v+(to-v)*r;
+    if(n!==to)moving=true;at.set(id,n);el.style.setProperty(k,n.toFixed(unit?1:3)+unit)};
+  function frame(){
+    raf=0;moving=false;const H=innerHeight,W=innerWidth;
+    frames.forEach(f=>{const r=f.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>H)return;
+      const s=((r.top+r.height/2)/H-.5)*2,lim=r.height*.035;   // trong phần dư 4% mỗi cạnh của ảnh phóng 1.08
+      const nx=P.on?(P.x/W-.5)*-2:0,ny=P.on?(P.y/H-.5)*-2:0;
+      ease(f,'--px',nx*r.width*.03);ease(f,'--py',Math.max(-lim,Math.min(lim,-s*lim*.8+ny*lim*.4)))});
+    if(!V.hidden){
+      const r=film.parentNode.getBoundingClientRect(),fr={top:r.top+parseFloat(getComputedStyle(film.parentNode).paddingTop)};
+      film.style.setProperty('--f',clamp((H-fr.top)/(H*.5)).toFixed(3));
+      const t=read.getBoundingClientRect(),p=clamp((H*.92-t.top)/(H*.42));
+      lit.forEach((s,i)=>s.style.setProperty('--o',(.2+.8*clamp(p*(lit.length+6)/6-i/6)).toFixed(2)));
+      if(FINE){
+        const v=V.getBoundingClientRect();glow.style.setProperty('--go',P.on?1:0);
+        if(P.on){glow.id=glow.id||'ab-glow';ease(glow,'--gx',P.x-v.left);ease(glow,'--gy',P.y-v.top)}
+        const c=film.getBoundingClientRect(),over=P.on&&P.x>c.left&&P.x<c.right&&P.y>c.top&&P.y<c.bottom;
+        ease(film,'--mx',over?(P.x-c.left-c.width/2)*.22:0);ease(film,'--my',over?(P.y-c.top-c.height/2)*.22:0);
+      }
+    }
+    if(moving)kick();
+  }
+  function kick(){if(!raf)raf=requestAnimationFrame(frame)}
+  addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);addEventListener('hashchange',()=>setTimeout(kick,60));
+  if(FINE){addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;P.x=e.clientX;P.y=e.clientY;P.on=true;if(!V.hidden||current==='v-home')kick()},{passive:true});
+    document.documentElement.addEventListener('mouseleave',()=>{P.on=false;kick()})}
+  setTimeout(kick,60);
+}
+
 /* ---------- Định tuyến ---------- */
 // Đường dẫn mới: #phap-khi-NNN (số hiệu chính thức). Đường dẫn cũ theo số cột A: #cay-NNN, /c/NNN, ?c=NNN.
 const VIEWS=['v-home','v-detail','v-bo','v-ke','v-luu-tru','v-nghe','v-phong','v-3d','v-tim-hieu'];
