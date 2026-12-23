@@ -43,8 +43,8 @@ const items = JSON.parse(found[1]).map(r => ({
   src: +r[0], so: String(r[12] ?? '').trim(), shaku: /shaku\s*hachi/i.test(r[1]), n: NaN,
   name: hoaTen(clean(r[1])).replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i, '(').replace(/shaku\s*hachi/ig, 'Shaku Hachi').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim(),
   the: hoaTen(clean(r[2])), ke: hoaCau(String(r[3] || '').replace(/\r/g, '').trim()), giai: hoaCau(clean(boNguoiDang(r[4]))), ung: hoaCau(clean(boNguoiDang(r[5]))), note: hoaCau(clean(boNguoiDang(r[6]))),
-  anh: links(r[7]), video: links(r[8])[0] || '', bo: hoaTen(clean(r[10])),
-  nhom: String(r[11] || '').split(/[;\n]/).map(s => hoaCau(s.trim())).filter(Boolean).join(' · ')
+  anh: links(r[7]), video: links(r[8])[0] || '',
+  bo: [...new Set(String(r[11] || '').split(/[;\n]/).map(s => hoaTen(s.replace(/\s+/g, ' ').trim())).filter(Boolean))].join(' · ')
 })).sort((a, b) => a.src - b.src);
 if (items.every(d => /^\d+$/.test(d.so))) items.forEach(d => { d.n = +d.so; });
 else { let k = 1; const z = items.find(d => d.shaku); items.forEach(d => { d.n = d === z ? 0 : k++; }); }
@@ -112,7 +112,7 @@ const crumbsLd = list => ({ '@type': 'BreadcrumbList', itemListElement: list.map
 function itemPage(d, prev, next) {
   const path = `ho-so/${pad(d.n)}/`;
   const verse = d.ke.split(/\n\s*\n/).map(p => p.split('\n').map(l => l.trim()).filter(Boolean)).filter(p => p.length);
-  const facts = [['Thể tánh', d.the], ['Giải nghĩa', d.giai], ['Ứng dụng', d.ung], ['Ghi chú', d.note], ['Bộ', d.bo], ['Nhóm chức năng', d.nhom]].filter(x => x[1]);
+  const facts = [['Thể tánh', d.the], ['Giải nghĩa', d.giai], ['Ứng dụng', d.ung], ['Ghi chú', d.note], ['Bộ', d.bo]].filter(x => x[1]);
   const about = [d.the && 'Thể tánh: ' + d.the, d.giai && 'Giải nghĩa: ' + d.giai, d.ung && 'Ứng dụng: ' + d.ung, verse.length && 'Kệ: ' + verse[0].join(', ')]
     .filter(Boolean).map(s => s.replace(/[.\s]+$/, '')).join('. ');
   const desc = short(`${d.name}, pháp khí số ${NO(d)} trong bộ sưu tập La Quán Tiêu của TS. Trịnh Thắng.${about ? ' ' + about + '.' : ''}`, 220);

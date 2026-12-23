@@ -34,7 +34,7 @@ const SEL = {
   count: '#count',                    // dòng đếm kết quả
   results: '#rooms a[href^="#phap-khi-"]',
   chip: k => `[data-f="${k}"]`,
-  selBo: '#fBo', selNhom: '#fNhom',
+  selBo: '#fBo',
   view: v => `[data-view="${v}"]`,
   hallTab: '#halls [role=tab]',
   notice: '#notice',
@@ -299,7 +299,7 @@ async function filters(browser) {
   const exists = async k => !!(await page.$(SEL.chip(k)));
   ok(t + 'có chip Tất cả, Kệ, Thể tánh, Video (có dữ liệu)', (await exists('all')) && (await exists('ke')) && (await exists('the')) && (await exists('video')), '');
   ok(t + 'không có chip Ảnh, 360° (chưa có dữ liệu)', !(await exists('anh')) && !(await exists('x360')), '');
-  ok(t + 'ô chọn Bộ, Nhóm ẩn khi chưa có dữ liệu', await page.evaluate(([a, b]) => document.querySelector(a).hidden && document.querySelector(b).hidden, [SEL.selBo, SEL.selNhom]), '');
+  ok(t + 'ô chọn Bộ ẩn khi chưa có dữ liệu', await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo), '');
   const n = async () => (await page.$$(SEL.results)).length;
   await page.click(SEL.chip('ke')); await page.waitForTimeout(300);
   ok(t + `Kệ → ${FLUTE_KE} cây tiêu`, (await n()) === FLUTE_KE, await n());
@@ -330,7 +330,7 @@ async function view(browser) {
   await page.ctx.close();
 }
 
-/* ---------- Gian (khoảng 50 số hiệu khi chưa có Bộ) ---------- */
+/* ---------- Gian (khoảng 50 số hiệu) ---------- */
 async function halls(browser) {
   const t = 'halls: ';
   const page = await open(browser);
@@ -392,8 +392,8 @@ async function media(browser) {
   Object.assign(row(9), { 1: 'BẢN nguyệt tiêu', 2: 'linh vọng HỘI NGUỒN', 3: 'này ai ở Ta Bà\ntiếng trăng', 4: '(cung thỉnh các bậc Thánh Tôn)' });
   Object.assign(row(50), { 2: '', 3: '', 4: '', 5: 'Dâng hiến về nguồn\ncô Thử Nghiệm dâng', 6: 'Người dâng: Ai Đó', 8: '' });
   Object.assign(row(51), { 2: '', 3: '', 4: '', 5: '', 6: '', 8: '' });
-  // Bộ giả cho số 1–20 và 21–40: gian phải chia theo Bộ, ô chọn Bộ phải hiện, trang Bộ phải có mục lục
-  rows.forEach(r => { const n = +r[12]; if (n >= 1 && n <= 20) r[10] = 'Bộ Phong'; else if (n >= 21 && n <= 40) r[10] = 'Bộ Thuỷ'; });
+  // Bộ giả ở cột O, số 11–20 thuộc cả hai bộ; cột N (cũ) phải bị bỏ qua
+  rows.forEach(r => { const n = +r[12]; if (n < 50) r[10] = 'Bộ Cũ'; r[11] = n >= 1 && n <= 10 ? 'BỘ PHONG' : n >= 11 && n <= 20 ? 'Bộ phong; Bộ Thuỷ;' : n >= 21 && n <= 40 ? 'Bộ Thuỷ' : ''; });
   const spin = { 1: { f: Array.from({ length: 8 }, (_, i) => `http://127.0.0.1:${port}/fake-img-s${i}.png`), l: false }, 3: { f: ['http://127.0.0.1:' + port + '/fake-img-x.png'], l: false } };
   await page.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(rows)};window.TIEU_SPIN=${JSON.stringify(spin)};` }));
   const muc = () => page.$$eval('#v-detail dt', x => x.map(e => e.textContent).join('|'));
@@ -430,13 +430,16 @@ async function media(browser) {
   // Bộ
   await go(page, '#danh-muc', 600);
   const tabs = await page.$$eval(SEL.hallTab, b => b.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(t + 'có Bộ: gian chia theo Bộ', tabs.some(x => /Bộ Phong/.test(x)) && tabs.some(x => /Bộ Thuỷ/.test(x)), tabs.join(' | '));
+  ok(t + 'có Bộ: gian vẫn chia theo số hiệu', tabs.length >= 3 && !tabs.some(x => /Bộ/.test(x)), tabs.join(' | '));
   ok(t + 'có Bộ: ô chọn Bộ hiện', await page.evaluate(s => !document.querySelector(s).hidden, SEL.selBo), '');
   await page.selectOption(SEL.selBo, 'Bộ Thuỷ'); await page.waitForTimeout(300);
-  ok(t + 'chọn Bộ Thuỷ → 20 pháp khí', (await page.$$(SEL.results)).length === 20, (await page.$$(SEL.results)).length);
+  ok(t + 'chọn Bộ Thuỷ → 30 pháp khí', (await page.$$(SEL.results)).length === 30, (await page.$$(SEL.results)).length);
   await go(page, '#bo', 600);
   const boTxt = await page.textContent('#v-bo');
-  ok(t + 'trang Bộ liệt kê Bộ Phong, Bộ Thuỷ', /Bộ Phong/.test(boTxt) && /Bộ Thuỷ/.test(boTxt), '');
+  const boN = await page.$$eval('#v-bo section', s => s.map(x => x.querySelector('h2').textContent + ':' + x.querySelectorAll('li a').length).join('|'));
+  ok(t + 'trang Bộ: cây thuộc hai bộ có mặt ở cả hai, hoa thường gộp một, bỏ cột N', boN === 'Bộ Phong:20|Bộ Thuỷ:30' && !/Bộ Cũ/.test(boTxt), boN);
+  await go(page, '#phap-khi-015', 600);
+  ok(t + 'hồ sơ ghi cả hai bộ', /Bộ Phong · Bộ Thuỷ/.test(await page.textContent('#v-detail')), '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
 }
@@ -450,7 +453,7 @@ async function indexes(browser) {
   ok(t + `Kệ: ${KE} bài, mỗi bài dẫn tới hồ sơ`, ke.length === KE, ke.length);
   ok(t + 'Kệ: có bài của số 0', ke.includes('#phap-khi-000'), '');
   await go(page, '#bo', 600);
-  ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột “Bộ”/.test(await page.textContent('#v-bo')), '');
+  ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột O/.test(await page.textContent('#v-bo')), '');
   await go(page, '#luu-tru', 600);
   ok(t + `Lưu trữ: ${N} dòng`, (await page.$$(SEL.archRows)).length === N, (await page.$$(SEL.archRows)).length);
   const sum = await page.textContent('#v-luu-tru');
@@ -727,10 +730,22 @@ async function motion(browser) {
   for (let y = 0; y < 6000; y += 500) { await p2.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), y); await p2.waitForTimeout(90); }
   await p2.waitForTimeout(1500);
   ok(t + 'Tìm hiểu: cuộn hết trang thì mọi phần đều đã hiện', await p2.$$eval('#v-tim-hieu :is(.mv,.mv-w,.mv-img)', e => e.length > 20 && e.every(x => x.classList.contains('in'))), '');
+  const inked = sel => p2.$eval(sel, c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v));
+  await go(p2, '', 1500);
+  ok(t + 'trang đầu: quầng sáng có vẽ', await inked('.hall .rings'), '');
+  await p2.mouse.move(10, 400); await p2.mouse.move(420, 430, { steps: 8 });   // ánh sáng đang chạy thì sang trang khác
+  await p2.evaluate(() => { location.hash = '#luu-tru'; });
+  ok(t + 'rời trang đầu khi ánh sáng đang chạy: trang không treo', await Promise.race([p2.waitForTimeout(900).then(() => p2.evaluate(() => 1)), new Promise(r => setTimeout(r, 6000, 0))]) === 1, '');
+  await go(p2, '#nghe-tieu', 1500);
+  ok(t + 'Nghe tiêu: dải sóng có vẽ', await inked('.nghe-wave'), '');
+  await go(p2, '#ke', 3500);
+  ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval('#v-ke .rv.in .kl', e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
   await p2.ctx.close();
   const p3 = await open(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
   await go(p3, '#tim-hieu', 600);
   ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-wave')).display === 'none'), '');
+  await go(p3, '#ke', 600);
+  ok(t + 'Kệ, giảm chuyển động: câu hiện ngay', await p3.$$eval('#v-ke .kl', e => e.length > 3 && e.every(x => getComputedStyle(x).opacity === '1')), '');
   await p3.ctx.close();
 }
 

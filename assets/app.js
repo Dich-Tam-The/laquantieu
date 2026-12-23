@@ -44,7 +44,8 @@ function toItem(r){const src=+r[0];return{
   the:hoaTen(clean(r[2])), ke:hoaCau(String(r[3]||'').replace(/\r/g,'').trim()),
   giai:hoaCau(clean(boNguoiDang(r[4]))), ung:hoaCau(clean(boNguoiDang(r[5]))), note:hoaCau(clean(boNguoiDang(r[6]))),
   anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
-  bo:hoaTen(clean(r[10])), nhom:String(r[11]||'').split(/[;\n]/).map(s=>hoaCau(s.trim())).filter(Boolean),
+  // Các bộ của pháp khí: chỉ lấy từ cột O, một cây có thể thuộc nhiều bộ, cách nhau bằng dấu “;”. Cột N không dùng nữa.
+  bo:[...new Set(String(r[11]||'').split(/[;\n]/).map(s=>hoaTen(s.replace(/\s+/g,' ').trim())).filter(Boolean))],
   spin:[], x360:!!String(r[9]||'').trim()
 }}
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
@@ -161,7 +162,7 @@ function renderHall(){
 }
 
 /* ---------- Không gian trưng bày ---------- */
-const state={filter:'all',query:'',bo:'',nhom:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
+const state={filter:'all',query:'',bo:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
 const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['x360','360°'],['video','Video']];
 function fillSelect(el,lbl,vals,cur){
   vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
@@ -174,8 +175,7 @@ function renderFilters(){
   $('chips').innerHTML=FILTERS.map(([k,l])=>{const n=k==='all'?f.length:f.filter(d=>d[k]).length;if(!n)return '';
     return `<button class="chip" data-f="${k}" aria-pressed="${state.filter===k}">${l}<small>${n}</small></button>`}).join('');
   if(!f.some(d=>d[state.filter])&&state.filter!=='all')state.filter='all';
-  fillSelect($('fBo'),'Tất cả các bộ',f.map(d=>d.bo).filter(Boolean),state.bo);
-  fillSelect($('fNhom'),'Mọi nhóm chức năng',f.flatMap(d=>d.nhom),state.nhom);
+  fillSelect($('fBo'),'Tất cả các bộ',f.flatMap(d=>d.bo),state.bo);
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===state.view));
 }
 // Mỗi pháp khí: tủ trưng bày + nhãn giấy (số hiệu, loại, danh xưng, thể tánh)
@@ -188,11 +188,9 @@ function rowHTML(d){
   const has=[d.ke&&'Kệ',d.anh&&'Ảnh',d.x360&&'360°',d.video&&'Video'].filter(Boolean);
   return `<a class="row" href="#${hid(d.n)}"><span class="no">${NO(d)}</span><b>${esc(dname(d))}</b><i>${esc(d.the)}</i><span>${has.join(' · ')}</span></a>`;
 }
-// Gian trưng bày: theo Bộ nếu Sheet đã điền, nếu chưa thì theo khoảng 50 số hiệu.
+// Gian trưng bày: theo khoảng 50 số hiệu. Không chia theo Bộ, vì một pháp khí có thể thuộc nhiều bộ.
 function hallsOf(){
   const f=FLUTES();
-  if(f.some(d=>d.bo)){const m=new Map();f.forEach(d=>{const g=d.bo||'Chưa xếp bộ';if(!m.has(g))m.set(g,[]);m.get(g).push(d)});
-    return [...m].map(([g,ds])=>({t:g,s:`${ds.length} pháp khí`,ds}))}
   const max=f.reduce((a,d)=>Math.max(a,d.n),0),out=[];
   for(let a=1;a<=max;a+=50){const ds=f.filter(d=>d.n>=a&&d.n<a+50);if(ds.length)out.push({t:`${pad(a)} – ${pad(a+49)}`,s:`Gian ${['I','II','III','IV','V','VI','VII','VIII'][out.length]||out.length+1}`,ds})}
   return out;
@@ -204,9 +202,9 @@ function renderList(still){
   rv(items,x=>state.view+x.getAttribute('href'));
 }
 function listHTML(){
-  const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo||state.nhom;
-  const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo===state.bo)&&(!state.nhom||d.nhom.includes(state.nhom))
-    &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo,d.nhom.join(' ')].join(' ')).includes(q));
+  const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo;
+  const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo.includes(state.bo))
+    &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo.join(' ')].join(' ')).includes(q));
   const list=state.view==='list',wrap=ds=>`<div class="${list?'list':'grid'}">${ds.map(list?rowHTML:entryHTML).join('')}</div>`;
   const halls=hallsOf(),tabs=$('halls');
   if(!filtered&&halls.length>1){
@@ -268,7 +266,7 @@ function renderDetail(n){
   const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
   // Có thông tin nào thì hiện phần đó, không ghi "chưa có"
-  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
+  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo.join(' · ')]].filter(x=>x[1]);
   const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',vid]].filter(x=>x[1]);
   $('v-detail').innerHTML=`
   <div class="wrap">
@@ -325,29 +323,22 @@ function revealVerse(el){
 }
 
 /* ---------- Thư mục Bộ ---------- */
-// Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) lấy từ cột N "Bộ" của bảng tính.
+// Các bộ theo chức năng (Cầu An, Sáng Tác…) lấy từ cột O của bảng tính; pháp khí thuộc nhiều bộ có mặt ở từng bộ.
 // Thể tánh của từng pháp khí nằm trong phần thông tin của hồ sơ, nên ở đây chỉ dẫn tới hồ sơ.
 function renderBo(){
   const m=new Map();
-  DATA.filter(d=>d.bo).forEach(d=>{if(!m.has(d.bo))m.set(d.bo,[]);m.get(d.bo).push(d)});
+  DATA.forEach(d=>d.bo.forEach(b=>{if(!m.has(b))m.set(b,[]);m.get(b).push(d)}));
   const groups=[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi'));
-  // Mã neo duy nhất cho mỗi bộ, kể cả khi hai tên chỉ khác hoa/thường hay dấu
-  const used=new Map(),ids=new Map(groups.map(([t])=>{const s='bo-'+fold(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),k=used.get(s)||0;used.set(s,k+1);return [t,k?s+'-'+(k+1):s]}));
-  const slug=t=>ids.get(t);
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
-    <p class="lede">${groups.length?`${groups.length} bộ, xếp theo nhóm chức năng.`:'Các bộ nhóm chức năng (Bộ Nghi Lễ, Bộ Sáng Tác…) sẽ hiện ở đây khi cột “Bộ” trong bảng tính được điền.'}</p>
-    ${groups.length>1?`<nav class="bo-toc" aria-label="Các bộ">${groups.map(([t,ds])=>`<a href="#${slug(t)}" data-bo-go>${esc(t)}<small>${ds.length}</small></a>`).join('')}</nav>`:''}</header>
-    ${groups.map(([t,ds])=>`<section class="bo-group" id="${slug(t)}" aria-labelledby="${slug(t)}-t">
-      <h2 id="${slug(t)}-t">${esc(t)}<small>${ds.length}</small></h2>
-      <div class="idx">${ds.map(d=>`<a href="#${hid(d.n)}"><span class="k">${esc(dname(d))}</span><span class="w"><span class="num">${NO(d)}</span>${esc(d.the||'')}</span></a>`).join('')}</div>
+    ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}</header>
+    ${groups.map(([t,ds],i)=>`<section class="bo-group" aria-labelledby="bo-${i}">
+      <h2 id="bo-${i}">${t.split(/,\s*/).map(esc).join(', <br>')}</h2>
+      <ul>${ds.map(d=>`<li><a href="#${hid(d.n)}"><span class="num">${NO(d)}</span><span class="k">${esc(dname(d))}</span>${d.the?`<span class="w">${esc(d.the)}</span>`:''}</a></li>`).join('')}</ul>
     </section>`).join('')}
   </div>`;
-  // Mục lục trong trang: cuộn tới bộ, không đổi đường dẫn (giữ #bo)
-  $('v-bo').onclick=e=>{const a=e.target.closest('[data-bo-go]');if(!a)return;e.preventDefault();
-    document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({behavior:REDUCE?'auto':'smooth'})};
-  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .idx a'));
-  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ nhóm chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
+  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .bo-group li'));
+  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ theo chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 /* ---------- Chỉ mục Kệ ---------- */
@@ -357,7 +348,7 @@ function renderKe(){
     <header class="index-head"><p class="eyebrow">Kệ</p><h1 class="title-l" style="margin-top:16px">Những bài kệ</h1>
     <p class="lede">${xs.length} bài kệ đã được ghi nhận. Mỗi bài kệ gắn với một pháp khí và được trình bày nguyên văn.</p></header>
     <div class="verses">${xs.map(d=>{const first=d.ke.split(/\n\s*\n/)[0].split('\n').map(s=>s.trim()).filter(Boolean).slice(0,4).join('\n');
-      return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${esc(first)}</blockquote></a>`}).join('')}</div>
+      return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${first.split('\n').map((s,i)=>`<span class="kl" style="--i:${i}">${esc(s)}</span>`).join(' ')}</blockquote></a>`}).join('')}</div>
   </div>`;
   rv(document.querySelectorAll('#v-ke .index-head>*,#v-ke .verses a'));
   setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập La Quán Tiêu.');
@@ -421,6 +412,7 @@ function renderMusic(){
   const gs=musicGroups().filter(g=>g.xs.length||!MUSIC.length);
   $('v-nghe').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Nghe tiêu</p><h1 class="title-l" style="margin-top:16px">Tiếng tiêu của Thầy</h1>
+    <canvas class="nghe-wave" aria-hidden="true"></canvas>
     <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav>
     ${MUSIC.length?'<a class="cta" href="#phong-nghe">Vào phòng nghe</a>':''}</header>
     ${gs.map(g=>`<section class="bo-group" id="${g.id}" aria-labelledby="${g.id}-t">
@@ -698,7 +690,7 @@ if(MOTION){
   add(q('.ab-bio>.eyebrow,.ab-bio>.lede,.ab-years>div,.ab-h,.ab-film p,.ab-l>li,.ab-dtt>p:not(.lede),.ab-dtt>.go,.ab-lqt .lede,.ab-lqt p:not(.lede),.ab-lqt .cta,.ab-lqt .go,.ab-lqt blockquote span',V).concat(q('.ask a')),'mv');
   const read=V.querySelector('.ab-dtt .lede');words(read,w=>`<span>${esc(w)}</span>`);read.classList.add('mv-read');
   const lit=q('span',read),film=$('ab-vid'),glow=V.querySelector('.ab-glow'),frames=q('.ab-frame'),clamp=x=>Math.min(1,Math.max(0,x));
-  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,P={x:0,y:0,on:false},at=new Map();let raf=0;
+  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,P={x:0,y:0,on:false},at=new Map(),rows=FINE?[]:q('.ab-years>div,.ab-l>li',V).concat(q('.ask a')),smooth=x=>x*x*(3-2*x);let raf=0;
   // Mỗi biến trượt dần về đích; vòng lặp tự dừng khi mọi thứ đã yên
   let moving=false;
   const ease=(el,k,to,unit='px',r=.12)=>{const id=k+(el.id||frames.indexOf(el)),v=at.has(id)?at.get(id):to,n=Math.abs(to-v)<(unit?.2:.002)?to:v+(to-v)*r;
@@ -721,6 +713,11 @@ if(MOTION){
         ease(film,'--mx',over?(P.x-c.left-c.width/2)*.22:0);ease(film,'--my',over?(P.y-c.top-c.height/2)*.22:0);
       }
     }
+    if(!FINE){   // không có chuột: dòng ở tầm mắt sáng lên, ảnh phóng dần khi cuộn qua
+      rows.forEach(e=>{const r=e.getBoundingClientRect();if(!r.height||r.bottom<-80||r.top>H+80)return;
+        e.style.setProperty('--n',smooth(clamp(1.25-Math.abs(r.top+r.height/2-H*.48)/(H*.17))).toFixed(3))});
+      frames.forEach(f=>{const r=f.getBoundingClientRect();if(r.height&&r.bottom>0&&r.top<H)f.style.setProperty('--z',(1+.3*clamp((H*.16-r.top)/r.height)).toFixed(3))});
+    }
     if(moving)kick();
   }
   function kick(){if(!raf)raf=requestAnimationFrame(frame)}
@@ -732,55 +729,63 @@ if(MOTION){
   /* Dàn sóng âm: nhiều đường song song uốn cùng nhịp, từ đầu cây tiêu xòe ra, rồi băng ngang trang ở mỗi chỗ chuyển phần,
      phần này sang phải thì phần sau về trái. Cuộn nhanh thì sóng dâng cao, chuột đi qua thì dàn mở ra.
      Người xem dừng tay thì sóng lắng dần rồi đứng yên (không vẽ nữa). */
-  const cv=V.querySelector('.ab-wave canvas'),cx=cv.getContext('2d'),smooth=x=>x*x*(3-2*x);
+  const cv=V.querySelector('.ab-wave canvas'),cx=cv.getContext('2d');
   let W=0,H=0,band=[],t=0,life=0,last=0,fr=0,sy=null,pow=0;const M={x:0,y:0,k:0};
   function measure(){
     if(V.hidden)return;
-    const o=V.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=V.clientWidth;H=innerHeight;
-    cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0);
+    const o=V.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=V.clientWidth;H=cv.clientHeight||innerHeight;   // không dùng innerHeight: trên điện thoại nó đổi khi thanh địa chỉ co lại
+    if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}cx.setTransform(d,0,0,d,0,0);
     const box=e=>{const r=(typeof e==='string'?V.querySelector(e):e).getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height}};
-    const im=box('.ab-frame'),big=W>=700,old=band,sz=big?1:.55;
+    const im=box('.ab-frame'),big=W>=700,old=band,sz=big?1:.72;
     // x0: nơi bắt đầu; dir: chiều chảy; tilt: đầu kia thấp hơn bao nhiêu; S: nửa bề rộng dàn; fan: xòe từ một điểm
-    band=[big&&{x0:im.x+im.w*.72,dir:1,y:im.y+im.h*.43,tilt:im.h*.34,S:120,A:34,fan:1},
+    band=[big?{x0:im.x+im.w*.72,dir:1,y:im.y+im.h*.43,tilt:im.h*.34,S:120,A:34,fan:1}:{x0:0,dir:1,y:im.y+im.h-34,tilt:-46,S:58,A:30},
       {x0:W,dir:-1,y:box('.ab-film').y-10*sz,tilt:60*sz,S:95*sz,A:46*sz},
       {x0:0,dir:1,y:box('.ab-dtt').y-20*sz,tilt:70*sz,S:120*sz,A:56*sz},
       {x0:W,dir:-1,y:box('.ab-lqt').y-20*sz,tilt:60*sz,S:105*sz,A:50*sz},
-      {x0:0,dir:1,y:o.height-70*sz,tilt:-40*sz,S:110*sz,A:50*sz}].filter(Boolean);
+      {x0:0,dir:1,y:o.height-70*sz,tilt:-40*sz,S:110*sz,A:50*sz}];
     band.forEach((b,n)=>b.p=old.length===band.length?old[n].p:0);
   }
   function wave(now){
     fr=0;if(V.hidden||!band.length)return;
     const dt=Math.min(.05,(now-last)/1000||.016);last=now;
     const vt=V.getBoundingClientRect().top,top=Math.max(0,-vt),dy=sy===null?0:Math.abs(top-sy);sy=top;
-    life=Math.max(0,life-dt/4.5);const v=smooth(Math.min(1,life*1.6));t+=dt*v*(1+pow);
+    life=Math.max(0,life-dt/(FINE?4.5:8));const v=smooth(Math.min(1,life*1.6));t+=dt*v*(1+pow);
     pow+=(Math.min(1,dy/45)-pow)*(dy?.12:.035);
     M.k+=((P.on?v:0)-M.k)*.08;M.x+=(P.x-M.x)*.12;M.y+=(P.y-Math.max(0,vt)-M.y)*.12;
     cx.clearRect(0,0,W,H);let busy=false;
-    const N=W<700?11:20,step=W<700?9:14,len=Math.max(340,W*.58),k1=Math.PI*2/len;
+    const N=W<700?15:20,step=W<700?8:14,len=Math.max(360,W*.58),k1=Math.PI*2/len;
     band.forEach((b,n)=>{
       const y0=b.y-top,far=b.S+b.A*2+Math.abs(b.tilt);if(y0<-far||y0>H+far)return;
       const L=b.dir>0?W-b.x0:b.x0,rise=H*1.02-b.y+Math.max(0,V.offsetHeight-H),want=clamp((H*1.02-y0)/Math.max(40,Math.min(H*.42,rise)));   // dàn cuối trang: hiện đủ khi cuộn hết
       if(want>b.p){b.p+=(want-b.p)*Math.min(1,dt*2.2);if(want-b.p>.004)busy=true}
       const head=b.p*1.35,al=q=>clamp((head-q)/.35)*(b.fan?1:.25+.75*Math.sin(Math.PI*clamp(q*.9+.05)));
       for(let i=0;i<N;i++){
-        const u=i/(N-1)*2-1,gold=i===Math.floor(N*.5)||i===Math.floor(N*.2),a=(gold?.5:.34)*(1-.6*u*u)*(b.fan?.72:1);
+        const u=i/(N-1)*2-1,gold=i===Math.floor(N*.5)||i===Math.floor(N*.2),a=(gold?.5:.34)*(W<700?1.35:1)*(1-.6*u*u)*(b.fan?.72:1);
         const g=cx.createLinearGradient(b.x0,0,b.x0+b.dir*L,0);for(let q=0;q<=1.001;q+=.125)g.addColorStop(Math.min(1,q),`rgba(${gold?'199,164,71':'150,184,184'},${(a*al(q)).toFixed(3)})`);
         cx.strokeStyle=g;cx.lineWidth=gold?1.3:1;cx.beginPath();
         for(let s=0;s<=L+step;s+=step){
           const q=s/L,x=b.x0+b.dir*s,open=b.fan?.02+.98*smooth(clamp(q*1.15)):.42+.58*Math.sin(q*3.6+n*1.3+t*.16)**2;
           const amp=b.A*(1+pow*.7)*(b.fan?clamp(q*1.6):1);
           let y=y0+b.tilt*(b.fan?q:q-.5)+u*b.S*open+amp*(Math.sin(s*k1-t*1.15+u*.75+n)*.68+Math.sin(s*k1*2.3-t*1.8+u*1.5)*.26);
-          if(M.k>.01){const dx=x-M.x,ey=y-M.y;y+=Math.tanh(ey/60)*Math.exp(-(dx*dx/30000+ey*ey/22000))*40*M.k}   // dàn mở ra quanh con trỏ
+          if(M.k>.01){const dx=x-M.x,ey=y-M.y;y+=Math.tanh(ey/60)*Math.exp(-(dx*dx/30000+ey*ey/22000))*(FINE?40:62)*M.k}   // dàn mở ra quanh con trỏ
           s?cx.lineTo(x,y):cx.moveTo(x,y);
         }
         cx.stroke();
       }
     });
+    if(W<=680){const nb=V.querySelector('.about-nav').getBoundingClientRect().bottom-Math.max(0,vt);if(nb>0)cx.clearRect(0,0,W,nb)}   // không vẽ đè lên thanh mục
     if(life>0||busy||pow>.02||M.k>.02)fr=requestAnimationFrame(wave);
   }
   const wake=()=>{if(V.hidden)return;life=1;if(!fr){last=performance.now();fr=requestAnimationFrame(wave)}};
   new ResizeObserver(()=>{measure();wake()}).observe(V);
   addEventListener('resize',()=>{measure();wake()});addEventListener('scroll',wake,{passive:true});if(FINE)addEventListener('pointermove',wake,{passive:true});
+  // Màn hình chạm: ngón tay thay con trỏ, chạm vào thì sóng dội lên
+  if(!FINE){
+    const touch=e=>{if(V.hidden)return;const p=e.touches[0];if(!p)return;P.x=p.clientX;P.y=p.clientY;P.on=true;
+      if(e.type==='touchstart'){M.x=P.x;M.y=P.y-Math.max(0,V.getBoundingClientRect().top);pow=Math.min(1.6,pow+.9)}wake()},off=()=>{P.on=false};
+    V.addEventListener('touchstart',touch,{passive:true});V.addEventListener('touchmove',touch,{passive:true});
+    for(const n of['touchend','touchcancel'])V.addEventListener(n,off,{passive:true});
+  }
 }
 
 /* ---------- Định tuyến ---------- */
@@ -874,7 +879,6 @@ $('halls').addEventListener('click',e=>{const b=e.target.closest('[data-hall]');
 $('halls').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const n=$('halls').children.length;state.hall=(state.hall+k+n)%n;renderList();$('halls').querySelector('[aria-selected=true]').focus()});
 $('q').addEventListener('input',e=>{state.query=e.target.value;renderList(true)});
 $('fBo').addEventListener('change',e=>{state.bo=e.target.value;renderList()});
-$('fNhom').addEventListener('change',e=>{state.nhom=e.target.value;renderList()});
 // "Bỏ qua điều hướng": đưa tiêu điểm vào nội dung của trang đang xem, không đổi đường dẫn (nếu đổi, bộ định tuyến sẽ đưa về trang chủ)
 document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();const m=$('main');m.focus({preventScroll:true})});
 // Chuyển giữa các trang: mờ dần sang nhau (nếu trình duyệt hỗ trợ và người xem không tắt chuyển động)
@@ -901,14 +905,14 @@ setMh();window.addEventListener('resize',setMh);window.addEventListener('load',s
 
 /* ---------- Khung chung: bảng Bộ sưu tập, menu điện thoại, đi tới số hiệu, hộp tra cứu (giai đoạn 1) ---------- */
 const ROMAN=['I','II','III'];
-// Nhãn gian cho bảng và menu: theo Bộ khi Sheet có cột Bộ; không thì Gian I–III (50 số mỗi gian) và Quanh phòng (từ 151)
+// Nhãn gian cho bảng và menu: Gian I–III (50 số mỗi gian) và Quanh phòng (từ 151)
 function shellHalls(){
-  const hs=hallsOf(),byBo=FLUTES().some(d=>d.bo);
+  const hs=hallsOf();
   return hs.map((g,k)=>{const ns=g.ds.map(d=>d.n),r=`${pad(Math.min(...ns))} – ${pad(Math.max(...ns))}`;
-    return byBo?{k,t:g.t,s:g.s}:{k,t:k<3?'Gian '+ROMAN[k]:'Quanh phòng',s:r}});
+    return {k,t:k<3?'Gian '+ROMAN[k]:'Quanh phòng',s:r}});
 }
 function renderShell(){
-  const z=ZERO(),bo=FLUTES().filter(d=>d.bo).length;
+  const z=ZERO(),bo=DATA.filter(d=>d.bo.length).length;
   const main=`<li><a href="#danh-muc" data-nav="catalogue"><span>Tất cả pháp khí</span><small>${DATA.length}</small></a></li>`+
     (z?`<li><a href="#${hid(0)}"><span>Pháp khí số 0</span><small>Shaku Hachi</small></a></li>`:'')+
     `<li><a href="#bo" data-nav="bo"><span>Theo bộ</span><small>${bo?bo+' pháp khí':'chưa có dữ liệu'}</small></a></li>`;
@@ -1069,4 +1073,89 @@ document.addEventListener('visibilitychange',()=>{
 
 initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
+
+/* ---------- Chuyển động riêng của từng trang ----------
+   Trang đầu: quầng sáng và vòng âm. Bộ sưu tập: đèn soi theo con trỏ. Bộ: quầng sáng ở bộ đang xem. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
+   Màn hình chạm không có con trỏ: tủ, bài kệ, bản nhạc ở tầm mắt tự sáng lên (--n từ 0 đến 1).
+   Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Trừ ánh sáng ở sảnh, không ai chạm thì không vẽ. */
+if(MOTION){
+  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
+  const fit=(c,cx)=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);return[w,h]};
+
+  /* Trang đầu: quầng sáng tròn ở giữa, thở chậm; mỗi hơi chỉ một vòng âm mờ đi qua ("quán âm").
+     Cố ý một màu, không nét chồng nhau. Chỉ vẽ khi sảnh còn trên màn hình. */
+  const sc=HALL.querySelector('.rings'),sx=sc.getContext('2d'),seal=HALL.querySelector('.seal');
+  const BREATH=9;let rg=[],rf=0,rl=0,rt=0,next=2.6;const Q={x:0,tx:0};
+  function drawRings(now){
+    rf=0;if(current!=='v-home'||!sc.clientWidth||!sc.clientHeight||scrollY>HALL.offsetHeight)return;
+    const dt=Math.min(.05,(now-rl)/1000||.016);rl=now;rt+=dt;
+    const[w,h]=fit(sc,sx),o=sc.getBoundingClientRect(),c=seal.getBoundingClientRect(),X=c.left-o.left+c.width/2,Y=c.top-o.top+c.height/2,small=w<700,u=small?.6:1;
+    Q.x+=(Q.tx-Q.x)*.03;
+    // Quầng sáng tròn, tâm ở chấm vàng, cùng màu vàng trầm với bản không chuyển động (.halo::after)
+    const k=.21*clamp(rt/2.4)*(.86+.14*Math.sin((rt-2.6)/BREATH*Math.PI*2)),R=small?230:340,gx=X+Q.x*14,g=sx.createRadialGradient(gx,Y,0,gx,Y,R);
+    for(const[t,f]of[[0,1],[.2,.82],[.4,.5],[.6,.22],[.8,.06],[1,0]])g.addColorStop(t,`rgba(176,142,58,${(k*f).toFixed(4)})`);
+    sx.fillStyle=g;sx.fillRect(gx-R,Y-R,R*2,R*2);
+    if(rt>=next){rg.push({x:X,y:Y,r:0,R:Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y)),a:.17});next=rt+BREATH}
+    rg=rg.filter(g=>(g.r+=(small?62:104)*dt)<g.R);
+    rg.forEach(g=>{const q=g.r/g.R,a=g.a*clamp(g.r/90)*(1-q),b=10+q*46,r0=Math.max(0,g.r-b),r1=g.r+b;if(a<.003)return;
+      const G=sx.createRadialGradient(g.x,g.y,r0,g.x,g.y,r1);for(const[t,f]of[[0,0],[.25,.18],[.5,1],[.75,.18],[1,0]])G.addColorStop(t,`rgba(228,208,164,${(a*f).toFixed(4)})`);
+      sx.fillStyle=G;sx.beginPath();sx.arc(g.x,g.y,r1,0,Math.PI*2);sx.closePath();sx.moveTo(g.x+r0,g.y);sx.arc(g.x,g.y,r0,0,Math.PI*2);sx.fill('evenodd')});
+    rf=requestAnimationFrame(drawRings);
+  }
+  const ring=()=>{if(!rf&&current==='v-home'){rl=performance.now();rf=requestAnimationFrame(drawRings)}};
+  new ResizeObserver(ring).observe(sc);
+  if(FINE){HALL.addEventListener('pointermove',e=>{Q.tx=clamp(e.clientX/innerWidth)*2-1},{passive:true});HALL.addEventListener('pointerleave',()=>{Q.tx=0})}
+  HALL.addEventListener('pointerdown',e=>{if(rg.length>4)return;const o=sc.getBoundingClientRect();rg.push({x:e.clientX-o.left,y:e.clientY-o.top,r:0,R:Math.max(300,o.width*.4),a:.18});ring()},{passive:true});
+
+  /* Nghe tiêu: dải sóng ở đầu trang. hot: độ sáng từng thanh */
+  let wf=0,wl=0,wt=0,wlife=0,wx=null,hot=[],wk=0;
+  function drawWave(now){
+    wf=0;const c=$('v-nghe').querySelector('.nghe-wave');if(!c||!c.clientWidth||!c.clientHeight)return;
+    const cx=c.getContext('2d'),dt=Math.min(.05,(now-wl)/1000||.016);wl=now;const[w,h]=fit(c,cx),gap=w<600?6:8,n=Math.floor(w/gap);
+    wlife=Math.max(0,wlife-dt/5);const v=smooth(Math.min(1,wlife*1.6));wt+=dt*v;wk+=((wx===null?0:1)-wk)*.1;
+    if(hot.length!==n)hot=Array(n).fill(0);
+    const head=(wt*.09%1.25)*n;
+    for(let i=0;i<n;i++){
+      const q=i/n,env=.18+.82*Math.abs(Math.sin(q*9.2+.6)*Math.sin(q*3.1+.35))**.8,rip=.55+.45*Math.sin(i*1.93)*Math.sin(i*.61+2),beat=1+.38*v*Math.sin(wt*4.2-i*.34);
+      const near=wx===null?0:Math.exp(-((i*gap-wx)**2)/5200),play=Math.exp(-((i-head)**2)/(n*.5))*v;
+      hot[i]+=(Math.max(near,play)-hot[i])*.14;const a=hot[i];
+      const bh=Math.max(3,h*.8*env*rip*beat*(.72+.5*a));
+      cx.fillStyle=`rgba(${Math.round(150+49*a)},${Math.round(146+18*a)},${Math.round(128-57*a)},${(.34+.6*a).toFixed(3)})`;
+      cx.beginPath();cx.roundRect?cx.roundRect(i*gap,(h-bh)/2,2.5,bh,1.25):cx.rect(i*gap,(h-bh)/2,2.5,bh);cx.fill();
+    }
+    if(wlife>0||wk>.02&&wx!==null&&Math.abs(1-wk)>.02||hot.some((a,i)=>a>.02&&wx===null))wf=requestAnimationFrame(drawWave);
+  }
+  const sing=()=>{if(current!=='v-nghe')return;wlife=1;if(!wf){wl=performance.now();wf=requestAnimationFrame(drawWave)}};
+  $('v-nghe').addEventListener('pointermove',e=>{const c=e.target.closest('.index-head')&&$('v-nghe').querySelector('.nghe-wave');wx=c?e.clientX-c.getBoundingClientRect().left:null;if(c)sing()},{passive:true});
+  $('v-nghe').addEventListener('pointerleave',()=>{wx=null;sing()});
+  new ResizeObserver(sing).observe($('v-nghe'));
+
+  /* Đèn soi trong tủ (Bộ sưu tập, số 0) và ánh trăng ở trang Kệ */
+  let L=null,lf=0;
+  function light(){
+    lf=0;if(!L)return;
+    if(current==='v-home')document.querySelectorAll('#rooms .entry .vit,.zero .vit').forEach(v=>{
+      const r=v.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+      const dx=Math.max(r.left-L.x,0,L.x-r.right),dy=Math.max(r.top-L.y,0,L.y-r.bottom);
+      v.style.setProperty('--lx',(L.x-r.left).toFixed(0)+'px');v.style.setProperty('--ly',(L.y-r.top).toFixed(0)+'px');v.style.setProperty('--n',L.on?clamp(1-Math.hypot(dx,dy)/220).toFixed(3):0)});
+    else if(current==='v-ke'){const k=$('v-ke'),r=k.getBoundingClientRect();k.style.setProperty('--lx',(L.x-r.left).toFixed(0)+'px');k.style.setProperty('--ly',(L.y-r.top).toFixed(0)+'px');k.style.setProperty('--n',L.on?1:0)}
+  }
+  const lamp=()=>{if(!lf)lf=requestAnimationFrame(light)};
+  if(FINE){
+    addEventListener('pointermove',e=>{L={x:e.clientX,y:e.clientY,on:true};if(current==='v-home'||current==='v-ke')lamp()},{passive:true});
+    document.documentElement.addEventListener('mouseleave',()=>{if(L){L.on=false;lamp()}});
+  }
+  /* Màn hình chạm: thứ đang ở tầm mắt sáng lên */
+  let ef=0;const EYE={'v-home':'#rooms .entry .vit,.zero .vit','v-ke':'#v-ke .verses a','v-nghe':'#v-nghe .track','v-bo':'#v-bo .bo-group'};
+  function eye(){
+    ef=0;const s=EYE[current];if(!s)return;const H=innerHeight,m=H*.46;
+    document.querySelectorAll(s).forEach(e=>{const r=e.getBoundingClientRect();if(!r.height||r.bottom<-60||r.top>H+60)return;
+      const d=Math.max(r.top-m,0,m-r.bottom),n=smooth(clamp(1-d/(H*.14)));e.style.setProperty('--n',n.toFixed(3));if(current==='v-nghe')e.classList.toggle('near',n>.95)});
+  }
+  const look=()=>{if(!FINE&&!ef)ef=requestAnimationFrame(eye)};
+  addEventListener('scroll',()=>{if(FINE)L&&lamp();else look();if(current==='v-home'&&scrollY<HALL.offsetHeight)ring();if(current==='v-nghe'&&scrollY<innerHeight)sing()},{passive:true});
+  new ResizeObserver(look).observe($('main'));
+  addEventListener('hashchange',()=>setTimeout(()=>{look();sing();ring()},80));
+  setTimeout(()=>{look();sing();ring()},120);
+}
 })();
