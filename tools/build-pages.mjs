@@ -30,12 +30,18 @@ function clean(s) {
   return s.trim();
 }
 const links = s => String(s || '').split(/[\s,]+/).filter(x => /^https?:\/\//.test(x));
+// Quy tắc kiểu chữ: Sheet gõ hoa hay thường thế nào, web vẫn hiện một kiểu (không sửa dữ liệu gốc).
+// hoaTen: tên gọi và thể tánh, Viết Hoa Đầu Mỗi Từ; giữ số La Mã (II, IV) khi ô không viết hoa toàn bộ.
+// hoaCau: đoạn văn, kệ, lời hát, hoa chữ đầu mỗi dòng, phần sau giữ như Sheet (vì có tên riêng). Dòng là link thì để yên.
+const hoaTen=s=>{s=String(s||'').normalize('NFC');const caps=s===s.toUpperCase();
+  return s.replace(/[\p{L}\p{M}\p{N}'’]+/gu,w=>!caps&&/^[IVX]{2,}$/.test(w)?w:w.toLowerCase().replace(/\p{L}/u,c=>c.toUpperCase()))};
+const hoaCau=s=>String(s||'').normalize('NFC').replace(/^([^\p{L}\p{N}\n]*)(\p{L})(?!ttps?:)/gmu,(m,a,c)=>a+c.toUpperCase());
 const items = JSON.parse(found[1]).map(r => ({
   src: +r[0], so: String(r[12] ?? '').trim(), shaku: /shaku\s*hachi/i.test(r[1]), n: NaN,
-  name: clean(r[1]).replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i, '(').replace(/shaku\s*hachi/ig, 'Shaku Hachi').trim(),
-  the: clean(r[2]), ke: String(r[3] || '').replace(/\r/g, '').trim(), giai: clean(r[4]), ung: clean(r[5]), note: clean(r[6]),
-  anh: links(r[7]), video: links(r[8])[0] || '', bo: clean(r[10]),
-  nhom: String(r[11] || '').split(/[;\n]/).map(s => s.trim()).filter(Boolean).join(' · ')
+  name: hoaTen(clean(r[1])).replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i, '(').replace(/shaku\s*hachi/ig, 'Shaku Hachi').trim(),
+  the: hoaTen(clean(r[2])), ke: hoaCau(String(r[3] || '').replace(/\r/g, '').trim()), giai: hoaCau(clean(r[4])), ung: hoaCau(clean(r[5])), note: hoaCau(clean(r[6])),
+  anh: links(r[7]), video: links(r[8])[0] || '', bo: hoaTen(clean(r[10])),
+  nhom: String(r[11] || '').split(/[;\n]/).map(s => hoaCau(s.trim())).filter(Boolean).join(' · ')
 })).sort((a, b) => a.src - b.src);
 if (items.every(d => /^\d+$/.test(d.so))) items.forEach(d => { d.n = +d.so; });
 else { let k = 1; items.forEach(d => { d.n = d.shaku ? 0 : k++; }); }

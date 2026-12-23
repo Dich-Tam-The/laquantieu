@@ -460,7 +460,7 @@ a.vit{display:block}
 .chip[aria-pressed=true]{border-bottom-style:dashed}
 .views button{border-radius:999px}
 .halls button[aria-selected=true]{border-bottom-color:var(--tx)}
-.room-h h3{font:500 clamp(16px,1.4vw,19px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.room-h h3{font:500 clamp(16px,1.4vw,19px)/1.2 var(--sans);letter-spacing:.02em;text-transform:none}
 .vit .ghost{font:300 clamp(44px,4.6vw,68px)/1 var(--sans);letter-spacing:-.02em}
 .cartel .no{font:500 11px/1.3 var(--sans);letter-spacing:.16em;color:var(--accent)}
 .cartel .kind{font-weight:500;color:var(--tx-3)}
@@ -646,11 +646,11 @@ a.vit{display:block}
 
 /* Thư mục Bộ */
 .bo-toc{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:var(--s4)}
-.bo-toc a{display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:12px 0;font:500 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--tx-l2)}
+.bo-toc a{display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:12px 0;font:500 14px/1 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--tx-l2)}
 .bo-toc a:hover{color:var(--tx-l)}
 .bo-toc small,.bo-group h2 small{font:400 12px/1 var(--sans);letter-spacing:.08em;color:var(--accent-l)}
 .bo-group{padding-top:var(--s6);scroll-margin-top:96px}
-.bo-group h2{display:flex;align-items:baseline;gap:14px;font:500 clamp(16px,1.4vw,19px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--tx-l);padding-bottom:var(--s3);border-bottom:1px solid var(--line-l2)}
+.bo-group h2{display:flex;align-items:baseline;gap:14px;font:500 clamp(16px,1.4vw,19px)/1.2 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--tx-l);padding-bottom:var(--s3);border-bottom:1px solid var(--line-l2)}
 main:focus{outline:none}
 
 /* Xoay 360° từ chuỗi ảnh */

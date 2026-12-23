@@ -34,6 +34,18 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 3. Bộ lọc **Có ảnh**, **Có 360°**, **Có video**, **Bộ** và **Nhóm chức năng** tự xuất hiện trên website khi có ít nhất một pháp khí được điền cột tương ứng.
 4. Đường dẫn QR của mỗi pháp khí: `https://dich-tam-the.github.io/laquantieu/c/<Mã web>`, ví dụ `…/c/004`.
 
+## Kiểu chữ trên website
+
+Trong Sheet gõ hoa hay thường đều được, website tự hiện theo một kiểu. Chữ trong Sheet không bị sửa.
+
+| Nội dung | Kiểu trên website | Ví dụ |
+|---|---|---|
+| Tên pháp khí, thể tánh, bộ, tên bài, tên phần | Viết Hoa Đầu Mỗi Từ | `bản nguyệt TIÊU` → Bản Nguyệt Tiêu |
+| Giải nghĩa, ứng dụng, ghi chú, nhóm chức năng, giới thiệu | Hoa chữ đầu mỗi dòng, phần sau giữ như đã gõ | `chữa lành bằng âm thanh` → Chữa lành bằng âm thanh |
+| Kệ, lời bài hát | Hoa chữ đầu mỗi dòng, phần sau giữ như đã gõ | |
+
+Đoạn văn gõ hoa toàn bộ thì website vẫn hiện hoa toàn bộ, vì không tự biết chữ nào là tên riêng.
+
 ## Ảnh xoay 360° (trang “Anh360”)
 
 Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 360° ghép từ ảnh chụp**: chụp một loạt ảnh quanh hiện vật, dán link vào trang “Anh360”, website tự ghép lại để người xem kéo ngang mà xoay.
@@ -69,7 +81,7 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 
 | Cột | Tiêu đề ở hàng 1 | Nội dung |
 |---|---|---|
-| A | Phần | `Bài hát`, `Tiêu thiền`, `Dâng tiêu` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Ba tên `Bài hát`, `Tiêu thiền`, `Nội lực` hiện trên web bằng tên đầy đủ (“Bài hát Thầy sáng tác cùng tiêu”…). Mọi tên khác hiện đúng như đã ghi, thành một phần riêng ở cuối trang |
+| A | Phần | `Bài hát`, `Tiêu thiền`, `Dâng tiêu` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Ba tên `Bài hát`, `Tiêu thiền`, `Nội lực` hiện trên web bằng tên đầy đủ (“Bài hát Thầy sáng tác cùng tiêu”…). Mọi tên khác thành một phần riêng ở cuối trang |
 | B | Tên bài | Có thể để trống nếu cột F đã ghi cây tiêu: website lấy tên cây tiêu làm tên |
 | C | Link YouTube | Bắt buộc. Link một video hoặc cả danh sách phát |
 | D | Giới thiệu | Không bắt buộc. Tối đa 2 dòng ngắn thì hiện ngay dưới tên bài; dài hơn thì thu gọn, bấm mới mở |

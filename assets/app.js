@@ -24,16 +24,24 @@ const hid=n=>'phap-khi-'+pad(n);
 function clean(s){s=String(s||'').trim().replace(/^\.\s*/,'');const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;
   if(s.startsWith('(')&&s.endsWith(')')&&o===1&&c===1)s=s.slice(1,-1);else{if(o>c&&s.startsWith('('))s=s.slice(1);if(c>o&&s.endsWith(')'))s=s.slice(0,-1)}return s.trim()}
 
+// Quy tắc kiểu chữ: Sheet gõ hoa hay thường thế nào, web vẫn hiện một kiểu (không sửa dữ liệu gốc).
+// hoaTen: tên gọi và thể tánh, Viết Hoa Đầu Mỗi Từ; giữ số La Mã (II, IV) khi ô không viết hoa toàn bộ.
+// hoaCau: đoạn văn, kệ, lời hát, hoa chữ đầu mỗi dòng, phần sau giữ như Sheet (vì có tên riêng). Dòng là link thì để yên.
+// Giữ giống hai hàm cùng tên trong tools/build-pages.mjs.
+const hoaTen=s=>{s=String(s||'').normalize('NFC');const caps=s===s.toUpperCase();
+  return s.replace(/[\p{L}\p{M}\p{N}'’]+/gu,w=>!caps&&/^[IVX]{2,}$/.test(w)?w:w.toLowerCase().replace(/\p{L}/u,c=>c.toUpperCase()))};
+const hoaCau=s=>String(s||'').normalize('NFC').replace(/^([^\p{L}\p{N}\n]*)(\p{L})(?!ttps?:)/gmu,(m,a,c)=>a+c.toUpperCase());
+
 /* ---------- Mô hình dữ liệu ---------- */
 // Dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng, H ghi chú, J ảnh, K video, L 360°, N bộ, O nhóm, P số hiệu, I mã web]
 // Mã web (cột I) là mã in trên QR: …/c/<mã web>. Nếu thiếu, dùng số ở cột A.
 function toItem(r){const src=+r[0];return{
   src, so:String(r[12]??'').trim(), n:NaN, ma:+(String(r[13]??'').trim()||src),
-  raw:String(r[1]||'').trim(), name:clean(r[1]),
-  the:clean(r[2]), ke:String(r[3]||'').replace(/\r/g,'').trim(),
-  giai:clean(r[4]), ung:clean(r[5]), note:clean(r[6]),
+  raw:String(r[1]||'').trim(), name:hoaTen(clean(r[1])),
+  the:hoaTen(clean(r[2])), ke:hoaCau(String(r[3]||'').replace(/\r/g,'').trim()),
+  giai:hoaCau(clean(r[4])), ung:hoaCau(clean(r[5])), note:hoaCau(clean(r[6])),
   anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
-  bo:clean(r[10]), nhom:String(r[11]||'').split(/[;\n]/).map(s=>s.trim()).filter(Boolean),
+  bo:hoaTen(clean(r[10])), nhom:String(r[11]||'').split(/[;\n]/).map(s=>hoaCau(s.trim())).filter(Boolean),
   spin:[], x360:!!String(r[9]||'').trim()
 }}
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
@@ -357,13 +365,13 @@ function renderKe(){
    Bốn phần có sẵn, chỉ hiện khi có bài; mọi tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
    Mục "Nghe tiêu" trên menu chỉ hiện khi đã có ít nhất một bản nhạc. */
 const MUSIC_GROUPS=[['bai-hat','Bài hát Thầy sáng tác cùng tiêu'],['tieu-thien','Các bản tiêu thiền'],['dang-tieu','Dâng tiêu'],['noi-luc','Các bản nội lực']];
-let MUSIC=window.TIEU_NHAC||[],musicDrawn='';
+const kieuNhac=r=>[hoaTen(r[0]),hoaTen(r[1]),r[2],hoaCau(r[3]),hoaCau(r[4]),hoaTen(r[5]),r[6]];
+let MUSIC=(window.TIEU_NHAC||[]).map(kieuNhac),musicDrawn='';
 function musicGroups(){
-  const m=new Map(MUSIC_GROUPS.map(([k,t])=>[k,{t,xs:[]}]));
-  // Chỉ nhận đúng tên phần có sẵn (tên ngắn trong Sheet hoặc tên đầy đủ trên web); tên khác giữ nguyên chữ trong Sheet
+  const m=new Map(MUSIC_GROUPS.map(([k,t])=>[k,{t:hoaTen(t),xs:[]}]));
+  // Chỉ nhận đúng tên phần có sẵn (tên ngắn trong Sheet hoặc tên đầy đủ trên web); tên khác thành phần mới
   const slug=s=>fold(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   MUSIC.forEach(r=>{const s=slug(r[0]),own=MUSIC_GROUPS.find(([k,t])=>s===k||s===slug(t)),k=own?own[0]:r[0]?s||'khac':'bai-hat';
-    if(own&&s===slug(own[1]))m.get(k).t=r[0];   // cùng tên, khác hoa thường: theo Sheet
     if(!m.has(k))m.set(k,{t:r[0],xs:[]});m.get(k).xs.push(r)});
   return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
 }
@@ -893,7 +901,7 @@ async function liveMusic(){
   try{
     const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:G`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
-    const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
+    const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)))?.map(kieuNhac);
     if(!xs||(musicDrawn&&playing&&JSON.stringify(xs)!==JSON.stringify(MUSIC)))return;   // đang phát: không vẽ lại giữa bài
     MUSIC=xs;renderShell();if(current==='v-phong')renderRoom();
     if(current==='v-nghe'){const y=window.scrollY;renderMusic();const s=y===0&&location.hash!=='#nghe-tieu'&&$(location.hash.slice(1));if(s)s.scrollIntoView();else window.scrollTo(0,y)}
