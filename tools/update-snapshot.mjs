@@ -85,7 +85,7 @@ async function loadMusic() {
     if (!rows.length || !fold(v(rows[0][1])).startsWith('ten bai') || !fold(v(rows[0][2])).startsWith('link')) return null;
     const goiY = /goi y/.test(fold(v(rows[0][6])));
     let phan = '';
-    return rows.slice(1).map(c => { phan = v(c[0]) || phan; return [phan, v(c[1]), link(v(c[2])), v(c[3]), v(c[4]), v(c[5]), goiY && v(c[6]) && fold(v(c[6])) !== 'khong' ? 'x' : '']; }).filter(r => r[1] && r[2]);
+    return rows.slice(1).map(c => { phan = v(c[0]) || phan; return [phan, v(c[1]), link(v(c[2])), v(c[3]), v(c[4]), v(c[5]), goiY && v(c[6]) && fold(v(c[6])) !== 'khong' ? 'x' : '']; }).filter(r => (r[1] || r[5]) && r[2]);
   } catch { return null; }
 }
 

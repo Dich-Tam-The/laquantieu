@@ -366,13 +366,14 @@ function musicGroups(){
   return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
 }
 const ytList=u=>/youtu/.test(u)?(u.match(/[?&]list=([\w-]+)/)||[])[1]:'';
-// Cột F ghi số hiệu ("12") hoặc danh xưng ("Thủy Liên Tiêu", "Shaku Hachi - Tú Ban Tiêu"); so tên không kể dấu, hoa thường.
-const nameKey=s=>fold(s).replace(/\(.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+// Cột F ghi số hiệu ("12") hoặc danh xưng ("Thủy Liên Tiêu", "Shaku Hachi - Tú Ban Tiêu").
+// Chỉ nối khi đúng nguyên tên trong Sheet1, kể cả dấu; không đoán tên gần giống. Chỉ bỏ qua hoa thường và chỗ đặt dấu thanh (Thủy = Thuỷ).
+const TONE=/[\u0300\u0301\u0303\u0309\u0323]/g;
+const nameKey=s=>String(s).replace(/\(.*$/,'').normalize('NFD').toLowerCase().split(/\s+/).filter(Boolean).map(w=>w.replace(TONE,'')+(w.match(TONE)||[]).join('')).join(' ');
 function fluteOf(s){
   if(!s)return null;if(/^\d+$/.test(s))return byN(+s)||null;
-  const q=nameKey(s),named=DATA.filter(d=>nameKey(d.name));
-  return named.find(d=>nameKey(d.name)===q)
-    ||named.filter(d=>(' '+q+' ').includes(' '+nameKey(d.name)+' ')).sort((a,b)=>nameKey(b.name).length-nameKey(a.name).length)[0]||null;
+  const qs=[s,...s.split(/\s+[-–—]\s+/)].map(nameKey).filter(Boolean);
+  return DATA.find(d=>qs.includes(nameKey(d.name)))||null;
 }
 // Ngoài thẻ chỉ hiện lời giới thiệu ngắn. Chữ dài (trên 2 dòng hoặc 160 ký tự) thu vào mục bấm mở, dù điền ở cột nào.
 const longText=s=>s.length>160||s.split('\n').filter(x=>x.trim()).length>2;
@@ -387,13 +388,15 @@ const favHTML=(k,ten)=>`<button type="button" class="fav" data-fav="${esc(k)}" a
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;const k=b.dataset.fav,on=!FAV.v.includes(k);
   FAV.v=on?[...FAV.v,k]:FAV.v.filter(x=>x!==k);
   document.querySelectorAll('[data-fav]').forEach(x=>{if(x.dataset.fav===k)x.setAttribute('aria-pressed',on)})});
+// Phần chỉ giới thiệu tiếng của một cây tiêu có thể để trống tên bài: lấy danh xưng cây tiêu làm tên
+const trackName=r=>{if(r[1])return r[1];const d=fluteOf(r[5]);return d?dname(d):r[5]};
 function trackHTML(r,song){
-  const [,ten,u,gt,loi,so]=r,y=ytId(u),d=fluteOf(so);
+  const [,,u,gt,loi,so]=r,ten=trackName(r),y=ytId(u),d=fluteOf(so);
   return `<article class="track">
     <div class="track-vid"><button type="button" data-play="${esc(u)}" aria-label="Phát: ${esc(ten)}">${y?`<img src="https://i.ytimg.com/vi/${esc(y)}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`:''}<span class="track-play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3.5v13l11-6.5z"/></svg></span></button></div>
     <div class="track-h"><h3>${esc(ten)}</h3>${favHTML(trackKey(r),ten)}</div>
     ${gt&&!longText(gt)?`<p class="track-gt">${esc(gt)}</p>`:''}
-    ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}: ${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?`<p class="track-gt">${esc(so)}</p>`:''}
+    ${d?`<a class="track-tieu" href="#${hid(d.n)}">${esc(label(d))}${r[1]?': '+esc(dname(d)):''}</a>`:r[1]&&so&&!/^\d+$/.test(so)?`<p class="track-gt">${esc(so)}</p>`:''}
     ${gt&&longText(gt)?foldHTML(song&&!loi?'Lời bài hát':'Giới thiệu',gt):''}
     ${loi?foldHTML('Lời bài hát',loi):''}
   </article>`;
@@ -493,15 +496,15 @@ function renderRoom(){
   roomPlay(0);
 }
 function roomInfo(){
-  const [,ten,,gt,loi,so]=room.xs[room.i],d=fluteOf(so),n=room.xs.length;
+  const r0=room.xs[room.i],[,,,gt,loi,so]=r0,ten=trackName(r0),d=fluteOf(so),n=room.xs.length;
   PN('h1').textContent=PN('.pn-calmbar p').textContent=ten;
   const fk=trackKey(room.xs[room.i]);if(PN('.pn-fav').dataset.k!==fk){PN('.pn-fav').dataset.k=fk;PN('.pn-fav').innerHTML=favHTML(fk,ten)}
-  PN('.pn-sub').innerHTML=[`Bản ${room.i+1} trên ${n}`,d?`<a href="#${hid(d.n)}">${esc(dname(d))}</a>`:so&&!/^\d+$/.test(so)?esc(so):''].filter(Boolean).join('<i aria-hidden="true">·</i>');
+  PN('.pn-sub').innerHTML=[`Bản ${room.i+1} trên ${n}`,d?`<a href="#${hid(d.n)}">${esc(r0[1]?dname(d):label(d))}</a>`:r0[1]&&so&&!/^\d+$/.test(so)?esc(so):''].filter(Boolean).join('<i aria-hidden="true">·</i>');
   // Giới thiệu ngắn và lời cùng nằm trong khung cuộn; không có gì thì không hiện khung
   const box=PN('.pn-text'),html=[gt&&!longText(gt)?`<p class="pn-gt">${esc(gt)}</p>`:'',loi?`<p>${esc(loi)}</p>`:'',gt&&longText(gt)?`<p>${esc(gt)}</p>`:''].join('');
   box.hidden=!html;if(room.html!==html){room.html=html;box.innerHTML=html;box.scrollTop=0}
   PN('[data-pn="-1"]').setAttribute('aria-disabled',room.i===0);PN('[data-pn="1"]').setAttribute('aria-disabled',room.i===n-1);
-  PN('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(r[1])}${i===room.i?'<small>Đang nghe</small>':/nghe-nhieu$/.test(room.id)?`<small>${heardOf(r)} lần</small>`:''}</button></li>`).join('');
+  PN('ol').innerHTML=room.xs.map((r,i)=>`<li><button type="button" data-pn-i="${i}"${i===room.i?' aria-current="true"':''}>${esc(trackName(r))}${i===room.i?'<small>Đang nghe</small>':/nghe-nhieu$/.test(room.id)?`<small>${heardOf(r)} lần</small>`:''}</button></li>`).join('');
 }
 // Đồng bộ nút và thanh trượt theo trình phát, kể cả khi người nghe bấm ngay trên khung YouTube
 function roomState(on){
@@ -529,7 +532,7 @@ const pnSaved=()=>{try{const v=localStorage.getItem('tieu-am-luong');return v===
 function roomPlay(i){
   const box=PN('.pn-vid'),msg=PN('.pn-msg');
   room.i=i;room.heard=0;room.counted=false;room.at=performance.now();room.drag=false;msg.textContent='';roomInfo();roomTime(0,0);roomState(false);
-  const u=room.xs[i][2],y=ytId(u),l=y?'':ytList(u),title=room.xs[i][1];
+  const u=room.xs[i][2],y=ytId(u),l=y?'':ytList(u),title=trackName(room.xs[i]);
   room.list=!!l;
   // Cùng một trình phát cho các bài sau: trình duyệt điện thoại vẫn cho tự phát
   if(room.yt&&y){room.yt.loadVideoById(y);box.querySelector('iframe').title=title;return}
@@ -901,7 +904,7 @@ function parseMusic(j){
   if(!rows.length||!fold(v(rows[0][1])).startsWith('ten bai')||!fold(v(rows[0][2])).startsWith('link'))return null;
   const goiY=/goi y/.test(fold(v(rows[0][6])));   // cột G “Thầy gợi ý”: ô có chữ (trừ “Không”) là được gợi ý
   let phan='';   // ô "Phần" để trống: lấy theo dòng phía trên
-  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5]),goiY&&v(c[6])&&fold(v(c[6]))!=='khong'?'x':'']}).filter(r=>r[1]&&r[2]);
+  return rows.slice(1).map(c=>{phan=v(c[0])||phan;return [phan,v(c[1]),links(v(c[2]))[0]||'',v(c[3]),v(c[4]),v(c[5]),goiY&&v(c[6])&&fold(v(c[6]))!=='khong'?'x':'']}).filter(r=>(r[1]||r[5])&&r[2]);
 }
 
 // Trang Anh360 (ảnh xoay 360°). Kiểm tra hàng tiêu đề để chắc đúng trang: gviz trả về trang đầu tiên nếu tên trang không tồn tại.

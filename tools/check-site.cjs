@@ -468,14 +468,16 @@ async function music(browser) {
     ['', 'Bài thử B <b>', 'https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5', 'Một\nHai\nBa\nBốn', '', ''],
     ['Tiêu thiền', 'Thiền thử', 'https://www.youtube.com/playlist?list=PLabc_123', '', '', 'Thủy Liên Tiêu'],
     ['Nội lực', 'Nội lực thử', 'https://youtube.com/shorts/CCCCCCCCCCC', '', '', 'Shaku Hachi - Tú Ban Tiêu'],
-    ['Hoà tấu', 'Hoà tấu thử', 'https://youtu.be/DDDDDDDDDDD', '', '', ''],
+    ['Hoà tấu', 'Hoà tấu thử', 'https://youtu.be/DDDDDDDDDDD', '', '', 'Tân Thủy Liên Tiêu'],
+    ['Hoà tấu', '', 'https://youtu.be/FFFFFFFFFFF', '', '', 'Thụy Liên Tiêu'],
+    ['Thưởng Thức Tiêu', '', 'https://youtube.com/shorts/EEEEEEEEEEE?si=x', '', '', 'Thủy Liên Tiêu'],
     ['Nội lực', 'Link độc', 'javascript:alert(1)', '', '', ''],
     ['Nội lực', 'Chưa có link', '', '', '', '']];
   const withSheet = async (rows, vp) => { const p = await open(browser, vp); await p.ctx.route(/docs\.google\.com.*NgheTieu/, r => r.fulfill({ contentType: 'text/javascript; charset=utf-8', headers: { 'access-control-allow-origin': '*' }, body: sheet(rows) })); return p; };
   page = await withSheet(ROW);
   await go(page, '#nghe-tieu', 900);
   const per = await page.$$eval('#v-nghe section', s => s.map(x => x.id + ':' + x.querySelectorAll('article').length).join(' '));
-  ok(t + 'chia đúng phần, ô trống theo dòng trên, bỏ dòng thiếu link', per === 'nghe-tieu-bai-hat:2 nghe-tieu-tieu-thien:1 nghe-tieu-noi-luc:1 nghe-tieu-hoa-tau:1', per);
+  ok(t + 'chia đúng phần, ô trống theo dòng trên, bỏ dòng thiếu link', per === 'nghe-tieu-bai-hat:2 nghe-tieu-tieu-thien:1 nghe-tieu-noi-luc:1 nghe-tieu-hoa-tau:2 nghe-tieu-thuong-thuc-tieu:1', per);
   ok(t + 'có bản nhạc: hiện trên menu', (await navShown(page)) >= 3 && !!(await page.$(SEL.navCurrent('nghe'))), '');
   ok(t + 'tên bài hiện nguyên văn, không thành HTML', (await page.$$eval('#v-nghe h3', h => h.map(x => x.textContent))).includes('Bài thử B <b>'), '');
   await page.click('#nghe-tieu-noi-luc .fav');
@@ -487,8 +489,11 @@ async function music(browser) {
   ok(t + 'số hiệu 12 dẫn tới hồ sơ 012', !!(await page.$('#v-nghe article a[href="#phap-khi-012"]')), '');
   ok(t + 'ghi tên pháp khí cũng dẫn tới hồ sơ', !!(await page.$('#nghe-tieu-tieu-thien a[href="#phap-khi-003"]')) && !!(await page.$('#nghe-tieu-noi-luc a[href="#phap-khi-000"]')), '');
   ok(t + 'lời dài điền ở cột Giới thiệu: thu gọn thành “Lời bài hát”', await page.evaluate(() => { const a = document.querySelectorAll('#v-nghe article')[1], d = a.querySelector('details'); return !a.querySelector('.track-gt') && !!d && !d.open && d.querySelector('summary').textContent === 'Lời bài hát' && /Bốn/.test(d.textContent); }), '');
+  const tt = await page.$eval('#nghe-tieu-thuong-thuc-tieu article', a => a.querySelector('h3').textContent + '|' + a.querySelector('a').textContent + '|' + a.querySelector('a').getAttribute('href'));
+  ok(t + 'trống tên bài: lấy tên cây tiêu', tt === 'Thuỷ Liên Tiêu|Pháp khí số 003|#phap-khi-003', tt);
+  ok(t + 'tên gần giống (thêm chữ, khác dấu): giữ nguyên chữ, không nối nhầm', await page.$eval('#nghe-tieu-hoa-tau', x => !x.querySelector('a') && /Tân Thủy Liên Tiêu/.test(x.textContent) && /Thụy Liên Tiêu/.test(x.textContent)), '');
   ok(t + 'chưa bấm thì chưa tải khung YouTube', !(await page.$('#v-nghe iframe')), '');
-  ok(t + 'ảnh bìa lỗi thì bỏ, vẫn còn nút phát', !(await page.$('#v-nghe img')) && (await page.$$('#v-nghe [data-play]')).length === 5, '');
+  ok(t + 'ảnh bìa lỗi thì bỏ, vẫn còn nút phát', !(await page.$('#v-nghe img')) && (await page.$$('#v-nghe [data-play]')).length === 7, '');
   const srcs = () => page.$$eval('#v-nghe iframe', f => f.map(x => x.getAttribute('src')).join(' '));
   const play = async i => { await page.locator('#v-nghe article').nth(i).locator('[data-play]').click(); return srcs(); };
   let s = await play(0);
