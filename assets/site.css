@@ -736,8 +736,6 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .pn-vid .ext{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center}
 .pn-side{display:flex;flex-direction:column;min-width:0;max-height:var(--pn-h)}
 .pn-side h1{font:400 clamp(26px,2.5vw,36px)/1.2 var(--disp);color:var(--tx);text-wrap:balance}
-.pn-by{margin-top:8px;font:400 16px/1.5 var(--sans);color:var(--tx)}
-.pn-by:empty{display:none}
 .pn-sub{margin-top:8px;font:400 14px/1.6 var(--sans);color:var(--tx-2)}
 .pn-sub i{margin:0 10px;font-style:normal;color:var(--tx-3)}
 .pn-sub a,.pn-msg a{color:var(--accent);text-underline-offset:4px}

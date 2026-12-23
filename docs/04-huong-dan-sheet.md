@@ -75,7 +75,6 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 | D | Giới thiệu | Không bắt buộc. Tối đa 2 dòng ngắn thì hiện ngay dưới tên bài; dài hơn thì thu gọn, bấm mới mở |
 | E | Lời bài hát | Không bắt buộc. Luôn thu gọn, bấm mới mở. Xuống dòng bằng Ctrl+Enter |
 | F | Số hiệu pháp khí | Không bắt buộc. Số hiệu (`12`) hoặc danh xưng (`Thủy Liên Tiêu`): hiện liên kết tới hồ sơ cây tiêu đó. Tên không khớp pháp khí nào thì chỉ hiện chữ |
-| G | Người biểu diễn | Không bắt buộc. Tiêu đề phải bắt đầu bằng “Người”. Hiện dưới tên bài |
 
 - Tiêu đề cột B và C phải giữ nguyên “Tên bài” và “Link YouTube”, vì website dựa vào đó để nhận đúng trang.
 - Thứ tự trên website theo thứ tự dòng trong bảng; ở đây được phép sắp xếp, chèn và xoá dòng.

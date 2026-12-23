@@ -462,9 +462,9 @@ async function music(browser) {
 
   const cell = v => v === '' ? null : { v };
   const sheet = rows => '/*O_o*/\ngoogle.visualization.Query.setResponse(' + JSON.stringify({ status: 'ok', table: { rows: rows.map(r => ({ c: r.map(cell) })) } }) + ');';
-  const HEAD = ['Phần', 'Tên bài', 'Link YouTube', 'Giới thiệu', 'Lời bài hát', '', 'Người biểu diễn'];
+  const HEAD = ['Phần', 'Tên bài', 'Link YouTube', 'Giới thiệu', 'Lời bài hát', ''];
   const ROW = [HEAD,
-    ['Bài hát', 'Bài thử A', 'https://youtu.be/AAAAAAAAAAA', 'Giới thiệu thử', 'Dòng một\nDòng hai', 12, 'Nghệ sĩ thử'],
+    ['Bài hát', 'Bài thử A', 'https://youtu.be/AAAAAAAAAAA', 'Giới thiệu thử', 'Dòng một\nDòng hai', 12],
     ['', 'Bài thử B <b>', 'https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5', 'Một\nHai\nBa\nBốn', '', ''],
     ['Tiêu thiền', 'Thiền thử', 'https://www.youtube.com/playlist?list=PLabc_123', '', '', 'Thủy Liên Tiêu'],
     ['Nội lực', 'Nội lực thử', 'https://youtube.com/shorts/CCCCCCCCCCC', '', '', 'Shaku Hachi - Tú Ban Tiêu'],
@@ -478,7 +478,6 @@ async function music(browser) {
   ok(t + 'chia đúng phần, ô trống theo dòng trên, bỏ dòng thiếu link', per === 'nghe-tieu-bai-hat:2 nghe-tieu-tieu-thien:1 nghe-tieu-noi-luc:1 nghe-tieu-hoa-tau:1', per);
   ok(t + 'có bản nhạc: hiện trên menu', (await navShown(page)) >= 3 && !!(await page.$(SEL.navCurrent('nghe'))), '');
   ok(t + 'tên bài hiện nguyên văn, không thành HTML', (await page.$$eval('#v-nghe h3', h => h.map(x => x.textContent))).includes('Bài thử B <b>'), '');
-  ok(t + 'cột G: hiện người biểu diễn', /Nghệ sĩ thử/.test(await page.textContent('#nghe-tieu-bai-hat article')), '');
   ok(t + 'số hiệu 12 dẫn tới hồ sơ 012', !!(await page.$('#v-nghe article a[href="#phap-khi-012"]')), '');
   ok(t + 'ghi tên pháp khí cũng dẫn tới hồ sơ', !!(await page.$('#nghe-tieu-tieu-thien a[href="#phap-khi-003"]')) && !!(await page.$('#nghe-tieu-noi-luc a[href="#phap-khi-000"]')), '');
   ok(t + 'lời dài điền ở cột Giới thiệu: thu gọn thành “Lời bài hát”', await page.evaluate(() => { const a = document.querySelectorAll('#v-nghe article')[1], d = a.querySelector('details'); return !a.querySelector('.track-gt') && !!d && !d.open && d.querySelector('summary').textContent === 'Lời bài hát' && /Bốn/.test(d.textContent); }), '');
@@ -513,8 +512,8 @@ async function music(browser) {
 async function room(browser) {
   const t = 'room: ';
   const loi = Array.from({ length: 40 }, (_, i) => 'Dòng ' + (i + 1)).join('\n');
-  const L = (p, n, id, gt = '', l = '', so = '', by = '') => [p, n, 'https://youtu.be/' + id.repeat(11), gt, l, so, by];
-  const nhac = [L('Bài hát', 'Bài một', 'A', '', loi, '12', 'Nghệ sĩ thử'), L('Bài hát', 'Bài hai', 'B', 'Giới thiệu ngắn'), L('Bài hát', 'Bài ba', 'C'), ['Tiêu thiền', 'Danh sách', 'https://www.youtube.com/playlist?list=PLabc', '', '', '']];
+  const L = (p, n, id, gt = '', l = '', so = '') => [p, n, 'https://youtu.be/' + id.repeat(11), gt, l, so];
+  const nhac = [L('Bài hát', 'Bài một', 'A', '', loi, '12'), L('Bài hát', 'Bài hai', 'B', 'Giới thiệu ngắn'), L('Bài hát', 'Bài ba', 'C'), ['Tiêu thiền', 'Danh sách', 'https://www.youtube.com/playlist?list=PLabc', '', '', '']];
   const API = `window.YT={Player:function(f,o){const p=window.__p={ids:[],idx:0,loadVideoById(i){p.ids.push(i)},getPlaylist:()=>['x','y'],getPlaylistIndex:()=>p.idx,t:65,d:245,s:-1,v:80,m:false,getCurrentTime:()=>p.t,getDuration:()=>p.d,seekTo(x){p.t=x},getPlayerState:()=>p.s,playVideo(){p.fire('onStateChange',1)},pauseVideo(){p.fire('onStateChange',2)},getVolume:()=>p.v,setVolume(x){p.v=x},isMuted:()=>p.m,mute(){p.m=true},unMute(){p.m=false},fire:(k,d)=>{if(k==='onStateChange')p.s=d;o.events[k]({target:p,data:d})}};setTimeout(()=>o.events.onReady({target:p}),0)}};onYouTubeIframeAPIReady();`;
   const start = async (vp, api = true) => {
     const p = await open(browser, vp);
@@ -541,7 +540,6 @@ async function room(browser) {
   const lab = k => page.getAttribute(`.pn-bar [data-pn=${k}]`, 'aria-label');
   const P = k => page.evaluate(x => __p[x], k);
   const vid = () => page.$eval('.pn-vid', e => { const b = e.getBoundingClientRect(); return [b.width, b.height, b.left, b.top].map(Math.round); });
-  ok(t + 'hiện người biểu diễn', (await page.textContent('.pn-by')) === 'Nghệ sĩ thử', '');
   ok(t + 'đang phát: nút thành Tạm dừng; hiện 1:05 / 4:05', (await lab('play')) === 'Tạm dừng' && (await page.textContent('.pn-t')) === '1:05' && (await page.textContent('.pn-d')) === '4:05', await page.textContent('.pn-seek'));
   await page.click('.pn-bar [data-pn=play]');
   ok(t + 'bấm Tạm dừng', (await P('s')) === 2 && (await lab('play')) === 'Phát', '');
