@@ -1,5 +1,7 @@
 # Đối chiếu số hiệu: 0 + 1–150
 
+**Bổ sung (23/12/2026):** chỉ Tú Ban Tiêu mang số 0. Năm cây Shaku Hachi thêm sau có số riêng: Như Hạ 190, Lôi Vũ Tuỳ Phong 191, Hoài Sa 192, Hạp Mộc Điêu 193, Tô Đạt 194. Công thức ở ô P2 của Sheet1 cố định cách đánh số của các dòng 2–196; từ dòng 197, mọi cây nhận số kế tiếp (195, 196…) theo thứ tự dòng. Mã QR (cột I) không đổi.
+
 Quyết định (04/12/2026): **Shaku Hachi là số 0; 150 cây tiêu được đánh số 1–150**.
 
 - Cột A của Google Sheet (1–151) **được giữ nguyên**, không ghi đè.

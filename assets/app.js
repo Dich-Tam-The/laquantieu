@@ -50,15 +50,15 @@ function toItem(r){const src=+r[0];return{
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
 // Tên hiển thị (không sửa dữ liệu gốc): "Tú Ban Tiêu (số 0.151. Shakuhachi)" → "Tú Ban Tiêu (Shaku Hachi)".
 // Bỏ phần số cũ "số 0.151." trong ngoặc, viết thống nhất "Shaku Hachi".
-const dname=d=>d.name.replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i,'(').replace(/shaku\s*hachi/ig,'Shaku Hachi').trim();
+const dname=d=>d.name.replace(/\(\s*số\s*[\d.]+\.?\s*(?=[^)]*shaku\s*hachi)/i,'(').replace(/shaku\s*hachi/ig,'Shaku Hachi').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim();
 const label=d=>d.n===0?'Pháp khí số 0 · Shaku Hachi':'Pháp khí số '+pad(d.n);
-const kind=d=>d.n===0?'Shaku Hachi':'Tiêu';
+const kind=d=>d.n===0||isShaku(d)?'Shaku Hachi':'Tiêu';
 
-// Số hiệu chính thức lấy từ cột P. Nếu cột P chưa đủ, tự quy đổi: Shaku Hachi = 0, các cây còn lại 1, 2, 3… theo thứ tự cột A.
+// Số hiệu chính thức lấy từ cột P. Nếu cột P chưa đủ, tự quy đổi: cây Shaku Hachi đầu tiên = 0, các cây còn lại 1, 2, 3… theo thứ tự cột A.
 function number(items){
   items.sort((a,b)=>a.src-b.src);
   if(items.every(d=>/^\d+$/.test(d.so)))items.forEach(d=>d.n=+d.so);
-  else{let k=1;items.forEach(d=>{d.n=isShaku(d)?0:k++})}
+  else{let k=1;const z=items.find(isShaku);items.forEach(d=>{d.n=d===z?0:k++})}
   items.sort((a,b)=>a.n-b.n);
   const ok=items.every((d,i)=>d.n===i);
   if(!ok)console.warn('Số hiệu không liền mạch từ 0 (thiếu hoặc trùng số)',items.map(d=>[d.src,d.n,d.name]));
@@ -135,8 +135,8 @@ function vitHTML(d,ws,sizes,lazy=true,ghost=false){
     :`<div class="void" aria-hidden="true"><i></i><span>Chưa có ảnh</span></div>`;
 }
 function renderHall(){
-  const f=FLUTES(),all=DATA,c=k=>all.filter(d=>d[k]).length;
-  const cells=[[f.length,`Cây tiêu · số 1–${f.length}`],[all.filter(d=>d.n===0).length,'Shaku Hachi · số 0'],[c('the'),'Thể tánh'],[c('ke'),'Kệ']];
+  const all=DATA,c=k=>all.filter(d=>d[k]).length;
+  const cells=[[all.filter(d=>kind(d)==='Tiêu').length,'Cây tiêu'],[all.filter(d=>kind(d)!=='Tiêu').length,'Shaku Hachi'],[c('the'),'Thể tánh'],[c('ke'),'Kệ']];
   $('ledger').innerHTML=cells.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const z=ZERO(),el=$('zero'),obj=$('hall-object');
   // Ảnh trung tâm của sảnh: chỉ dùng ảnh thật của pháp khí số 0 nếu đã có trong dữ liệu.

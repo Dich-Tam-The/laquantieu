@@ -22,14 +22,14 @@ Lệnh này kiểm tra theo hành vi và dữ liệu, không theo tên lớp CSS
 
 | Phần | Nội dung |
 |---|---|
-| `data` | 157 hồ sơ, số hiệu 0–156 liền mạch, mỗi số mở đúng danh xưng |
+| `data` | Mọi hồ sơ trong bản lưu, số hiệu liền mạch từ 0, mỗi số mở đúng danh xưng |
 | `routes` | Các trang và đường dẫn cũ: `#the-tanh`, `#hien-vat-NNN`, `#cay-NNN`. Nút Quay lại. Số hiệu không tồn tại |
 | `qr` | Mã QR: `/c/NNN`, `/phap-khi/NNN`, `/hien-vat/NNN`, `?c=`, `?p=` (qua `404.html`). Mã QR chưa có trong bản lưu |
 | `search` | Ô tìm của danh mục: số, tên, thể tánh, giải nghĩa, loại; bỏ dấu, “đ” = “d”. Hộp tra cứu ở đầu trang: nút kính lúp, phím `/`, số hiệu đi thẳng tới hồ sơ, nhóm kết quả, ↑ ↓ Enter Esc |
 | `shell` | Bảng Bộ sưu tập: mở, Esc, bấm ra ngoài, chọn gian, đi tới số hiệu. Menu điện thoại. Đầu trang ban đêm trên phòng 3D. Chiều cao đầu trang 73px trên máy tính |
 | `filters` | Chip chỉ hiện khi có dữ liệu. Số kết quả đúng. Kết hợp lọc với tìm |
 | `view` | Phiếu / Sổ, ghi nhớ trong `localStorage['tieu-view']` |
-| `halls` | 4 gian 50/50/50/6, phím ← → |
+| `halls` | Mỗi gian 50 pháp khí, phím ← → |
 | `record` | Kệ ngắt khổ. Trước / sau. Video Thầy đọc kệ. Khung ảnh khi chưa có ảnh |
 | `media` | Dùng dữ liệu giả: ảnh Drive, ảnh xoay 360°, Sketchfab, Vimeo, .glb, link ngoài, chặn `javascript:`. Chia gian theo Bộ |
 | `indexes` | Kệ, Bộ, Lưu trữ: số dòng và số liệu |

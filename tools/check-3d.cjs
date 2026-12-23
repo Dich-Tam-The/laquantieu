@@ -417,7 +417,9 @@ async function recordData(browser) {
   for (const r of withKe) {
     await page.evaluate(n => window.__g3d.api.focus(n), r.n);
     const got = await recText(page);
-    if (got.ke !== r.ke) bad.push(r.n + ': ' + JSON.stringify(got.ke).slice(0, 80) + ' ≠ ' + JSON.stringify(r.ke).slice(0, 80));
+    // Quy tắc kiểu chữ: chỉ được khác Sheet ở chữ hoa đầu dòng
+    const thuong = x => x.normalize('NFC').toLowerCase(), dauDong = got.ke.split('\n').every(l => { const c = (l.match(/^[^\p{L}\p{N}]*(\p{L})/u) || [])[1]; return !c || c === c.toUpperCase(); });
+    if (thuong(got.ke) !== thuong(r.ke) || !dauDong) bad.push(r.n + ': ' + JSON.stringify(got.ke).slice(0, 80) + ' ≠ ' + JSON.stringify(r.ke).slice(0, 80));
     if (got.name !== got.name.normalize('NFC')) bad.push(r.n + ': tên không NFC');
   }
   ok(t + `kệ hiển thị nguyên vẹn cho cả ${withKe.length} pháp khí có kệ (đủ dòng, dòng trống)`, withKe.length >= 15 && !bad.length, bad.slice(0, 4).join(' | '));

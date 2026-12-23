@@ -99,22 +99,22 @@ const hash = page => page.evaluate(() => location.hash);
 /* ---------- Dữ liệu & số hiệu ---------- */
 async function data(browser) {
   const t = 'data: ';
-  ok(t + 'bản lưu có 157 dòng', N === 157, N);
+  ok(t + 'bản lưu có ít nhất 195 dòng', N >= 195, N);
   const nums = ROWS.map(r => +r[12]).sort((a, b) => a - b);
   ok(t + 'số hiệu liền mạch 0…' + (N - 1), nums.every((n, i) => n === i), nums.join(','));
   const page = await open(browser);
   await go(page, '#danh-muc', 800);
-  // Mỗi số hiệu 0…156 phải mở đúng hồ sơ, danh xưng khớp cột C (sau khi làm gọn hiển thị)
+  // Mỗi số hiệu phải mở đúng hồ sơ, danh xưng khớp cột C (sau khi làm gọn hiển thị)
   const bad = [];
   for (const r of ROWS) {
     const n = +r[12];
     await page.evaluate(h => { location.hash = h; }, '#phap-khi-' + pad(n));
     await page.waitForFunction(h => location.hash === h && !document.querySelector('#v-detail').hidden, '#phap-khi-' + pad(n), { timeout: 4000 }).catch(() => {});
     const h1 = (await page.textContent(SEL.recTitle).catch(() => '')) || '';
-    const core = String(r[1]).replace(/\(.*$/, '').replace(/^\.\s*/, '').trim();
+    const core = String(r[1]).trim().replace(/\(.*$/, '').replace(/^\.\s*/, '').trim();
     if (!h1.includes(core)) bad.push(n + ':' + h1);
   }
-  ok(t + 'cả 157 hồ sơ mở đúng danh xưng', !bad.length, bad.slice(0, 5).join(' | '));
+  ok(t + 'mọi hồ sơ mở đúng danh xưng', !bad.length, bad.slice(0, 5).join(' | '));
   await go(page, '#phap-khi-000');
   ok(t + 'số 0 là Shaku Hachi, tên hiển thị “Tú Ban Tiêu (Shaku Hachi)”', (await page.textContent(SEL.recTitle)).trim() === 'Tú Ban Tiêu (Shaku Hachi)', await page.textContent(SEL.recTitle));
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
@@ -160,7 +160,7 @@ async function qr(browser) {
   const notFound = fs.readFileSync(path.join(__dirname, '..', '404.html'), 'utf8');
   // Máy chủ tĩnh không phục vụ 404.html như GitHub Pages: giả lập bằng cách trả 404.html cho /c/…, /phap-khi/…
   await page.ctx.route(/\/(c|phap-khi|hien-vat)\/\d+\/?(#.*)?$/, r => r.fulfill({ status: 404, contentType: 'text/html', body: notFound }));
-  for (const [url, to] of [['c/4', '#phap-khi-003'], ['c/004', '#phap-khi-003'], ['c/1', '#phap-khi-001'], ['phap-khi/12', '#phap-khi-012'], ['hien-vat/7', '#phap-khi-007'], ['?c=4', '#phap-khi-003'], ['?p=12', '#phap-khi-012'], ['?c=157', '#phap-khi-156']]) {
+  for (const [url, to] of [['c/4', '#phap-khi-003'], ['c/004', '#phap-khi-003'], ['c/1', '#phap-khi-001'], ['phap-khi/12', '#phap-khi-012'], ['hien-vat/7', '#phap-khi-007'], ['?c=4', '#phap-khi-003'], ['?p=12', '#phap-khi-012'], ['?c=157', '#phap-khi-155'], ['c/152', '#phap-khi-190']]) {
     await go(page, url, 900);
     const u = new URL(page.url());
     ok(t + `/${url} → ${to}`, u.hash === to && !(await visibleView(page)).includes('#v-home') && u.search === '', u.pathname + u.search + u.hash);
@@ -306,8 +306,8 @@ async function filters(browser) {
   ok(t + 'chip đang chọn có aria-pressed', (await page.getAttribute(SEL.chip('ke'), 'aria-pressed')) === 'true', '');
   await page.click(SEL.chip('video')); await page.waitForTimeout(300);
   ok(t + `Video → ${VID} pháp khí`, (await n()) === VID, await n());
-  await page.fill(SEL.search, '151'); await page.waitForTimeout(250);
-  ok(t + 'lọc + tìm cùng lúc (Video + “151”) → 1', (await n()) === 1, await n());
+  await page.fill(SEL.search, '190'); await page.waitForTimeout(250);
+  ok(t + 'lọc + tìm cùng lúc (Video + “190”) → 1', (await n()) === 1, await n());
   await page.fill(SEL.search, ''); await page.click(SEL.chip('all')); await page.waitForTimeout(300);
   ok(t + 'Tất cả → về xem theo gian (50)', (await n()) === 50, await n());
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
@@ -339,7 +339,7 @@ async function halls(browser) {
   ok(t + 'có 4 gian', tabs.length === 4, tabs.length);
   const sizes = [];
   for (let i = 0; i < tabs.length; i++) { await (await page.$$(SEL.hallTab))[i].click(); await page.waitForTimeout(200); sizes.push((await page.$$(SEL.results)).length); }
-  ok(t + 'số pháp khí mỗi gian 50/50/50/6', sizes.join('/') === '50/50/50/6', sizes.join('/'));
+  ok(t + 'mỗi gian 50 pháp khí, gian cuối phần còn lại', sizes.join('/') === Array.from({ length: Math.ceil((ROWS.length - 1) / 50) }, (_, i) => Math.min(50, ROWS.length - 1 - i * 50)).join('/'), sizes.join('/'));
   await (await page.$$(SEL.hallTab))[0].click();
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
   ok(t + 'phím → chuyển gian và giữ tiêu điểm', await page.evaluate(s => { const a = document.activeElement; return a.getAttribute('role') === 'tab' && a.getAttribute('aria-selected') === 'true' && [...document.querySelectorAll(s)].indexOf(a) === 1; }, SEL.hallTab), '');
@@ -359,7 +359,7 @@ async function record(browser) {
   ok(t + 'trước/sau của 002 là 001/003', (await page.getAttribute(SEL.recPrev, 'href')) === '#phap-khi-001' && (await page.getAttribute(SEL.recNext, 'href')) === '#phap-khi-003', '');
   await go(page, '#phap-khi-000', 500);
   ok(t + 'số 0 không có “trước”, “sau” là 001', !(await page.$(SEL.recPrev)) && (await page.getAttribute(SEL.recNext, 'href')) === '#phap-khi-001', '');
-  await go(page, '#phap-khi-156', 500);
+  await go(page, '#phap-khi-' + pad(ROWS.length - 1), 500);
   ok(t + 'số cuối không có “sau”', !(await page.$(SEL.recNext)), '');
   // Video Thầy đọc kệ: các số có cột K
   const vids = ROWS.filter(r => String(r[8] || '').trim()).map(r => +r[12]);

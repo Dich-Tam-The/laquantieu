@@ -23,7 +23,7 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | M | Trạng thái: còn thiếu gì | **Tự động** |
 | N | Bộ | Người quản trị |
 | O | Nhóm chức năng, cách nhau bằng dấu `;` (tham khảo Sheet2) | Người quản trị |
-| P | Số hiệu trên website: Shaku Hachi = 0, các cây tiêu 1, 2, 3… | **Tự động** |
+| P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Năm cây Shaku Hachi thêm sau mang số 190–194; mọi cây thêm mới từ dòng 197 (kể cả Shaku Hachi) nhận số kế tiếp, từ 195 | **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
 
@@ -53,7 +53,7 @@ Trong Sheet gõ hoa hay thường đều được, website tự hiện theo mộ
 
 Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 360° ghép từ ảnh chụp**: chụp một loạt ảnh quanh hiện vật, dán link vào trang “Anh360”, website tự ghép lại để người xem kéo ngang mà xoay.
 
-Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 157 dòng, số hiệu 0–156, tên ở cột B dẫn tới thư mục ảnh của từng cây.
+Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 157 dòng (nay script tự thêm khi có cây mới), tên ở cột B dẫn tới thư mục ảnh của từng cây.
 
 **Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục, dòng hay link ảnh nào.
 
@@ -66,7 +66,7 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 
 | Cột | Nội dung | Ai điền |
 |---|---|---|
-| A | Số hiệu trên website (Shaku Hachi = 0), đã điền sẵn 0–156 | Người quản trị thêm dòng mới |
+| A | Số hiệu trên website (Tú Ban Tiêu = 0), theo cột P của Sheet1 | Script tự thêm dòng mới |
 | B | Tên pháp khí (chỉ để dễ nhìn) | Người quản trị |
 | C | Số ảnh | **Tự động** |
 | D | Trạng thái: chưa có ảnh / cần thêm ảnh / xoay được 360° | **Tự động** |
