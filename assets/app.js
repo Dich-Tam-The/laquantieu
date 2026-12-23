@@ -354,14 +354,16 @@ function renderKe(){
 
 /* ---------- Nghe tiêu: các bản nhạc trên YouTube ----------
    Dữ liệu: trang "NgheTieu" của bảng tính, mỗi dòng [phần, tên bài, link, giới thiệu, lời, số hiệu pháp khí, Thầy gợi ý].
-   Bốn phần có sẵn, chỉ hiện khi có bài; tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
+   Bốn phần có sẵn, chỉ hiện khi có bài; mọi tên phần khác trong Sheet tự thành một phần mới ở cuối trang.
    Mục "Nghe tiêu" trên menu chỉ hiện khi đã có ít nhất một bản nhạc. */
 const MUSIC_GROUPS=[['bai-hat','Bài hát Thầy sáng tác cùng tiêu'],['tieu-thien','Các bản tiêu thiền'],['dang-tieu','Dâng tiêu'],['noi-luc','Các bản nội lực']];
 let MUSIC=window.TIEU_NHAC||[],musicDrawn='';
 function musicGroups(){
   const m=new Map(MUSIC_GROUPS.map(([k,t])=>[k,{t,xs:[]}]));
-  MUSIC.forEach(r=>{const f=fold(r[0]);
-    const k=/noi luc/.test(f)?'noi-luc':/thien/.test(f)?'tieu-thien':/dang tieu/.test(f)?'dang-tieu':!f||/bai hat|sang tac/.test(f)?'bai-hat':f.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'khac';
+  // Chỉ nhận đúng tên phần có sẵn (tên ngắn trong Sheet hoặc tên đầy đủ trên web); tên khác giữ nguyên chữ trong Sheet
+  const slug=s=>fold(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  MUSIC.forEach(r=>{const s=slug(r[0]),own=MUSIC_GROUPS.find(([k,t])=>s===k||s===slug(t)),k=own?own[0]:r[0]?s||'khac':'bai-hat';
+    if(own&&s===slug(own[1]))m.get(k).t=r[0];   // cùng tên, khác hoa thường: theo Sheet
     if(!m.has(k))m.set(k,{t:r[0],xs:[]});m.get(k).xs.push(r)});
   return [...m].map(([k,g])=>({id:'nghe-tieu-'+k,...g}));
 }
@@ -892,7 +894,7 @@ async function liveMusic(){
     const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.musicSheet)}&range=A1:G`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const xs=parseMusic(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)));
-    if(!xs)return;
+    if(!xs||(musicDrawn&&playing&&JSON.stringify(xs)!==JSON.stringify(MUSIC)))return;   // đang phát: không vẽ lại giữa bài
     MUSIC=xs;renderShell();if(current==='v-phong')renderRoom();
     if(current==='v-nghe'){const y=window.scrollY;renderMusic();const s=y===0&&location.hash!=='#nghe-tieu'&&$(location.hash.slice(1));if(s)s.scrollIntoView();else window.scrollTo(0,y)}
   }catch(e){}
@@ -927,6 +929,12 @@ function parseSpin(j){
     const f=c.slice(5).flatMap(x=>links(v(x)));if(f.length)out[+n]={f,l:/^tr/i.test(fold(v(c[4])))}});
   return out;
 }
+
+// Trở lại tab đang mở sẵn: đọc lại NgheTieu để thấy ngay chỗ vừa sửa trong Sheet. Đang nghe thì để yên.
+let musicAt=Date.now();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||playing||room||Date.now()-musicAt<5000)return;
+  musicAt=Date.now();liveMusic()});
 
 initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));

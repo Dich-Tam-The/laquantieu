@@ -69,7 +69,7 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 
 | Cột | Tiêu đề ở hàng 1 | Nội dung |
 |---|---|---|
-| A | Phần | `Bài hát`, `Tiêu thiền`, `Dâng tiêu` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Tên khác tự thành một phần mới ở cuối trang |
+| A | Phần | `Bài hát`, `Tiêu thiền`, `Dâng tiêu` hoặc `Nội lực`. Để trống thì lấy theo dòng phía trên. Ba tên `Bài hát`, `Tiêu thiền`, `Nội lực` hiện trên web bằng tên đầy đủ (“Bài hát Thầy sáng tác cùng tiêu”…). Mọi tên khác hiện đúng như đã ghi, thành một phần riêng ở cuối trang |
 | B | Tên bài | Có thể để trống nếu cột F đã ghi cây tiêu: website lấy tên cây tiêu làm tên |
 | C | Link YouTube | Bắt buộc. Link một video hoặc cả danh sách phát |
 | D | Giới thiệu | Không bắt buộc. Tối đa 2 dòng ngắn thì hiện ngay dưới tên bài; dài hơn thì thu gọn, bấm mới mở |
@@ -78,6 +78,7 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 | G | Thầy gợi ý | Không bắt buộc. Chọn `Có`: bài vào mục “Bản Thầy gợi ý” ở cửa phòng nghe |
 
 - Tiêu đề cột B và C phải giữ nguyên “Tên bài” và “Link YouTube”, vì website dựa vào đó để nhận đúng trang.
+- Sửa xong, tải lại trang web hoặc rời tab rồi quay lại là thấy (Google có thể chậm vài phút). Đang phát nhạc thì web chờ, không đổi giữa bài.
 - Thứ tự trên website theo thứ tự dòng trong bảng; ở đây được phép sắp xếp, chèn và xoá dòng.
 - Video YouTube để **Công khai** hoặc **Không công khai (Unlisted)**, và phải cho phép nhúng. Video **Riêng tư** không phát được.
 - Mục “Nghe tiêu” chỉ hiện trên menu khi đã có ít nhất một bản nhạc.

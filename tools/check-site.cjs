@@ -506,6 +506,19 @@ async function music(browser) {
   ok(t + 'liên kết thẳng tới phần Nội lực', await page.evaluate(() => { const r = document.querySelector('#nghe-tieu-noi-luc').getBoundingClientRect(); return scrollY > 0 && r.top < innerHeight && r.bottom > 0; }), '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
+  // Đổi tên phần trong Sheet: hiện đúng tên mới, và trở lại tab là thấy, không cần tải lại
+  const LIVE = [HEAD, ['Bài hát', 'A', 'https://youtu.be/AAAAAAAAAAA', '', '', '']];
+  page = await withSheet(LIVE);
+  await go(page, '#nghe-tieu', 5500);
+  LIVE[1][0] = 'Bài hát mùa xuân'; LIVE.push(['DÂNG TIÊU', 'B', 'https://youtu.be/BBBBBBBBBBB', '', '', '']);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(700);
+  const names = () => page.$$eval('#v-nghe h2', h => h.map(x => x.firstChild.textContent).join('|'));
+  ok(t + 'trở lại tab: thấy tên phần mới đúng như Sheet', (await names()) === 'DÂNG TIÊU|Bài hát mùa xuân', await names());
+  await page.locator('#v-nghe [data-play]').first().click(); await page.waitForTimeout(5000);
+  LIVE[1][0] = 'Khác';
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(700);
+  ok(t + 'đang phát: trở lại tab không ngắt bài', !!(await page.$('#v-nghe iframe')) && (await names()) === 'DÂNG TIÊU|Bài hát mùa xuân', await names());
+  await page.ctx.close();
   // Sheet chưa có trang NgheTieu: Google trả về trang đầu tiên → phải bỏ qua
   page = await withSheet([['', '', 'Tên Tiêu', 'Thể Tánh', 'Kệ', ''], [1, '', 'Tiêu thử', 'x', 'y', '']]);
   await go(page, '#nghe-tieu', 900);
