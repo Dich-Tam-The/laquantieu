@@ -499,8 +499,8 @@ a.vit{display:block}
 :root{--ease:cubic-bezier(.22,1,.36,1)}
 .hall h1 .hl{display:block;overflow:hidden;padding:.14em 0 .1em;margin:-.14em 0 -.1em}
 @keyframes m-fade{from{opacity:0}to{opacity:1}}
-@keyframes m-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-@keyframes m-line{from{transform:translateY(110%)}to{transform:none}}
+@keyframes m-rise{from{opacity:0;transform:translateY(-28px)}to{opacity:1;transform:none}}
+@keyframes m-line{from{transform:translateY(-110%)}to{transform:none}}
 @keyframes m-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 /* Sảnh: đầu trang → nhãn → tiêu đề từng dòng → đường kẻ → câu dẫn → nút */
 .motion .mast{animation:m-fade .9s ease both}
@@ -516,7 +516,7 @@ a.vit{display:block}
 .motion .hall .acts{animation:m-rise .9s var(--ease) .9s both}
 .motion .hall .cue,.motion .hall .side{animation:m-fade 1.2s ease 1.3s both}
 /* Hiện dần khi cuộn tới, một lần */
-.motion .rv{opacity:0;transform:translateY(24px)}
+.motion .rv{opacity:0;transform:translateY(-32px)}
 .motion .rv.in{opacity:1;transform:none;transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s),background-color .25s,color .25s,border-color .25s}
 /* Chuyển trang: hồ sơ và các chỉ mục hiện dịu */
 .motion #v-detail,.motion #v-bo,.motion #v-ke,.motion #v-luu-tru,.motion #v-nghe,.motion #v-tim-hieu{animation:m-fade .5s ease both}
@@ -946,3 +946,46 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 /* Điện thoại xoay ngang: video vừa chiều cao màn hình, không dính */
 @media(max-width:900px) and (max-height:500px){.pn-vid,.pn-bar{position:relative}.pn-vid{width:min(100%,calc((100svh - 72px)*16/9));margin:0 auto}}
 @media print{.pn-vid,.pn-bar{display:none}}
+
+/* ---------- Chuyển động riêng của từng trang (biến --n --lx --ly do app.js gán) ---------- */
+.strings,.nghe-wave{display:none}
+/* Trang đầu: dây tĩnh sau lời chào, chạm thì rung */
+.motion .strings{display:block;position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:var(--po,1)}
+/* Bộ sưu tập: ánh đèn soi trong tủ, lan nhẹ sang tủ bên cạnh */
+.motion :is(.entry,.zero) .vit .ghost{color:rgba(199,164,71,calc(.36 + .5*var(--n,0)))}
+.motion :is(.entry .vit,.zero .vit)::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px circle at var(--lx,50%) var(--ly,62%),rgba(226,192,112,calc(.26*var(--n,0))),rgba(199,164,71,calc(.09*var(--n,0))) 48%,transparent 75%)}
+/* Kệ: từng câu rơi xuống; bài đang đọc sáng lên */
+.kl{display:block}
+#v-ke .verses blockquote{white-space:normal}
+.motion .verses .rv .kl{opacity:0;translate:0 -18px}
+.motion .verses .rv.in .kl{opacity:1;translate:0 0;transition:opacity .9s ease calc(var(--d,0s) + .25s + var(--i)*.16s),translate 1.1s var(--ease) calc(var(--d,0s) + .25s + var(--i)*.16s)}
+#v-ke .verses a:hover h3{color:var(--tx-l)}
+.verses h3,.verses blockquote,.verses .no{transition:color .45s ease,opacity .45s ease}
+@media(hover:hover) and (pointer:fine){
+  .motion #v-ke{position:relative;overflow:clip}
+  .motion #v-ke>.wrap{position:relative;z-index:1}
+  .motion #v-ke::before{content:"";position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;pointer-events:none;translate:var(--lx,0) var(--ly,0);opacity:var(--n,0);transition:opacity .8s ease,translate .5s cubic-bezier(.2,.7,.2,1);background:radial-gradient(closest-side,rgba(206,218,222,.13),rgba(160,186,192,.05) 50%,transparent)}
+  .verses:hover a:not(:hover)>*{opacity:.68}
+  #v-ke .verses a:hover blockquote{color:var(--tx-l)}
+  #v-ke .verses a:hover .no{color:var(--accent-l)}
+  .motion .idx a>*,.motion .row>b{transition:translate .45s var(--ease)}
+  .motion .idx a:hover .k,.motion .row:hover>b{translate:8px 0}
+  .motion .track-vid button img{transition:opacity .4s,scale .9s var(--ease)}
+  .motion .track-vid button:hover img{scale:1.05}
+  .motion .track-vid button:hover .track-play::before,.motion .track-vid button:hover .track-play::after{animation:t-ring 2.1s ease-out infinite}
+  .motion .track-vid button:hover .track-play::after{animation-delay:.7s}
+}
+@media not all and (hover:hover) and (pointer:fine){
+  .motion #v-ke .verses a>*{opacity:calc(.62 + .38*var(--n,1))}
+  .motion #v-ke .verses blockquote{color:color-mix(in srgb,var(--tx-l) calc(100%*var(--n,0)),var(--tx-l2))}
+  .motion #v-ke .verses .no{color:color-mix(in srgb,var(--accent-l) calc(100%*var(--n,0)),var(--tx-l3))}
+  .motion .track .track-vid button img{opacity:calc(.5 + .5*var(--n,.6));scale:calc(1 + .06*var(--n,0));transition:none}
+  .motion .track.near .track-play::before,.motion .track.near .track-play::after{animation:t-ring 2.1s ease-out 2}
+  .motion .track.near .track-play::after{animation-delay:.7s}
+  .motion #v-bo .idx a>*{opacity:calc(.65 + .35*var(--n,1))}
+}
+/* Nghe tiêu: dải sóng âm và vòng ngân quanh nút phát */
+.motion .nghe-wave{display:block;width:100%;height:clamp(72px,9vw,120px);margin-top:var(--s4)}
+.track-play::before,.track-play::after{content:"";position:absolute;inset:-1px;border:1px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
+@keyframes t-ring{0%{opacity:.75;scale:1}100%{opacity:0;scale:2.3}}
+@media print{.motion .strings,.motion .nghe-wave{display:none}.motion .verses .rv .kl{opacity:1;translate:0 0}}

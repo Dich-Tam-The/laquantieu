@@ -727,10 +727,22 @@ async function motion(browser) {
   for (let y = 0; y < 6000; y += 500) { await p2.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), y); await p2.waitForTimeout(90); }
   await p2.waitForTimeout(1500);
   ok(t + 'Tìm hiểu: cuộn hết trang thì mọi phần đều đã hiện', await p2.$$eval('#v-tim-hieu :is(.mv,.mv-w,.mv-img)', e => e.length > 20 && e.every(x => x.classList.contains('in'))), '');
+  const inked = sel => p2.$eval(sel, c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v));
+  await go(p2, '', 1500);
+  ok(t + 'trang đầu: dây tĩnh có vẽ', await inked('.hall .strings'), '');
+  await p2.mouse.move(10, 400); await p2.mouse.move(420, 430, { steps: 8 });   // dây đang rung thì sang trang khác
+  await p2.evaluate(() => { location.hash = '#luu-tru'; });
+  ok(t + 'rời trang đầu khi dây đang rung: trang không treo', await Promise.race([p2.waitForTimeout(900).then(() => p2.evaluate(() => 1)), new Promise(r => setTimeout(r, 6000, 0))]) === 1, '');
+  await go(p2, '#nghe-tieu', 1500);
+  ok(t + 'Nghe tiêu: dải sóng có vẽ', await inked('.nghe-wave'), '');
+  await go(p2, '#ke', 3500);
+  ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval('#v-ke .rv.in .kl', e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
   await p2.ctx.close();
   const p3 = await open(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
   await go(p3, '#tim-hieu', 600);
   ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-wave')).display === 'none'), '');
+  await go(p3, '#ke', 600);
+  ok(t + 'Kệ, giảm chuyển động: câu hiện ngay', await p3.$$eval('#v-ke .kl', e => e.length > 3 && e.every(x => getComputedStyle(x).opacity === '1')), '');
   await p3.ctx.close();
 }
 

@@ -357,7 +357,7 @@ function renderKe(){
     <header class="index-head"><p class="eyebrow">Kệ</p><h1 class="title-l" style="margin-top:16px">Những bài kệ</h1>
     <p class="lede">${xs.length} bài kệ đã được ghi nhận. Mỗi bài kệ gắn với một pháp khí và được trình bày nguyên văn.</p></header>
     <div class="verses">${xs.map(d=>{const first=d.ke.split(/\n\s*\n/)[0].split('\n').map(s=>s.trim()).filter(Boolean).slice(0,4).join('\n');
-      return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${esc(first)}</blockquote></a>`}).join('')}</div>
+      return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${first.split('\n').map((s,i)=>`<span class="kl" style="--i:${i}">${esc(s)}</span>`).join(' ')}</blockquote></a>`}).join('')}</div>
   </div>`;
   rv(document.querySelectorAll('#v-ke .index-head>*,#v-ke .verses a'));
   setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập La Quán Tiêu.');
@@ -421,6 +421,7 @@ function renderMusic(){
   const gs=musicGroups().filter(g=>g.xs.length||!MUSIC.length);
   $('v-nghe').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Nghe tiêu</p><h1 class="title-l" style="margin-top:16px">Tiếng tiêu của Thầy</h1>
+    <canvas class="nghe-wave" aria-hidden="true"></canvas>
     <nav class="bo-toc" aria-label="Các phần">${gs.map(g=>`<a href="#${g.id}">${esc(g.t)}<small>${g.xs.length}</small></a>`).join('')}</nav>
     ${MUSIC.length?'<a class="cta" href="#phong-nghe">Vào phòng nghe</a>':''}</header>
     ${gs.map(g=>`<section class="bo-group" id="${g.id}" aria-labelledby="${g.id}-t">
@@ -1082,4 +1083,100 @@ document.addEventListener('visibilitychange',()=>{
 
 initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
+
+/* ---------- Chuyển động riêng của từng trang ----------
+   Trang đầu: dây tĩnh, chạm thì rung rồi lặng. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
+   Màn hình chạm không có con trỏ: tủ, bài kệ, bản nhạc ở tầm mắt tự sáng lên (--n từ 0 đến 1).
+   Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Không ai chạm thì không vẽ. */
+if(MOTION){
+  const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
+  const fit=(c,cx)=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);return[w,h]};
+
+  /* Trang đầu: dây đứng như hàng tiêu. a: biên độ, p: điểm gảy, w: chờ tiếng lan tới */
+  const sc=HALL.querySelector('.strings'),sx=sc.getContext('2d');let str=[],sf=0,sl=0,px=null;
+  function layStrings(){
+    const w=sc.clientWidth,out=[];if(!w)return;
+    if(w<700)for(let i=0;i<9;i++)out.push(w*(i+.5)/9);
+    else for(let i=0;i<8;i++){const x=w*(.035+i*.032);out.push(x,w-x)}
+    str=out.sort((a,b)=>a-b).map((x,i)=>str.length===out.length?{...str[i],x}:{x,a:0,t:0,p:.5,w:0,s:0});
+  }
+  function drawStrings(now){
+    sf=0;if(!sc.clientWidth||!sc.clientHeight)return;   // đã sang trang khác: khung vẽ cao 0
+    const dt=Math.min(.05,(now-sl)/1000||.016);sl=now;const[w,h]=fit(sc,sx),small=w<700;let live=false;
+    str.forEach((s,i)=>{
+      if(s.w>0){s.w-=dt;live=true;if(s.w<=0){s.a=Math.max(s.a,s.s);s.t=0}}
+      s.a*=Math.exp(-dt*1.15);s.t+=dt;if(s.a>.12)live=true;else s.a=0;
+      const e=clamp(s.a/9),g=sx.createLinearGradient(0,0,0,h),c=e>.02?`${Math.round(150+49*e)},${Math.round(146+18*e)},${Math.round(128-57*e)}`:'150,146,128',al=(small?.13:.2)+(small?.38:.65)*e;
+      g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.25,`rgba(${c},${al})`);g.addColorStop(.75,`rgba(${c},${al})`);g.addColorStop(1,`rgba(${c},0)`);
+      sx.strokeStyle=g;sx.lineWidth=1+e*.5;sx.beginPath();sx.moveTo(s.x,0);
+      if(!s.a)sx.lineTo(s.x,h);
+      else for(let j=0;j<=40;j++){const y=j*h/40,q=j/40*Math.PI,f=26+i%5*2.2;
+        sx.lineTo(s.x+s.a*(Math.sin(q)*Math.sin(q===0?0:s.p*Math.PI)*Math.cos(s.t*f)+.42*Math.sin(q*2)*Math.sin(s.p*2*Math.PI)*Math.cos(s.t*f*2)+.2*Math.sin(q*3)*Math.sin(s.p*3*Math.PI)*Math.cos(s.t*f*3)),y)}
+      sx.stroke();
+    });
+    if(live&&current==='v-home'&&scrollY<h)sf=requestAnimationFrame(drawStrings);
+  }
+  const ring=()=>{if(!sf){sl=performance.now();sf=requestAnimationFrame(drawStrings)}};
+  const pluck=(s,a,p,w=0)=>{if(w){s.w=w;s.s=a;s.p=p}else{s.a=Math.min(13,s.a+a);s.p=p;s.t=0}};
+  const spread=(x,a,p)=>{str.forEach(s=>{const d=Math.abs(s.x-x);pluck(s,a*Math.exp(-d/sc.clientWidth*2.2),p,.001+d/900)});ring()};
+  new ResizeObserver(()=>{if(!sc.clientWidth)return;layStrings();ring()}).observe(sc);
+  if(FINE)HALL.addEventListener('pointermove',e=>{
+    const r=sc.getBoundingClientRect(),x=e.clientX-r.left,p=clamp((e.clientY-r.top)/r.height);
+    if(px!==null){let hit=false;str.forEach(s=>{if((s.x-px)*(s.x-x)<=0&&px!==x){pluck(s,Math.min(9,2.5+Math.abs(x-px)*.16),Math.min(.85,Math.max(.15,p)));hit=true}});if(hit)ring()}
+    px=x},{passive:true});
+  HALL.addEventListener('pointerleave',()=>{px=null});
+  if(!FINE)HALL.addEventListener('touchstart',e=>{const r=sc.getBoundingClientRect(),t=e.touches[0];spread(t.clientX-r.left,9,Math.min(.8,Math.max(.2,(t.clientY-r.top)/r.height)))},{passive:true});
+  setTimeout(()=>{if(current==='v-home'&&scrollY<HALL.offsetHeight*.5)spread(sc.clientWidth/2,7,.38)},1300);   // tiếng đầu, lan từ giữa ra
+
+  /* Nghe tiêu: dải sóng ở đầu trang. hot: độ sáng từng thanh */
+  let wf=0,wl=0,wt=0,wlife=0,wx=null,hot=[],wk=0;
+  function drawWave(now){
+    wf=0;const c=$('v-nghe').querySelector('.nghe-wave');if(!c||!c.clientWidth||!c.clientHeight)return;
+    const cx=c.getContext('2d'),dt=Math.min(.05,(now-wl)/1000||.016);wl=now;const[w,h]=fit(c,cx),gap=w<600?6:8,n=Math.floor(w/gap);
+    wlife=Math.max(0,wlife-dt/5);const v=smooth(Math.min(1,wlife*1.6));wt+=dt*v;wk+=((wx===null?0:1)-wk)*.1;
+    if(hot.length!==n)hot=Array(n).fill(0);
+    const head=(wt*.09%1.25)*n;
+    for(let i=0;i<n;i++){
+      const q=i/n,env=.18+.82*Math.abs(Math.sin(q*9.2+.6)*Math.sin(q*3.1+.35))**.8,rip=.55+.45*Math.sin(i*1.93)*Math.sin(i*.61+2),beat=1+.38*v*Math.sin(wt*4.2-i*.34);
+      const near=wx===null?0:Math.exp(-((i*gap-wx)**2)/5200),play=Math.exp(-((i-head)**2)/(n*.5))*v;
+      hot[i]+=(Math.max(near,play)-hot[i])*.14;const a=hot[i];
+      const bh=Math.max(3,h*.8*env*rip*beat*(.72+.5*a));
+      cx.fillStyle=`rgba(${Math.round(150+49*a)},${Math.round(146+18*a)},${Math.round(128-57*a)},${(.34+.6*a).toFixed(3)})`;
+      cx.beginPath();cx.roundRect?cx.roundRect(i*gap,(h-bh)/2,2.5,bh,1.25):cx.rect(i*gap,(h-bh)/2,2.5,bh);cx.fill();
+    }
+    if(wlife>0||wk>.02&&wx!==null&&Math.abs(1-wk)>.02||hot.some((a,i)=>a>.02&&wx===null))wf=requestAnimationFrame(drawWave);
+  }
+  const sing=()=>{if(current!=='v-nghe')return;wlife=1;if(!wf){wl=performance.now();wf=requestAnimationFrame(drawWave)}};
+  $('v-nghe').addEventListener('pointermove',e=>{const c=e.target.closest('.index-head')&&$('v-nghe').querySelector('.nghe-wave');wx=c?e.clientX-c.getBoundingClientRect().left:null;if(c)sing()},{passive:true});
+  $('v-nghe').addEventListener('pointerleave',()=>{wx=null;sing()});
+  new ResizeObserver(sing).observe($('v-nghe'));
+
+  /* Đèn soi trong tủ (Bộ sưu tập, số 0) và ánh trăng ở trang Kệ */
+  let L=null,lf=0;
+  function light(){
+    lf=0;if(!L)return;
+    if(current==='v-home')document.querySelectorAll('#rooms .entry .vit,.zero .vit').forEach(v=>{
+      const r=v.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+      const dx=Math.max(r.left-L.x,0,L.x-r.right),dy=Math.max(r.top-L.y,0,L.y-r.bottom);
+      v.style.setProperty('--lx',(L.x-r.left).toFixed(0)+'px');v.style.setProperty('--ly',(L.y-r.top).toFixed(0)+'px');v.style.setProperty('--n',L.on?clamp(1-Math.hypot(dx,dy)/220).toFixed(3):0)});
+    else if(current==='v-ke'){const k=$('v-ke'),r=k.getBoundingClientRect();k.style.setProperty('--lx',(L.x-r.left).toFixed(0)+'px');k.style.setProperty('--ly',(L.y-r.top).toFixed(0)+'px');k.style.setProperty('--n',L.on?1:0)}
+  }
+  const lamp=()=>{if(!lf)lf=requestAnimationFrame(light)};
+  if(FINE){
+    addEventListener('pointermove',e=>{L={x:e.clientX,y:e.clientY,on:true};if(current==='v-home'||current==='v-ke')lamp()},{passive:true});
+    document.documentElement.addEventListener('mouseleave',()=>{if(L){L.on=false;lamp()}});
+  }
+  /* Màn hình chạm: thứ đang ở tầm mắt sáng lên */
+  let ef=0;const EYE={'v-home':'#rooms .entry .vit,.zero .vit','v-ke':'#v-ke .verses a','v-nghe':'#v-nghe .track','v-bo':'#v-bo .idx a'};
+  function eye(){
+    ef=0;const s=EYE[current];if(!s)return;const H=innerHeight,m=H*.46;
+    document.querySelectorAll(s).forEach(e=>{const r=e.getBoundingClientRect();if(!r.height||r.bottom<-60||r.top>H+60)return;
+      const d=Math.max(r.top-m,0,m-r.bottom),n=smooth(clamp(1-d/(H*.14)));e.style.setProperty('--n',n.toFixed(3));if(current==='v-nghe')e.classList.toggle('near',n>.95)});
+  }
+  const look=()=>{if(!FINE&&!ef)ef=requestAnimationFrame(eye)};
+  addEventListener('scroll',()=>{if(FINE)L&&lamp();else look();if(current==='v-home'&&scrollY<HALL.offsetHeight*.6&&!FINE)str.forEach(s=>{if(s.a<1.6)pluck(s,.5,.4)}),ring();if(current==='v-nghe'&&scrollY<innerHeight)sing()},{passive:true});
+  new ResizeObserver(look).observe($('main'));
+  addEventListener('hashchange',()=>setTimeout(()=>{look();sing()},80));
+  setTimeout(()=>{look();sing()},120);
+}
 })();
