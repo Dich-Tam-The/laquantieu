@@ -332,9 +332,9 @@ function renderBo(){
   $('v-bo').innerHTML=`<div class="wrap">
     <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
     ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}</header>
-    ${groups.length>1?`<div class="bo-pick"><button type="button" class="bo-btn" aria-expanded="false" aria-controls="bo-panel"><span class="lb">Chọn bộ</span><span class="now">${groups.length} bộ</span></button>
+    ${groups.length>1?`<div class="bo-pick"><button type="button" class="bo-btn" aria-expanded="false" aria-controls="bo-panel"><span class="lb">Chọn bộ</span><span class="now"></span></button>
       <div class="bo-panel" id="bo-panel" hidden><input type="search" aria-label="Tìm bộ theo tên bộ hoặc tên cây tiêu" placeholder="Tìm tên bộ, tên cây tiêu" autocomplete="off" spellcheck="false">
-      <ul>${groups.map(([t,ds],i)=>`<li data-i="${i}" data-n="${ds.length} cây" data-c="${esc(ds.map(d=>pad(d.n)+' '+dname(d)).join('|'))}"><a href="#bo" data-bo-go="${i}">${esc(t)}<small>${ds.length} cây</small></a></li>`).join('')}</ul>
+      <ul>${groups.map(([t,ds],i)=>`<li data-i="${i}" data-c="${esc(ds.map(d=>pad(d.n)+' '+dname(d)).join('|'))}"><a href="#bo" data-bo-go="${i}">${esc(t)}<small></small></a></li>`).join('')}</ul>
       <p class="none" role="status"></p></div></div>`:''}
     ${groups.map(([t,ds],i)=>`<section class="bo-group" aria-labelledby="bo-${i}">
       <h2 id="bo-${i}" tabindex="-1">${t.split(/,\s*/).map(esc).join(', <br>')}</h2>
@@ -352,10 +352,10 @@ function boPick(open=PICK.open){
   const w=$('v-bo').querySelector('.bo-pick');if(!w)return;const pn=w.querySelector('.bo-panel'),q=w.querySelector('input');
   PICK.open=open;if(!open){PICK.pin=false;PICK.q=''}
   pn.hidden=!open;w.querySelector('.bo-btn').setAttribute('aria-expanded',open);if(q.value!==PICK.q)q.value=PICK.q;
-  // Bộ trùng tên lên đầu; bộ chỉ có cây trùng tên thì ghi tên cây đó thay cho số lượng
+  // Bộ trùng tên lên đầu; bộ chỉ có cây trùng tên thì ghi thêm tên cây đó
   const words=fold(PICK.q).split(/\s+/).filter(Boolean),has=x=>words.every(k=>fold(x).includes(k)),ul=pn.querySelector('ul');let n=0;
   [...ul.children].map(l=>{const a=l.querySelector('a'),name=has(a.firstChild.data),c=name?'':l.dataset.c.split('|').find(has)||'';
-    l.hidden=!name&&!c;n+=!l.hidden;a.querySelector('small').textContent=c||l.dataset.n;return[name?0:1,+l.dataset.i,l]}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>ul.append(x[2]));
+    l.hidden=!name&&!c;n+=!l.hidden;a.querySelector('small').textContent=c.replace(/^\d+ /,'');return[name?0:1,+l.dataset.i,l]}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>ul.append(x[2]));
   pn.querySelector('.none').textContent=n?'':'Chưa có bộ nào khớp.';boNow();
 }
 function boNow(){
@@ -363,7 +363,7 @@ function boNow(){
   gs.forEach((g,i)=>{if(g.getBoundingClientRect().top<b.bottom+innerHeight*.18)on=i});
   const stuck=b.top<=parseFloat(getComputedStyle(w).top)+1;w.classList.toggle('stuck',stuck);
   const ls=[...w.querySelectorAll('[data-bo-go]')].sort((a,b)=>a.dataset.boGo-b.dataset.boGo);ls.forEach((l,i)=>stuck&&i===on?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));
-  w.querySelector('.now').textContent=stuck&&on>=0?ls[on].firstChild.data:ls.length+' bộ';
+  w.querySelector('.now').textContent=stuck&&on>=0?ls[on].firstChild.data:'';
 }
 {const box=$('v-bo'),pick=()=>box.querySelector('.bo-pick');let t=0,mute=false;   // mute: vừa đóng bằng Esc hoặc vừa chọn xong, đợi con trỏ rời ra rồi mới mở lại khi trỏ vào
   box.addEventListener('click',e=>{

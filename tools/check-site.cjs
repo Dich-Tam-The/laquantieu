@@ -442,7 +442,7 @@ async function media(browser) {
   ok(t + 'trỏ vào “Chọn bộ” → thấy đủ các bộ', (await page.$$('.bo-panel li:not([hidden])')).length === 2 && await page.isVisible('.bo-panel'), '');
   await page.fill('.bo-panel input', 'thuy'); 
   const bq = await page.$$eval('.bo-panel li:not([hidden]) a', a => a.map(x => x.textContent).join(' | '));
-  ok(t + 'tìm bộ không dấu: “thuy” → Bộ Thuỷ lên đầu, bộ kia ghi tên cây trùng', bq === 'Bộ Thuỷ30 cây | Bộ Phong003 Thuỷ Liên Tiêu', bq);
+  ok(t + 'tìm bộ không dấu: “thuy” → Bộ Thuỷ lên đầu, bộ kia ghi tên cây trùng', bq === 'Bộ Thuỷ | Bộ PhongThuỷ Liên Tiêu', bq);
   await page.press('.bo-panel input', 'Enter'); await page.waitForTimeout(1300);
   const bg = await page.evaluate(() => ({ open: !document.querySelector('.bo-panel').hidden, now: document.querySelector('.bo-btn .now').textContent, top: Math.round(document.querySelectorAll('.bo-group')[1].querySelector('h2').getBoundingClientRect().top - document.querySelector('.bo-pick').getBoundingClientRect().bottom) }));
   ok(t + 'Enter → tới đúng bộ, tên bộ không bị che', !bg.open && bg.now === 'Bộ Thuỷ' && bg.top >= 0 && bg.top < 200, JSON.stringify(bg));
