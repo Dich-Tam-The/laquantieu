@@ -1109,48 +1109,41 @@ initialURL();renderFilters();route();live();liveMusic();
 rv(document.querySelectorAll('[data-rv]'));
 
 /* ---------- Chuyển động riêng của từng trang ----------
-   Trang đầu: vòng âm tỏa ra. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
+   Trang đầu: thân ánh sáng. Bộ sưu tập: đèn soi theo con trỏ. Kệ: ánh trăng, từng câu rơi xuống. Nghe tiêu: dải sóng âm.
    Màn hình chạm không có con trỏ: tủ, bài kệ, bản nhạc ở tầm mắt tự sáng lên (--n từ 0 đến 1).
-   Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Trừ vòng âm ở sảnh, không ai chạm thì không vẽ. */
+   Danh sách được vẽ lại khi có dữ liệu mới, nên phần tử luôn được tìm lại, không giữ sẵn. Trừ ánh sáng ở sảnh, không ai chạm thì không vẽ. */
 if(MOTION){
   const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
   const fit=(c,cx)=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);return[w,h]};
 
-  /* Trang đầu: vòng âm tỏa ra từ chấm vàng dưới tên, theo nhịp hơi; chạm hoặc bấm ở đâu thì ngân ra từ đó.
-     Đường vòng hơi uốn và cong quanh con trỏ. Chỉ vẽ khi sảnh còn trên màn hình. */
+  /* Trang đầu: "thân ánh sáng" là một dáng sáng đứng, mềm, một màu ngà ấm, hạ từ trên xuống rồi thở chậm.
+     "Quán âm": mỗi hơi chỉ một vòng âm mờ đi qua. Cố ý không nhiều màu, không nét chồng nhau. Chỉ vẽ khi sảnh còn trên màn hình. */
   const sc=HALL.querySelector('.rings'),sx=sc.getContext('2d'),seal=HALL.querySelector('.seal');
-  const BEAT=[.55,.85,1,.7,.4];let rg=[],rf=0,rl=0,rt=0,next=0,nth=0,lp=null;const Q={x:0,y:0,k:0,on:false,tx:0,ty:0};
+  const BREATH=9;let rg=[],rf=0,rl=0,rt=0,next=2.6;const Q={x:0,tx:0};
   function drawRings(now){
     rf=0;if(current!=='v-home'||!sc.clientWidth||!sc.clientHeight||scrollY>HALL.offsetHeight)return;
     const dt=Math.min(.05,(now-rl)/1000||.016);rl=now;rt+=dt;
-    const[w,h]=fit(sc,sx),o=sc.getBoundingClientRect(),c=seal.getBoundingClientRect(),X=c.left-o.left+c.width/2,Y=c.top-o.top+c.height/2,small=w<700;
-    const far=Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y))*1.05,v=small?74:118;
-    if(rt>=next){rg.push({r:0,a:BEAT[nth%5],gold:nth%5===2,main:true});nth++;next=rt+(nth%5?.72:1.5)}   // năm vòng một hơi, rồi nghỉ
-    Q.k+=((Q.on?1:0)-Q.k)*.08;Q.x+=(Q.tx-Q.x)*.14;Q.y+=(Q.ty-Q.y)*.14;
-    rg=rg.filter(g=>(g.r+=(g.main?v:g.v)*dt)<(g.main?far:g.R));
-    rg.forEach((g,n)=>{
-      const R=g.main?far:g.R,q=g.r/R,x=g.main?X:g.x,y=g.main?Y:g.y;
-      const al=g.a*(g.main?(small?.42:.66)*clamp((g.r-14)/(small?120:300)+.26)*clamp(g.r/26):.5*clamp(g.r/20))*Math.pow(1-q,.8);if(al<.006)return;
-      sx.strokeStyle=`rgba(${g.gold?'199,164,71':'176,170,148'},${al.toFixed(3)})`;sx.lineWidth=g.gold?1.5:1.1;sx.beginPath();
-      const N=Math.min(150,36+Math.round(g.r/5)),wob=Math.min(3.5,g.r*.008);
-      for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,r=g.r+wob*(Math.sin(a*3+rt*.7+g.r*.004)+.6*Math.sin(a*5-rt*.9));
-        let px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
-        if(Q.k>.01){const dx=px-Q.x,dy=py-Q.y,d2=dx*dx+dy*dy,f=Math.exp(-d2/15000)*34*Q.k/(Math.sqrt(d2)+30);px+=dx*f;py+=dy*f}
-        k?sx.lineTo(px,py):sx.moveTo(px,py)}
-      sx.stroke();
-    });
+    const[w,h]=fit(sc,sx),o=sc.getBoundingClientRect(),c=seal.getBoundingClientRect(),X=c.left-o.left+c.width/2,Y=c.top-o.top+c.height/2,small=w<700,u=small?.6:1;
+    Q.x+=(Q.tx-Q.x)*.03;
+    const come=1-Math.pow(1-clamp(rt/2.4),3),br=.84+.16*Math.sin((rt-2.6)/BREATH*Math.PI*2),cy=Y*(.25+.7*come);
+    // Ba lớp sáng lồng nhau: lõi hẹp như thân tiêu, thân, rồi quầng
+    for(const[rx,ry,a,lean]of[[330,.62,.13,34],[120,.66,.12,20],[30,.6,.17,10]]){
+      const R=h*ry*(.6+.4*come);sx.save();sx.translate(X+Q.x*lean,cy);sx.rotate(Q.x*-.018);sx.scale(rx*u*(.94+.06*br)/R,1);
+      const g=sx.createRadialGradient(0,0,0,0,0,R),k=a*br*come;
+      for(const[t,f]of[[0,1],[.2,.8],[.4,.47],[.6,.2],[.8,.05],[1,0]])g.addColorStop(t,`rgba(228,208,164,${(k*f).toFixed(4)})`);
+      sx.fillStyle=g;sx.fillRect(-R,-R,R*2,R*2);sx.restore();
+    }
+    if(rt>=next){rg.push({x:X,y:Y,r:0,R:Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y)),a:.17});next=rt+BREATH}
+    rg=rg.filter(g=>(g.r+=(small?62:104)*dt)<g.R);
+    rg.forEach(g=>{const q=g.r/g.R,a=g.a*clamp(g.r/90)*(1-q),b=10+q*46,r0=Math.max(0,g.r-b),r1=g.r+b;if(a<.003)return;
+      const G=sx.createRadialGradient(g.x,g.y,r0,g.x,g.y,r1);for(const[t,f]of[[0,0],[.25,.18],[.5,1],[.75,.18],[1,0]])G.addColorStop(t,`rgba(228,208,164,${(a*f).toFixed(4)})`);
+      sx.fillStyle=G;sx.beginPath();sx.arc(g.x,g.y,r1,0,Math.PI*2);sx.closePath();sx.moveTo(g.x+r0,g.y);sx.arc(g.x,g.y,r0,0,Math.PI*2);sx.fill('evenodd')});
     rf=requestAnimationFrame(drawRings);
   }
   const ring=()=>{if(!rf&&current==='v-home'){rl=performance.now();rf=requestAnimationFrame(drawRings)}};
-  const sound=(x,y,R,a,v,gold)=>{if(rg.length<34)rg.push({x,y,r:4,R,a,v,gold});ring()};
   new ResizeObserver(ring).observe(sc);
-  HALL.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&!Q.on)return;const o=sc.getBoundingClientRect(),x=e.clientX-o.left,y=e.clientY-o.top;
-    if(!Q.on&&Q.k<.05){Q.x=x;Q.y=y}Q.on=true;Q.tx=x;Q.ty=y;
-    if(!lp||Math.hypot(x-lp.x,y-lp.y)>280){if(lp)sound(x,y,190,.42,95,false);lp={x,y}}},{passive:true});
-  HALL.addEventListener('pointerdown',e=>{const o=sc.getBoundingClientRect(),x=e.clientX-o.left,y=e.clientY-o.top;Q.on=true;Q.tx=x;Q.ty=y;
-    [0,140,280].forEach((t,i)=>setTimeout(()=>sound(x,y,Math.max(320,o.width*.42),1-i*.25,190,i===0),t))},{passive:true});
-  for(const n of['pointerleave','pointercancel'])HALL.addEventListener(n,()=>{Q.on=false;lp=null});
-  addEventListener('pointerup',e=>{if(e.pointerType==='touch')Q.on=false},{passive:true});
+  if(FINE){HALL.addEventListener('pointermove',e=>{Q.tx=clamp(e.clientX/innerWidth)*2-1},{passive:true});HALL.addEventListener('pointerleave',()=>{Q.tx=0})}
+  HALL.addEventListener('pointerdown',e=>{if(rg.length>4)return;const o=sc.getBoundingClientRect();rg.push({x:e.clientX-o.left,y:e.clientY-o.top,r:0,R:Math.max(300,o.width*.4),a:.18});ring()},{passive:true});
 
   /* Nghe tiêu: dải sóng ở đầu trang. hot: độ sáng từng thanh */
   let wf=0,wl=0,wt=0,wlife=0,wx=null,hot=[],wk=0;

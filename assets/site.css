@@ -949,7 +949,8 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 
 /* ---------- Chuyển động riêng của từng trang (biến --n --lx --ly do app.js gán) ---------- */
 .rings,.nghe-wave{display:none}
-/* Trang đầu: vòng âm sau lời chào */
+/* Trang đầu: thân ánh sáng sau lời chào */
+.hall .lede{text-wrap:balance}
 .motion .rings{display:block;position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:var(--po,1)}
 /* Bộ sưu tập: ánh đèn soi trong tủ, lan nhẹ sang tủ bên cạnh */
 .motion :is(.entry,.zero) .vit .ghost{color:rgba(199,164,71,calc(.36 + .5*var(--n,0)))}
