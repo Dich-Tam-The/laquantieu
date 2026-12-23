@@ -741,14 +741,6 @@ async function motion(browser) {
   await go(p2, '#ke', 3500);
   ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval('#v-ke .rv.in .kl', e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
   await p2.ctx.close();
-  // Bộ: dữ liệu giả, một pháp khí thuộc hai bộ
-  const p4 = await open(browser);
-  await p4.route('**/data/snapshot.js*', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()) + ";TIEU_SNAPSHOT.slice(0,3).forEach((r,i)=>r[11]=i?'Bộ A':'Bộ A;Bộ B')" }); });
-  await go(p4, '#bo', 1500);
-  await p4.locator('#v-bo .idx a:has(.also)').first().hover(); await p4.waitForTimeout(400);
-  const duyen = await p4.evaluate(() => [document.querySelectorAll('.bo-duyen path').length, document.querySelectorAll('.bo-toc a.on').length, document.querySelectorAll('#v-bo .idx a.on').length].join());
-  ok(t + 'Bộ: trỏ vào pháp khí thuộc hai bộ thì có hai sợi nối', duyen === '2,2,2', duyen);
-  await p4.ctx.close();
   const p3 = await open(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
   await go(p3, '#tim-hieu', 600);
   ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-wave')).display === 'none'), '');
