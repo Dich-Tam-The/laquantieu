@@ -43,7 +43,8 @@ const SEL = {
   recPrev: '#v-detail a.prev', recNext: '#v-detail a.next',
   recVideo: '#v-detail .recital iframe',
   stage: '#stage', thumbs: '#v-detail .thumbs button',
-  keItems: '#v-ke a[href^="#phap-khi-"]',
+  keItems: '#v-ke #ke-list a',      // mục lục: mỗi bài một dòng, đường dẫn #ke-NNN
+  keVerse: '#ke-read .verse .ln', keRecord: '#ke-read a[href^="#phap-khi-"]',
   archRows: '#v-luu-tru tbody tr',
   // Đầu trang (giai đoạn 1): data-nav có thể gồm nhiều trang, ví dụ nút “Bộ sưu tập” = "catalogue bo"
   navCurrent: k => `[data-nav~="${k}"][aria-current=page]`,
@@ -462,8 +463,40 @@ async function indexes(browser) {
   const page = await open(browser);
   await go(page, '#ke', 600);
   const ke = await page.$$eval(SEL.keItems, as => as.map(a => a.getAttribute('href')));
-  ok(t + `Kệ: ${KE} bài, mỗi bài dẫn tới hồ sơ`, ke.length === KE, ke.length);
-  ok(t + 'Kệ: có bài của số 0', ke.includes('#phap-khi-000'), '');
+  ok(t + `Kệ: ${KE} bài trong mục lục`, ke.length === KE, ke.length);
+  ok(t + 'Kệ: có bài của số 0', ke.includes('#ke-000'), '');
+  const bad = [];
+  for (const h of ke) {
+    await go(page, h, 60);
+    const [rec, got, no] = await page.evaluate(([r, v]) => { const n = +location.hash.slice(4), src = String(TIEU_SNAPSHOT.find(r => +r[12] === n)[3]), k = s => s.normalize('NFC').toLowerCase(); return [document.querySelector(r).getAttribute('href'), [...document.querySelectorAll(v)].map(x => k(x.textContent)).join('\n') === k(src).split('\n').map(l => l.trim()).filter(Boolean).join('\n'), document.querySelectorAll('#ke-list [aria-current]').length]; }, [SEL.keRecord, SEL.keVerse]);
+    if (rec !== h.replace('#ke-', '#phap-khi-') || !got || no !== 1) bad.push(h);
+  }
+  ok(t + 'Kệ: mỗi bài mở trọn nguyên văn, dẫn tới đúng hồ sơ', !bad.length, bad.join());
+  await go(page, '#ke', 400);
+  const leads = await page.$$eval('#ke-list a', a => a.filter(x => x.querySelector('.nm').textContent === x.querySelector('.kl').textContent).length);
+  ok(t + 'Kệ: câu mở đầu không lặp lại danh xưng', leads === 0, leads);
+  await page.fill('#ke-q', 'thac no'); await page.waitForTimeout(150);
+  const kq = await page.$$eval('#ke-list a', a => a.map(x => x.hash + x.querySelector('.kl').textContent).join());
+  ok(t + 'Kệ: tìm một câu không dấu → đúng bài, hiện đúng câu', kq === '#ke-104Ào ào như thác nở', kq);
+  await page.fill('#ke-q', 'zzzz'); await page.waitForTimeout(150);
+  ok(t + 'Kệ: tìm không có → báo rõ', /Chưa có bài kệ/.test(await page.textContent('.ke-none')), '');
+  await page.fill('#ke-q', ''); await page.selectOption('#ke-sort', 'ngan'); await page.waitForTimeout(150);
+  const ns = await page.$$eval('#ke-list a', a => a.map(x => { const n = +x.hash.slice(4), f = s => s.normalize('NFC').toLowerCase().trim(), r = TIEU_SNAPSHOT.find(r => +r[12] === n), l = String(r[3]).split('\n').map(f).filter(Boolean); return l.length - (l[0] === f(r[1]) ? 1 : 0); }));
+  ok(t + 'Kệ: không đếm số bài, số câu', !/\d+ (bài|câu)/.test(await page.textContent('#v-ke')), '');
+  ok(t + 'Kệ: xếp bài ngắn trước', ns.length === KE && ns.every((v, i) => !i || v >= ns[i - 1]), ns.join());
+  await page.selectOption('#ke-sort', 'so');
+  await go(page, '#ke-999', 300);
+  ok(t + 'Kệ: số không có bài → vẫn ở trang Kệ', (await visibleView(page)).join() === '#v-ke' && (await page.$$(SEL.keVerse)).length > 0, '');
+  const kp = await open(browser, VIEWPORTS[2]);
+  await go(kp, '#ke', 500); await kp.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await kp.waitForTimeout(100);
+  await kp.evaluate(() => addEventListener('pointerdown', () => { window.y0 ??= scrollY; }, true));
+  await kp.click('[href="#ke-108"]'); await kp.waitForTimeout(400);
+  ok(t + 'Kệ, điện thoại: chọn bài → trang đọc, từ đầu trang', await kp.isVisible('#ke-read') && !(await kp.isVisible('#ke-list')) && await kp.evaluate(() => scrollY) === 0, '');
+  await kp.click('.ke-back'); await kp.waitForTimeout(400);
+  const ky = await kp.evaluate(() => [scrollY, y0]);
+  ok(t + 'Kệ, điện thoại: về mục lục đúng chỗ cũ', await kp.isVisible('#ke-list') && !(await kp.isVisible('#ke-read')) && ky[1] > 0 && Math.abs(ky[0] - ky[1]) < 3, ky.join());
+  ok(t + 'Kệ, điện thoại: không lỗi console', !kp.errs.length, kp.errs.join(' | '));
+  await kp.ctx.close();
   await go(page, '#bo', 600);
   ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột O/.test(await page.textContent('#v-bo')), '');
   await go(page, '#luu-tru', 600);
@@ -753,7 +786,7 @@ async function motion(browser) {
   await go(p2, '#nghe-tieu', 1500);
   ok(t + 'Nghe tiêu: dải sóng có vẽ', await inked('.nghe-wave'), '');
   await go(p2, '#ke', 3500);
-  ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval('#v-ke .rv.in .kl', e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
+  ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval(SEL.keVerse, e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
   await p2.ctx.close();
   // Con trỏ: một quầng sáng dùng chung, tới nơi rồi đứng yên (không vẽ khi rảnh)
   const p5 = await open(browser);
@@ -773,7 +806,7 @@ async function motion(browser) {
   await go(p3, '#tim-hieu', 600);
   ok(t + 'Tìm hiểu, giảm chuyển động: không ẩn phần nào', await p3.$$eval('#v-tim-hieu *', e => e.every(x => +getComputedStyle(x).opacity >= .9 && !/\bmv/.test(x.className)) && getComputedStyle(document.querySelector('.ab-wave')).display === 'none'), '');
   await go(p3, '#ke', 600);
-  ok(t + 'Kệ, giảm chuyển động: câu hiện ngay', await p3.$$eval('#v-ke .kl', e => e.length > 3 && e.every(x => getComputedStyle(x).opacity === '1')), '');
+  ok(t + 'Kệ, giảm chuyển động: câu hiện ngay', await p3.$$eval(SEL.keVerse, e => e.length > 3 && e.every(x => getComputedStyle(x).opacity === '1')), '');
   await p3.ctx.close();
 }
 
