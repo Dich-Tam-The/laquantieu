@@ -468,13 +468,15 @@ async function indexes(browser) {
   const bad = [];
   for (const h of ke) {
     await go(page, h, 60);
-    const [rec, got, no] = await page.evaluate(([r, v]) => { const n = +location.hash.slice(4), src = String(TIEU_SNAPSHOT.find(r => +r[12] === n)[3]), k = s => s.normalize('NFC').toLowerCase(); return [document.querySelector(r).getAttribute('href'), [...document.querySelectorAll(v)].map(x => k(x.textContent)).join('\n') === k(src).split('\n').map(l => l.trim()).filter(Boolean).join('\n'), document.querySelectorAll('#ke-list [aria-current]').length]; }, [SEL.keRecord, SEL.keVerse]);
+    const [rec, got, no] = await page.evaluate(([r, v]) => { const n = +location.hash.slice(4), src = String(TIEU_SNAPSHOT.find(r => +r[12] === n)[3]), k = s => s.normalize('NFC').toLowerCase(), ten = k(document.querySelector('#ke-name').textContent); return [document.querySelector(r).getAttribute('href'), [...document.querySelectorAll(v)].map(x => k(x.textContent)).join('\n') === k(src).split('\n').map(l => l.trim()).filter(Boolean).filter((l, i) => i || l !== ten).join('\n'), document.querySelectorAll('#ke-list [aria-current]').length]; }, [SEL.keRecord, SEL.keVerse]);
     if (rec !== h.replace('#ke-', '#phap-khi-') || !got || no !== 1) bad.push(h);
   }
-  ok(t + 'Kệ: mỗi bài mở trọn nguyên văn, dẫn tới đúng hồ sơ', !bad.length, bad.join());
+  ok(t + 'Kệ: mỗi bài mở trọn nguyên văn (trừ dòng tựa trùng danh xưng), dẫn tới đúng hồ sơ', !bad.length, bad.join());
   await go(page, '#ke', 400);
   const leads = await page.$$eval('#ke-list a', a => a.filter(x => x.querySelector('.nm').textContent === x.querySelector('.kl').textContent).length);
   ok(t + 'Kệ: câu mở đầu không lặp lại danh xưng', leads === 0, leads);
+  const seals = await page.$$eval('#ke-list .ke-seal path', p => new Set(p.map(x => x.getAttribute('d'))).size);
+  ok(t + 'Kệ: mỗi bài một ấn riêng, không trùng', seals === KE, seals);
   await page.fill('#ke-q', 'thac no'); await page.waitForTimeout(150);
   const kq = await page.$$eval('#ke-list a', a => a.map(x => x.hash + x.querySelector('.kl').textContent).join());
   ok(t + 'Kệ: tìm một câu không dấu → đúng bài, hiện đúng câu', kq === '#ke-104Ào ào như thác nở', kq);
@@ -785,7 +787,8 @@ async function motion(browser) {
   ok(t + 'rời trang đầu khi ánh sáng đang chạy: trang không treo', await Promise.race([p2.waitForTimeout(900).then(() => p2.evaluate(() => 1)), new Promise(r => setTimeout(r, 6000, 0))]) === 1, '');
   await go(p2, '#nghe-tieu', 1500);
   ok(t + 'Nghe tiêu: dải sóng có vẽ', await inked('.nghe-wave'), '');
-  await go(p2, '#ke', 3500);
+  await go(p2, '#ke', 1500);
+  await p2.evaluate(() => document.querySelector('#ke-read .verse').lastElementChild.scrollIntoView({ block: 'center' })); await p2.waitForTimeout(2800);   // câu dưới màn hình chỉ rơi xuống khi cuộn tới
   ok(t + 'Kệ: câu trong bài đã hiện đủ', await p2.$$eval(SEL.keVerse, e => e.length > 3 && e.every(x => +getComputedStyle(x).opacity > .9)), '');
   await p2.ctx.close();
   // Con trỏ: một quầng sáng dùng chung, tới nơi rồi đứng yên (không vẽ khi rảnh)
