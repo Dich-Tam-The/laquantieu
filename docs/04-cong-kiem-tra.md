@@ -36,9 +36,6 @@ Lệnh này kiểm tra theo hành vi và dữ liệu, không theo tên lớp CSS
 | `meta` | Tiêu đề trang, mô tả |
 | `nav` | Bỏ qua điều hướng. Giữ vị trí cuộn sảnh. Không cuộn ngang ở 1440 / 820 / 390 |
 | `motion` | Giảm chuyển động |
-| `lifecycle` | Chuỗi trạng thái: thoát khám phá, chạm giữa đường bay, trở về đúng chỗ (tách từ `explore`) |
-| `tint` | Màu phòng: mặc định vàng trầm, đổi sang đỏ rượu và ngược lại |
-| `speed` | Tốc độ máy quay khi chọn pháp khí: không quá 55° mỗi giây |
 | `print` | Kiểu in |
 | `live` | Đọc Google Sheets thật, có rơi về bản lưu |
 
@@ -53,6 +50,8 @@ node tools/check-3d.cjs 8774
 ```
 
 Phải ra ALL PASS.
+
+Ba phần thêm ngày 24/12/2026: `lifecycle` (tách từ `explore`: thoát khám phá, chạm giữa đường bay), `tint` (đổi màu phòng), `speed` (máy quay không quá 55° mỗi giây).
 
 Chạy trọn bộ mất khoảng 15 phút. Trên máy ảo không có GPU, trình duyệt thử đôi khi bị đóng giữa chừng sau thời gian dài, báo “Target page, context or browser has been closed”. Khi đó, chạy lại riêng phần bị dừng, ví dụ `--only explore`.
 
