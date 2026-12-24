@@ -1,17 +1,22 @@
 // Tạo trang HTML riêng cho từng pháp khí để Google đọc được, từ bản lưu data/snapshot.js.
-// Chạy: node tools/build-pages.mjs     (không cần mạng, không có thư viện phụ thuộc, Node 18 trở lên)
+// Chạy: node tools/build-pages.mjs     (không cần mạng, không có thư viện phụ thuộc, Node 20.15 trở lên)
 //
 // Kết quả:
 //   ho-so/index.html       danh sách mọi pháp khí
 //   ho-so/NNN/index.html   hồ sơ một pháp khí (NNN = số hiệu chính thức)
 //   sitemap.xml            các trang mời Google đọc
+//   phap-khi/NNN/          link cố định in trong sách và trên mã QR, tự chuyển tới hồ sơ trong phòng trưng bày
+//   ma-qr/                 mã QR từng pháp khí: svg/NNN.svg, png/NNN.png, danh-sach.csv và trang xem, in
 //
 // Pháp khí mới chỉ có tên thì vẫn có trang, nhưng gắn "noindex" và không vào sitemap, vì Google đánh giá thấp
 // website có nhiều trang trống. Khi Sheet có thêm nội dung, lần tạo sau tự bỏ "noindex".
-// Không dùng /phap-khi/NNN và /c/NNN: hai đường dẫn đó dành cho mã QR, do 404.html chuyển về trang chính.
-// Thư mục ho-so/ do script này tạo lại toàn bộ, không sửa tay.
+// Địa chỉ /phap-khi/NNN/ đã in ra giấy: KHÔNG đổi SITE, tên thư mục hay cách đánh số. Muốn đổi nơi trang mở ra
+// thì chỉ sửa hàm linkPage. Số chưa có trang (pháp khí vừa thêm vào Sheet) và /c/NNN cũ vẫn do 404.html chuyển.
+// Các thư mục ho-so/, phap-khi/, ma-qr/ do script này tạo lại toàn bộ, không sửa tay.
 
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { deflateSync, crc32 } from 'node:zlib';
+import { qrcode } from './vendor/qrcode-generator.mjs';
 
 // Đổi tên miền: sửa SITE ở đây và các địa chỉ đầy đủ trong <head> của index.html, rồi chạy lại script.
 const SITE = 'https://dich-tam-the.github.io/laquantieu/';
@@ -87,7 +92,7 @@ ${index ? '' : '<meta name="robots" content="noindex,follow">\n'}<link rel="cano
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}">
 <link rel="stylesheet" href="${up}assets/ui/tokens.css?v=20261222a">
-<link rel="stylesheet" href="${up}assets/ui/ho-so.css?v=20261223a">
+<link rel="stylesheet" href="${up}assets/ui/ho-so.css?v=20261225a">
 <script type="application/ld+json">${json(ld)}</script>
 </head>
 <body>
@@ -147,6 +152,69 @@ ${items.map(d => { const s = short(d.the || d.giai || (d.ke && 'Kệ: ' + d.ke.s
 </ul>`
 });
 
+/* ---------- Link cố định và mã QR ---------- */
+const linkPath = d => `phap-khi/${pad(d.n)}/`;
+function linkPage(d) {
+  const to = `../../#phap-khi-${pad(d.n)}`, title = `${d.name} · Pháp khí số ${NO(d)} · La Quán Tiêu`;
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="robots" content="noindex,follow">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:image" content="${esc(d.anh[0] ? img(d.anh[0], 1200) : SITE + 'assets/og.jpg')}">
+<script>location.replace(${json(to)})</script>
+<noscript><meta http-equiv="refresh" content="0;url=../../ho-so/${pad(d.n)}/"></noscript>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0D0E0A;font:400 16px/1.7 system-ui,sans-serif}a{color:#C7A447}</style>
+</head>
+<body><a href="../../ho-so/${pad(d.n)}/">${esc(d.name)}</a></body>
+</html>
+`;
+}
+// Mức sửa lỗi Q: vẫn đọc được khi khoảng 25% mã bị mờ, xước. Viền trắng 4 ô quanh mã là bắt buộc để máy quét nhận ra.
+const QUIET = 4, PX = 24;
+function qrGrid(link) {
+  const q = qrcode(0, 'Q'); q.addData(link, 'Byte'); q.make();
+  const n = q.getModuleCount(), size = n + QUIET * 2;
+  return { size, dark: (x, y) => { x -= QUIET; y -= QUIET; return x >= 0 && y >= 0 && x < n && y < n && q.isDark(y, x); } };
+}
+function qrSvg({ size, dark }) {
+  let p = '';
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (dark(x, y)) {
+    const from = x; while (dark(x + 1, y)) x++;
+    p += `M${from} ${y}h${x - from + 1}v1H${from}z`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}mm" height="${size}mm" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${size}v${size}H0z"/><path d="${p}"/></svg>\n`;
+}
+// PNG đen trắng 1 bit, 300 điểm/inch.
+function qrPng({ size, dark }) {
+  const w = size * PX, rows = [];
+  for (let y = 0; y < size; y++) {
+    const row = Buffer.alloc(1 + Math.ceil(w / 8));
+    for (let i = 0; i < w; i++) if (!dark(Math.floor(i / PX), y)) row[1 + (i >> 3)] |= 128 >> (i & 7);
+    for (let k = 0; k < PX; k++) rows.push(row);
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]), out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out;
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(w, 4); ihdr[8] = 1;
+  const phys = Buffer.alloc(9); phys.writeUInt32BE(11811, 0); phys.writeUInt32BE(11811, 4); phys[8] = 1;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('pHYs', phys), chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+const qrListPage = () => page({
+  up: '../', path: 'ma-qr/', index: false, title: 'Mã QR từng pháp khí · La Quán Tiêu',
+  desc: `Link và mã QR riêng của ${items.length} pháp khí trong bộ sưu tập La Quán Tiêu, dùng để in sách.`,
+  ld: { '@context': 'https://schema.org', '@graph': [crumbsLd([['La Quán Tiêu', ''], ['Mã QR', 'ma-qr/']])] },
+  body: `<h1>Mã QR từng pháp khí</h1>
+<p class="hs-lede">Quét mã sẽ mở hồ sơ của đúng cây tiêu ấy. Dùng tệp SVG khi dàn trang sách, tệp PNG cho Word. <a href="danh-sach.csv" download>Tải bảng số hiệu, tên và link</a></p>
+<ul class="hs-qr">
+${items.map(d => `<li><a href="../${linkPath(d)}"><img src="svg/${pad(d.n)}.svg" width="150" height="150" alt="Mã QR của ${esc(d.name)}"><span>Số ${NO(d)}</span><b>${esc(d.name)}</b></a><p><a href="svg/${pad(d.n)}.svg" download="${pad(d.n)}.svg" aria-label="Tải SVG, ${esc(d.name)}">SVG</a><a href="png/${pad(d.n)}.png" download="${pad(d.n)}.png" aria-label="Tải PNG, ${esc(d.name)}">PNG</a></p></li>`).join('\n')}
+</ul>`
+});
+
 /* ---------- Ghi tệp ---------- */
 await rm(new URL('ho-so/', ROOT), { recursive: true, force: true });
 await mkdir(new URL('ho-so/', ROOT), { recursive: true });
@@ -155,10 +223,24 @@ for (const [i, d] of items.entries()) {
   await mkdir(new URL(`ho-so/${pad(d.n)}/`, ROOT), { recursive: true });
   await writeFile(new URL(`ho-so/${pad(d.n)}/index.html`, ROOT), itemPage(d, items[i - 1], items[i + 1]));
 }
+for (const dir of ['phap-khi/', 'ma-qr/']) await rm(new URL(dir, ROOT), { recursive: true, force: true });
+for (const dir of ['ma-qr/svg/', 'ma-qr/png/']) await mkdir(new URL(dir, ROOT), { recursive: true });
+for (const d of items) {
+  const grid = qrGrid(SITE + linkPath(d));
+  await mkdir(new URL(linkPath(d), ROOT), { recursive: true });
+  await writeFile(new URL(linkPath(d) + 'index.html', ROOT), linkPage(d));
+  await writeFile(new URL(`ma-qr/svg/${pad(d.n)}.svg`, ROOT), qrSvg(grid));
+  await writeFile(new URL(`ma-qr/png/${pad(d.n)}.png`, ROOT), qrPng(grid));
+}
+await writeFile(new URL('ma-qr/index.html', ROOT), qrListPage());
+const cell = s => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+// BOM ở đầu để Excel đọc đúng tiếng Việt.
+await writeFile(new URL('ma-qr/danh-sach.csv', ROOT), '\uFEFF' + [['Số hiệu', 'Tên pháp khí', 'Link', 'Tệp SVG', 'Tệp PNG'],
+  ...items.map(d => [pad(d.n), d.name, SITE + linkPath(d), `svg/${pad(d.n)}.svg`, `png/${pad(d.n)}.png`])].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n');
 const full = items.filter(hasContent);
 await writeFile(new URL('sitemap.xml', ROOT), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${['', 'ho-so/', ...full.map(d => `ho-so/${pad(d.n)}/`)].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('\n')}
 </urlset>
 `);
-console.log(`Đã tạo ${items.length} trang pháp khí (${full.length} trang có nội dung nằm trong sitemap).`);
+console.log(`Đã tạo ${items.length} trang pháp khí (${full.length} trang có nội dung nằm trong sitemap), kèm link cố định và mã QR.`);

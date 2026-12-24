@@ -56,3 +56,23 @@ dd{margin:0;max-width:60ch}
   .hs-list small{grid-column:2/-1}
   .hs-list a{grid-template-columns:44px minmax(0,1fr)}
 }
+
+/* Trang mã QR (ma-qr/). Khi in: nền trắng, 4 mã một hàng. */
+.hs-qr{list-style:none;margin:var(--k7) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--k6) var(--k5)}
+.hs-qr li>a{display:block;color:var(--muc);text-decoration:none}
+.hs-qr li>a:hover b{color:var(--cham-h)}
+.hs-qr img{display:block;width:100%;height:auto;margin-bottom:var(--k3)}
+.hs-qr span{display:block;color:var(--son);font-size:15px;font-variant-numeric:tabular-nums}
+.hs-qr b{font:400 19px/1.35 var(--f-doc)}
+.hs-qr p{display:flex;gap:var(--k5);margin:0;font-size:15px}
+.hs-qr p a{display:inline-flex;align-items:center;min-height:44px}
+@media print{
+  html:has(.hs-qr){color-scheme:light;background:#fff}
+  body:has(.hs-qr){background:#fff;color:#000}
+  body:has(.hs-qr) :is(.hs-head,.hs-foot,.hs-lede,.hs-qr p){display:none}
+  .hs-qr{grid-template-columns:repeat(4,1fr);gap:6mm 8mm}
+  .hs-qr li{break-inside:avoid}
+  .hs-qr li>a,.hs-qr span{color:#000}
+  .hs-qr img{margin-bottom:1mm}
+  .hs-qr span{font-size:9pt}.hs-qr b{font-size:11pt}
+}

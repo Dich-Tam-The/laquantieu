@@ -32,10 +32,21 @@ Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo:
 1. **Chỉ thêm dòng mới ở cuối bảng.** Không chèn vào giữa, không sắp xếp hay xoá dòng. Số hiệu (cột P) và mã QR (cột I) tính theo thứ tự dòng, nên chèn hoặc xoá sẽ làm số và QR của các dòng phía sau bị lệch.
 2. **Ảnh và video trên Google Drive** phải chia sẻ “Bất kỳ ai có đường liên kết”, nếu không website không hiển thị được.
 3. Bộ lọc **Có ảnh**, **Có 360°**, **Có video** và **Bộ** tự xuất hiện trên website khi có ít nhất một pháp khí được điền cột tương ứng.
-4. Đường dẫn QR của mỗi pháp khí: `https://dich-tam-the.github.io/laquantieu/c/<Mã web>`, ví dụ `…/c/004`.
+4. Link và mã QR của mỗi pháp khí dùng **số hiệu** (cột P): `https://dich-tam-the.github.io/laquantieu/phap-khi/<số hiệu>/`, ví dụ `…/phap-khi/042/`. Xem mục “Link và mã QR để in sách”. Link kiểu cũ theo Mã web (`…/c/004`) vẫn mở được.
 
 5. Thể tánh, giải nghĩa, ứng dụng, ghi chú, kệ **để trống thì website bỏ hẳn phần đó**, không ghi “chưa có”.
 6. **Không ghi ai dâng tiêu.** Nếu lỡ có dòng như “cô A dâng” hoặc “Người dâng: …” ở cột F, G, H thì website và bản lưu tự bỏ dòng đó. Bảng tính chia sẻ công khai, nên vẫn cần xoá trong Sheet.
+
+## Link và mã QR để in sách
+
+Trang <https://dich-tam-the.github.io/laquantieu/ma-qr/> có mã QR của mọi pháp khí. Pháp khí mới thêm vào Sheet tự có link và mã sau lần cập nhật hằng đêm.
+
+- **SVG** (`ma-qr/svg/042.svg`): dùng khi dàn trang (InDesign, Illustrator), phóng to không vỡ. **PNG** (`ma-qr/png/042.png`): dùng cho Word.
+- **`ma-qr/danh-sach.csv`**: bảng số hiệu, tên, link, tên tệp; dùng để trộn dữ liệu khi dàn trang hàng loạt.
+- In mã rộng **ít nhất 2 cm**, tính cả viền trắng. Không cắt viền trắng, không đổi thành chữ sáng trên nền tối. Khi in offset, đặt mã một màu đen (100% K).
+- In thử một trang, quét bằng vài điện thoại rồi mới in cả cuốn.
+
+**Sau khi sách đã in, không đổi:** số hiệu của pháp khí (cột P, thứ tự dòng), tên tài khoản GitHub `dich-tam-the`, tên kho `laquantieu`. Đổi một trong các thứ này thì mã đã in sẽ hỏng hoặc mở nhầm cây. Sửa tên, kệ, ảnh, video trong Sheet thì không ảnh hưởng.
 
 ## Kiểu chữ trên website
 

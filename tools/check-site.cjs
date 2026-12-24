@@ -166,6 +166,14 @@ async function qr(browser) {
     const u = new URL(page.url());
     ok(t + `/${url} → ${to}`, u.hash === to && !(await visibleView(page)).includes('#v-home') && u.search === '', u.pathname + u.search + u.hash);
   }
+  // Link cố định in trong sách: trang thật (không qua 404.html), đúng cây, và có đủ tệp mã QR
+  const rows = fs.readFileSync(path.join(__dirname, '..', 'ma-qr', 'danh-sach.csv'), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.match(/^(\d+),.*(https:[^,]+),(svg[^,]+),(png[^,]+)$/));
+  const missing = rows.filter(r => !r || !r[2].endsWith(`/phap-khi/${r[1]}/`) || [`phap-khi/${r[1]}/index.html`, 'ma-qr/' + r[3], 'ma-qr/' + r[4]].some(f => !fs.existsSync(path.join(__dirname, '..', f))));
+  ok(t + 'mỗi pháp khí có link cố định và mã QR', rows.length > 150 && !missing.length, rows.length + ' dòng, thiếu ' + missing.length);
+  for (const n of ['000', '042', '194']) {
+    await go(page, `phap-khi/${n}/index.html`, 900);
+    ok(t + `link in sách /phap-khi/${n}/`, new URL(page.url()).hash === '#phap-khi-' + n && !(await visibleView(page)).includes('#v-home'), page.url());
+  }
   // Mã QR không có trong bản lưu: chờ dữ liệu trực tiếp; Sheet bị chặn nên phải báo không tìm thấy
   await go(page, '?c=9999', 1500);
   ok(t + 'mã QR không tồn tại → thông báo', await page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && /9999/.test(e.textContent); }, SEL.notice), '');

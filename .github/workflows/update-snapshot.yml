@@ -29,12 +29,12 @@ jobs:
       - name: Đọc Google Sheets và làm mới bản lưu
         run: node tools/update-snapshot.mjs
 
-      - name: Tạo lại trang riêng của từng pháp khí và sitemap
+      - name: Tạo lại trang riêng, link cố định, mã QR của từng pháp khí và sitemap
         run: node tools/build-pages.mjs
 
       - name: Lưu thay đổi (nếu có)
         run: |
-          git add -A data/snapshot.js ho-so sitemap.xml
+          git add -A data/snapshot.js ho-so phap-khi ma-qr sitemap.xml
           if git diff --cached --quiet; then
             echo "Không có thay đổi."
             exit 0
