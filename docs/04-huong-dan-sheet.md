@@ -46,6 +46,8 @@ Trang <https://dich-tam-the.github.io/laquantieu/ma-qr/> có mã QR của mọi 
 - In mã rộng **ít nhất 2 cm**, tính cả viền trắng. Không cắt viền trắng, không đổi thành chữ sáng trên nền tối. Khi in offset, đặt mã một màu đen (100% K).
 - In thử một trang, quét bằng vài điện thoại rồi mới in cả cuốn.
 
+**Tệp mã QR không nền trên Drive, tự thêm khi có tiêu mới (cài một lần, trên máy tính):** script [`tools/ma-qr-apps-script.gs`](../tools/ma-qr-apps-script.gs) tạo `NNN.svg` và `NNN.png` trong thư mục Drive “Mã QR – La Quán Tiêu (làm sách)”. Cài như script Ảnh 360 ở dưới: thêm tập lệnh tên `MaQR`, dán toàn bộ tệp, Lưu, chọn hàm `maQRCaiDat` → **Chạy** → cấp quyền. Script chỉ tạo tệp còn thiếu, không xoá hay ghi đè. Trang `MaQR` trong bảng tính liệt kê số hiệu, tên và link bằng công thức.
+
 **Sau khi sách đã in, không đổi:** số hiệu của pháp khí (cột P, thứ tự dòng), tên tài khoản GitHub `dich-tam-the`, tên kho `laquantieu`. Đổi một trong các thứ này thì mã đã in sẽ hỏng hoặc mở nhầm cây. Sửa tên, kệ, ảnh, video trong Sheet thì không ảnh hưởng.
 
 ## Kiểu chữ trên website
