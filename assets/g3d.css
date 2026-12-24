@@ -24,8 +24,8 @@
 .g3d-halls button[aria-pressed=true]{color:var(--tx);border-bottom-color:var(--accent)}
 .g3d-find{min-width:220px}
 .g3d-find input{font-size:14px;padding:8px 0}
-.g3d-tag{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:400 12px/1 var(--sans);letter-spacing:.04em;color:var(--tx);background:rgba(13,14,10,.88);border:1px solid var(--line);padding:6px 9px;margin-top:-8px}
-.g3d-card{position:absolute;left:var(--e);bottom:clamp(24px,4vw,48px);width:min(360px,calc(100% - 2*var(--gutter)));background:rgba(13,14,10,.94);border:1px solid var(--line);padding:22px 24px}
+.g3d-tag{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:400 12px/1 var(--sans);letter-spacing:.04em;color:var(--tx);background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);padding:6px 9px;margin-top:-8px}
+.g3d-card{position:absolute;left:var(--e);bottom:clamp(24px,4vw,48px);width:min(360px,calc(100% - 2*var(--gutter)));background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);padding:22px 24px}
 .g3d-no{font:400 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--tx-2)}
 .g3d-card h2{margin-top:10px;font:500 clamp(24px,2.2vw,30px)/1.15 var(--serif)}
 .g3d-the{margin-top:6px;font:italic 400 18px/1.4 var(--serif);color:var(--tx-2)}
@@ -39,7 +39,7 @@
 /* Khi đã chọn pháp khí, máy quay lại gần nên trụ đi sau chữ: ẩn lời dẫn, đặt chữ trên nền phẳng để dễ đọc */
 .g3d.sel .g3d-note,.g3d.sel .g3d-hint{display:none}
 .g3d-head,.g3d-tools{transition:background-color .35s,border-color .35s}
-.g3d.sel .g3d-head,.g3d.sel .g3d-tools{background:rgba(13,14,10,.9);border:1px solid var(--line);padding:14px 18px;margin:-15px -19px}
+.g3d.sel .g3d-head,.g3d.sel .g3d-tools{background:color-mix(in srgb,var(--bg) 90%,transparent);border:1px solid var(--line);padding:14px 18px;margin:-15px -19px}
 .motion .g3d-card.in{animation:m-rise .55s var(--ease) both}
 .g3d-fail{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:var(--s3);text-align:center;color:var(--tx-2)}
 @media(max-width:820px){
@@ -90,7 +90,7 @@
    Màn rộng nằm ngang: bảng nổi rộng 320 px bên cạnh pháp khí (vị trí do gallery3d.js tính), cao vừa khung cảnh, cuộn bên trong.
    Màn hẹp hoặc dọc: tấm đáy thu gọn sẵn; "Đọc hồ sơ" mở tối đa 38% chiều cao màn hình, cuộn bên trong.
    Nền tối hơi trong, mờ cảnh phía sau như lớp giấy dó trước gỗ. */
-.g3d-card{background:rgba(13,14,10,.8);-webkit-backdrop-filter:blur(14px) saturate(1.05);backdrop-filter:blur(14px) saturate(1.05);border:1px solid rgba(220,215,202,.12);border-radius:2px;display:flex;flex-direction:column;overflow:hidden}
+.g3d-card{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.05);backdrop-filter:blur(14px) saturate(1.05);border:1px solid rgba(220,215,202,.12);border-radius:2px;display:flex;flex-direction:column;overflow:hidden}
 .g3d-card[hidden]{display:none}
 /* Chỉ phần nội dung cuộn; đầu bảng (số, tên, ← → ×) và hàng nút đứng yên, không có chữ trôi dưới nút */
 .g3d-card>*{flex:none}
@@ -141,7 +141,7 @@
 .g3d-halls{align-items:center}
 .g3d-lbl{font:400 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--tx-2);opacity:.7;margin-right:-4px}
 .g3d-halls button{min-width:44px}
-.g3d-walk{position:absolute;left:50%;bottom:clamp(24px,4vw,48px);transform:translateX(-50%);width:min(440px,calc(100% - 2*var(--gutter)));background:rgba(13,14,10,.82);border:1px solid var(--line);border-radius:2px;padding:12px 18px 6px;text-align:center}
+.g3d-walk{position:absolute;left:50%;bottom:clamp(24px,4vw,48px);transform:translateX(-50%);width:min(440px,calc(100% - 2*var(--gutter)));background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid var(--line);border-radius:2px;padding:12px 18px 6px;text-align:center}
 .g3d-pos{font:500 11.5px/1.4 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g3d-prog{display:flex;gap:2px;align-items:center;height:28px;cursor:pointer}
 .g3d-prog i{flex:1;height:2px;background:var(--line-2);border-radius:1px;transition:background-color .4s,height .4s}
@@ -177,3 +177,19 @@
 /* Điện thoại: nhóm "Chọn vòng" ló ra ở mép để thấy là kéo ngang được */
 @media(max-width:820px){.g3d-ctl,.g3d-bar,.g3d-halls{gap:13px}.g3d-halls{padding-left:13px}}
 .g3d[data-state=explore] .g3d-note{display:none}
+
+/* ---------- Màu phòng: hai chấm màu cạnh ô tìm. Mặc định là vàng trầm của web; đỏ rượu là bản đầu tiên của phòng ---------- */
+.g3d-row{display:flex;align-items:center;gap:var(--s3)}
+.g3d-tint{display:flex;align-items:center}
+.g3d-tint .g3d-lbl{margin-right:2px;white-space:nowrap}
+.g3d-tint button{width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer}
+.g3d-tint button+button{margin-left:-6px}
+.g3d-tint i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#C7A447,#4A4020 78%);outline:1px solid transparent;outline-offset:4px;opacity:.6;transition:outline-color .3s,opacity .3s}
+.g3d-tint [data-tint=ruou] i{background:radial-gradient(circle at 50% 38%,#A8463C,#3E1512 78%)}
+.g3d-tint button:hover i{opacity:1}
+.g3d-tint button[aria-pressed=true] i{opacity:1;outline-color:var(--tx-2)}
+.g3d,html[data-view=v-3d] .lq-head{transition:background-color 1.6s ease}
+html[data-tint=ruou] #v-3d{--bg:#120A09;--accent:#CDA35F;--line:rgba(230,213,185,.13);--line-2:rgba(230,213,185,.25)}
+/* Chỉ khi đang ở trong phòng 3D: đầu trang theo màu phòng; các trang khác không đổi */
+html[data-tint=ruou][data-view=v-3d] .lq-head{--giay:#120A09;--giay-2:#1C110F;--vach:#33231D}
+@media(max-width:820px){.g3d-row{gap:10px}.g3d-row .g3d-find{flex:1 1 auto;order:-1}.g3d-tint .g3d-lbl{display:none}.g3d-tint{margin-right:-10px}}
