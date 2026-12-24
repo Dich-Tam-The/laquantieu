@@ -1,3 +1,6 @@
 # Tệp làm việc của cổng kiểm tra Taste Skill
 .taste-skill/
 shots/
+# Thư viện tạm và báo cáo của công cụ kiểm tra
+node_modules/
+/bao-cao.md

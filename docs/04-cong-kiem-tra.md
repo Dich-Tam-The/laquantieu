@@ -2,6 +2,30 @@
 
 Giai đoạn 0, ngày 22/12/2026. Mọi giai đoạn sau phải qua ba cổng dưới đây trước khi xin duyệt. Cổng nào không đạt thì giai đoạn đó chưa xong.
 
+## Kiểm tra tự động mỗi ngày: `tools/kiem-tra.cjs`
+
+Ba cổng bên dưới khoá lại hành vi đã biết. Lệnh này đi tìm lỗi mới phát sinh và gợi ý hướng cải thiện.
+
+GitHub tự chạy lúc 04:43 giờ Việt Nam và mỗi lần đưa mã lên (`.github/workflows/kiem-tra.yml`), cùng với Cổng 1. **Đọc báo cáo:** tab Actions → “Kiểm tra website” → lần chạy mới nhất. Dấu đỏ nghĩa là có lỗi. Cổng 2 (phòng 3D) vẫn chạy tay vì mất khoảng 15 phút.
+
+Chạy tay, không cần bật máy chủ:
+
+```bash
+node tools/kiem-tra.cjs
+```
+
+| Nhóm | Tìm gì |
+|---|---|
+| Google Sheets | Bảng tính không đọc được, số hiệu trùng hoặc thiếu, mã QR trùng, tên trùng, link sai, dấu ngoặc lẻ, chữ viết tắt, bản nhạc ghi sai tên cây tiêu, độ đầy đủ hồ sơ |
+| Video và ảnh | Video YouTube bị xoá hoặc để riêng tư, ảnh Drive chưa chia sẻ |
+| Đường dẫn và Google | Link hỏng, id trùng, sitemap sai, thiếu tiêu đề hay mô tả, trang `ho-so/` cũ hơn dữ liệu |
+| Hiển thị | Mở mỗi loại trang ở 3 khổ màn hình: lỗi JavaScript, tệp thiếu, trang trống, ảnh hỏng, cuộn ngang, mã QR |
+| Khả năng tiếp cận | Quy tắc WCAG 2.2 AA bằng axe-core; chữ trên nền có hiệu ứng được đo bằng ảnh chụp |
+| Tốc độ | Trang đầu trên điện thoại mạng 4G chậm |
+| Website thật | Các địa chỉ chính đang mở được |
+
+Chỉ mức **Lỗi** làm lần chạy hiện đỏ. **Cảnh báo** và **Hướng cải thiện** không chặn gì. Phần không kiểm tra được (mất mạng, thiếu axe-core) được ghi riêng, không tính là đạt.
+
 ## Chuẩn bị
 
 Chạy máy chủ tĩnh ở thư mục gốc repo:

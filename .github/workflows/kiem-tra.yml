@@ -1,0 +1,75 @@
+# Tự động kiểm tra website: tìm lỗi và gợi ý hướng cải thiện.
+# Chạy mỗi ngày sau khi bản lưu được làm mới, và mỗi lần mã nguồn được đưa lên.
+# Đọc báo cáo: tab Actions → "Kiểm tra website" → lần chạy mới nhất, báo cáo nằm ngay ở trang tóm tắt.
+# Có lỗi thì lần chạy hiện dấu đỏ và GitHub gửi email theo cài đặt thông báo của tài khoản.
+# Chạy tay: tab Actions → "Kiểm tra website" → Run workflow.
+name: Kiểm tra website
+
+on:
+  schedule:
+    - cron: '43 21 * * *'   # 04:43 giờ Việt Nam
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiem-tra-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOI: playwright@1.63.0 axe-core@4.14.1
+
+jobs:
+  bao-cao:
+    name: Tìm lỗi và hướng cải thiện
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài trình duyệt thử
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund $GOI
+          npx playwright install --with-deps chromium
+      - name: Kiểm tra
+        run: node tools/kiem-tra.cjs --ra bao-cao.md
+      - name: Đưa báo cáo lên trang tóm tắt
+        if: always()
+        run: if [ -f bao-cao.md ]; then cat bao-cao.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bao-cao-kiem-tra
+          path: bao-cao.md
+          retention-days: 30
+
+  chuc-nang:
+    name: Chức năng cũ (${{ matrix.phan }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        phan:
+          - data,routes,qr
+          - search,shell,filters,view,halls
+          - record,media,indexes,meta
+          - music,room,nav,motion,print,live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài trình duyệt thử
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund $GOI
+          npx playwright install --with-deps chromium
+      - name: Kiểm tra
+        run: |
+          python3 -m http.server 8774 --bind 127.0.0.1 >/dev/null 2>&1 &
+          for i in $(seq 20); do curl -sf -o /dev/null http://127.0.0.1:8774/ && break; sleep 0.5; done
+          node tools/check-site.cjs 8774 --only ${{ matrix.phan }}

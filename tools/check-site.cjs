@@ -76,6 +76,7 @@ const ROWS = window.TIEU_SNAPSHOT;
 const N = ROWS.length;
 const has = i => ROWS.filter(r => String(r[i] ?? '').trim());
 const KE = has(3).length, THE = has(2).length, VID = has(8).length;
+const BO = has(11).length;
 const FLUTE_KE = ROWS.filter(r => +r[12] > 0 && String(r[3] || '').trim()).length;
 
 async function open(browser, vp = VIEWPORTS[0], opts = {}) {
@@ -301,7 +302,7 @@ async function filters(browser) {
   const exists = async k => !!(await page.$(SEL.chip(k)));
   ok(t + 'có chip Tất cả, Kệ, Thể tánh, Video (có dữ liệu)', (await exists('all')) && (await exists('ke')) && (await exists('the')) && (await exists('video')), '');
   ok(t + 'không có chip Ảnh, 360° (chưa có dữ liệu)', !(await exists('anh')) && !(await exists('x360')), '');
-  ok(t + 'ô chọn Bộ ẩn khi chưa có dữ liệu', await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo), '');
+  ok(t + `ô chọn Bộ ${BO ? 'hiện vì có dữ liệu' : 'ẩn khi chưa có dữ liệu'}`, await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo) === !BO, `cột O có ${BO} dòng`);
   const n = async () => (await page.$$(SEL.results)).length;
   await page.click(SEL.chip('ke')); await page.waitForTimeout(300);
   ok(t + `Kệ → ${FLUTE_KE} cây tiêu`, (await n()) === FLUTE_KE, await n());
@@ -465,7 +466,10 @@ async function indexes(browser) {
   ok(t + `Kệ: ${KE} bài, mỗi bài dẫn tới hồ sơ`, ke.length === KE, ke.length);
   ok(t + 'Kệ: có bài của số 0', ke.includes('#phap-khi-000'), '');
   await go(page, '#bo', 600);
-  ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột O/.test(await page.textContent('#v-bo')), '');
+  if (BO) {
+    const ds = await page.$$eval('#v-bo .bo-group a[href^="#phap-khi-"]', as => [...new Set(as.map(a => a.getAttribute('href')))]);
+    ok(t + `Bộ: có mặt đủ ${BO} pháp khí đã xếp bộ`, ds.length === BO, ds.length);
+  } else ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột O/.test(await page.textContent('#v-bo')), '');
   await go(page, '#luu-tru', 600);
   const lk = await page.$$eval('a[href="#luu-tru"]', a => a.map(x => x.closest('footer') ? 'chân trang' : 'chỗ khác').join());
   ok(t + 'Lưu trữ: đường dẫn chỉ nằm ở chân trang', lk === 'chân trang', lk);
