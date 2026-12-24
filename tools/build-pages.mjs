@@ -100,7 +100,7 @@ ${body}
 </main>
 <footer class="hs-foot"><div class="hs-in">
   <a href="${up}">La Quán Tiêu</a>
-  <p>Bộ sưu tập pháp khí của TS. Trịnh Thắng</p>
+  <p>Bộ sưu tập pháp khí của TS.&nbsp;Trịnh&nbsp;Thắng</p>
 </div></footer>
 </body>
 </html>
@@ -141,7 +141,7 @@ const listPage = () => page({
   desc: `Danh sách ${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của TS. Trịnh Thắng: số hiệu, danh xưng, thể tánh, giải nghĩa và bài kệ của từng cây tiêu.`,
   ld: { '@context': 'https://schema.org', '@graph': [crumbsLd([['La Quán Tiêu', ''], ['Tất cả pháp khí', 'ho-so/']])] },
   body: `<h1>Tất cả pháp khí</h1>
-<p class="hs-lede">${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của TS. Trịnh Thắng, xếp theo số hiệu.</p>
+<p class="hs-lede">${items.length} pháp khí trong bộ sưu tập La Quán Tiêu của TS.&nbsp;Trịnh&nbsp;Thắng, xếp theo số hiệu.</p>
 <ul class="hs-list">
 ${items.map(d => { const s = short(d.the || d.giai || (d.ke && 'Kệ: ' + d.ke.split('\n').slice(0, 2).map(l => l.trim()).join(', ')) || '', 90); return `<li><a href="${pad(d.n)}/"><span>${NO(d)}</span><b>${esc(d.name)}</b>${s ? `<small>${esc(s)}</small>` : ''}</a></li>`; }).join('\n')}
 </ul>`

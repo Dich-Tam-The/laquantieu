@@ -402,11 +402,11 @@ a.vit{display:block}
 .hall .eyebrow{margin-bottom:var(--s4)}
 .hall h1{max-width:none}
 .hall h1 em{display:inline-block;margin-top:.08em}
-.hall .ornament{margin:var(--s4) auto var(--s3)}
+.hall .ornament{margin:clamp(24px,3.8svh,36px) auto clamp(24px,3.6svh,34px)}
 .hall .ornament .seal{width:6px;height:6px;border:0;border-radius:50%;background:var(--accent)}
 .hall .motto{font:italic 400 clamp(22px,2.1vw,30px)/1.4 var(--serif);color:var(--tx)}
-.hall .lede{margin:var(--s3) auto 0;max-width:44ch;font-size:clamp(18px,1.45vw,22px)}
-.hall .acts{display:flex;justify-content:center;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s4)}
+.hall .lede{margin:clamp(24px,3.6svh,34px) auto 0;max-width:44ch;font-size:clamp(18px,1.45vw,22px)}
+.hall .acts{display:flex;justify-content:center;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:clamp(24px,3.6svh,34px)}
 .hall .acts .cta{margin:0}
 /* Vệt sáng dọc: như một cây tiêu bằng ánh sáng, bị tiêu đề cắt ngang; chỉ có ở đây */
 .hall .halo{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;transform:translate3d(0,calc(var(--py,0px) * -.4),0)}

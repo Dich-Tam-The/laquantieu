@@ -1,6 +1,9 @@
 # Hệ thống thiết kế “Dark Mineral – Inner Gold”
 
-> Không gian càng tĩnh, pháp khí càng có tiếng nói.
+> Không gian càng tĩnh,<br>
+> Pháp khí càng có tiếng nói
+
+Tên “TS. Trịnh Thắng” luôn nằm trọn trên một dòng: trong chữ hiển thị viết `TS.&nbsp;Trịnh&nbsp;Thắng`.
 
 Cập nhật ở giai đoạn 1 và 2 (22/12/2026), thay cho hệ “Phòng tối” (Darkroom Heritage) trước đây.
 Mỗi pháp khí được trình bày như hiện vật trong một phòng đá tối; vàng trầm là ánh sáng bên trong, dùng ít.
