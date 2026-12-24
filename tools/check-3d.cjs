@@ -727,22 +727,22 @@ async function perf(browser) {
 async function tint(browser) {
   const t = 'tint: ', page = await open3d(browser, VIEWPORTS[0]);
   const bg = () => page.evaluate(() => window.__g3d.bg()), head = () => page.evaluate(() => getComputedStyle(document.querySelector('.lq-head')).backgroundColor);
-  const on = () => page.$$eval('[data-tint][aria-pressed=true]', b => b.map(x => x.dataset.tint).join());
+  const on = () => page.$$eval('.g3d-tint', b => b.map(x => x.getAttribute('aria-checked') === 'true' ? 'ruou' : 'vang').join());
   ok(t + 'mới vào: vàng trầm, đúng nền web', (await bg()) === '#0D0E0A' && (await on()) === 'vang', (await bg()) + ' ' + (await on()));
-  await page.click('.g3d-tint [data-tint=ruou]'); await settle(page); await page.waitForTimeout(1500);
-  ok(t + 'bấm đỏ rượu: nền phòng và đầu trang đổi theo', (await bg()) === '#120A09' && (await on()) === 'ruou' && (await head()) === 'rgb(18, 10, 9)', (await bg()) + ' ' + (await on()) + ' ' + (await head()));
+  await page.click('.g3d-tint'); await settle(page); await page.waitForTimeout(1500);
+  ok(t + 'bật công tắc đỏ rượu: nền phòng và đầu trang đổi theo', (await bg()) === '#120A09' && (await on()) === 'ruou' && (await head()) === 'rgb(18, 10, 9)', (await bg()) + ' ' + (await on()) + ' ' + (await head()));
   const lum = await page.evaluate(() => { const { THREE, rodLum } = window.__g3d, c = new THREE.Color('#E6D5B9'); return rodLum() <= 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b + 1e-6; });
   ok(t + 'đỏ rượu: trụ sáng nhất không vượt ngà', lum, '');
   await page.evaluate(() => { location.hash = '#ke'; }); await page.waitForTimeout(2500);
   ok(t + 'sang trang Kệ: đầu trang về màu web', (await head()) === 'rgb(13, 14, 10)', await head());
   await page.evaluate(() => { location.hash = '#khong-gian-3d'; }); await page.waitForTimeout(1500);
   ok(t + 'quay lại phòng: vẫn đỏ rượu', (await bg()) === '#120A09', await bg());
-  await page.click('.g3d-tint [data-tint=vang]'); await settle(page);
-  ok(t + 'bấm vàng trầm: về màu ban đầu', (await bg()) === '#0D0E0A' && (await on()) === 'vang', (await bg()) + ' ' + (await on()));
+  await page.click('.g3d-tint'); await settle(page);
+  ok(t + 'tắt công tắc: về màu ban đầu', (await bg()) === '#0D0E0A' && (await on()) === 'vang', (await bg()) + ' ' + (await on()));
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
   const p2 = await open3d(browser, VIEWPORTS[0], { reducedMotion: 'reduce' });
-  await p2.click('.g3d-tint [data-tint=ruou]');
+  await p2.click('.g3d-tint');
   ok(t + 'giảm chuyển động: đổi màu ngay', (await p2.evaluate(() => window.__g3d.bg())) === '#120A09', '');
   await p2.close();
 }

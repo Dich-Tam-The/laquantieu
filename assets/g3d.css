@@ -178,18 +178,16 @@
 @media(max-width:820px){.g3d-ctl,.g3d-bar,.g3d-halls{gap:13px}.g3d-halls{padding-left:13px}}
 .g3d[data-state=explore] .g3d-note{display:none}
 
-/* ---------- Màu phòng: hai chấm màu cạnh ô tìm. Mặc định là vàng trầm của web; đỏ rượu là bản đầu tiên của phòng ---------- */
-.g3d-row{display:flex;align-items:center;gap:var(--s3)}
-.g3d-tint{display:flex;align-items:center}
-.g3d-tint .g3d-lbl{margin-right:2px;white-space:nowrap}
-.g3d-tint button{width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer}
-.g3d-tint button+button{margin-left:-6px}
-.g3d-tint i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#C7A447,#4A4020 78%);outline:1px solid transparent;outline-offset:4px;opacity:.6;transition:outline-color .3s,opacity .3s}
-.g3d-tint [data-tint=ruou] i{background:radial-gradient(circle at 50% 38%,#A8463C,#3E1512 78%)}
-.g3d-tint button:hover i{opacity:1}
-.g3d-tint button[aria-pressed=true] i{opacity:1;outline-color:var(--tx-2)}
+/* ---------- Màu phòng: một công tắc nhỏ cạnh ô tìm. Tắt là vàng trầm của web (mặc định), bật là đỏ rượu ---------- */
+.g3d-row{display:flex;align-items:center;gap:var(--s4)}
+.g3d-tint{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0;background:none;border:0;font:400 13px/1 var(--sans);color:var(--tx-3);white-space:nowrap;cursor:pointer;transition:color .25s}
+.g3d-tint:hover,.g3d-tint[aria-checked=true]{color:var(--tx)}
+.g3d-tint i{position:relative;width:24px;height:12px;border:1px solid var(--line-2);border-radius:6px;transition:border-color .25s}
+.g3d-tint:hover i{border-color:var(--tx-3)}
+.g3d-tint i::after{content:"";position:absolute;left:2px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--accent);transition:transform .4s var(--ease),background-color .4s}
+.g3d-tint[aria-checked=true] i::after{transform:translateX(12px);background:#B4554A}
 .g3d,html[data-view=v-3d] .lq-head{transition:background-color 1.6s ease}
 html[data-tint=ruou] #v-3d{--bg:#120A09;--accent:#CDA35F;--line:rgba(230,213,185,.13);--line-2:rgba(230,213,185,.25)}
 /* Chỉ khi đang ở trong phòng 3D: đầu trang theo màu phòng; các trang khác không đổi */
 html[data-tint=ruou][data-view=v-3d] .lq-head{--giay:#120A09;--giay-2:#1C110F;--vach:#33231D}
-@media(max-width:820px){.g3d-row{gap:10px}.g3d-row .g3d-find{flex:1 1 auto;order:-1}.g3d-tint .g3d-lbl{display:none}.g3d-tint{margin-right:-10px}}
+@media(max-width:820px){.g3d-row{gap:var(--s3)}.g3d-row .g3d-find{flex:1 1 auto;order:-1}}

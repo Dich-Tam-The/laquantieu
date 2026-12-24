@@ -689,7 +689,7 @@ function renderGallery(){
           <div class="g3d-bar" role="group" aria-label="Điều khiển không gian 3D"><button type="button" data-act="overview" aria-pressed="true">Toàn cảnh</button><button type="button" data-act="explore" aria-pressed="false">Khám phá</button><button type="button" data-act="exit" hidden>Thoát khám phá</button><button type="button" data-act="center">Trở về tâm</button><button type="button" data-act="close" hidden>Đóng hồ sơ</button><button type="button" data-act="sound" aria-pressed="false">Âm thanh</button></div>
           <div class="g3d-halls" role="group" aria-label="Chọn vòng"><span class="g3d-lbl" aria-hidden="true">Chọn vòng</span>${Array.from({length:rings},(_,k)=>`<button type="button" data-ring="${k}" aria-pressed="false">Gian ${R[k]||k+1}</button>`).join('')}${scat?'<button type="button" data-ring="3" aria-pressed="false">Quanh phòng</button>':''}</div>
         </div>
-        <div class="g3d-row"><div class="g3d-tint" role="group" aria-label="Màu phòng"><span class="g3d-lbl" aria-hidden="true">Màu phòng</span><button type="button" data-tint="vang" aria-pressed="true" aria-label="Vàng trầm, màu của web" title="Vàng trầm"><i></i></button><button type="button" data-tint="ruou" aria-pressed="false" aria-label="Đỏ rượu" title="Đỏ rượu"><i></i></button></div>
+        <div class="g3d-row"><button type="button" class="g3d-tint" role="switch" aria-checked="false" title="Đổi màu phòng sang đỏ rượu">Đỏ rượu<i aria-hidden="true"></i></button>
         <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Tìm pháp khí…" aria-label="Tìm pháp khí" autocomplete="off"></label></div>
       </div>
       <div class="g3d-walk" hidden><p class="g3d-pos" aria-live="polite"></p><div class="g3d-prog" aria-hidden="true">${'<i></i>'.repeat(50)}</div></div>
@@ -703,7 +703,7 @@ function renderGallery(){
   if(g3dLoading)return;g3dLoading=true;
   // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
   const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
-  Promise.all([import('./gallery3d.js?v=20261224p'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  Promise.all([import('./gallery3d.js?v=20261224q'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 

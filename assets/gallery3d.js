@@ -21,7 +21,7 @@ import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
 // Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A, đá và tường ngả ô liu, ánh sáng là vàng trầm --accent #C7A447.
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
-// Hai bảng màu, chọn bằng nút "Màu phòng": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu, bản đầu tiên của phòng).
+// Hai bảng màu, đổi bằng công tắc "Đỏ rượu": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu, bản đầu tiên của phòng).
 // C là bảng đang dùng; vật liệu và đèn mang nhãn userData.k để đổi màu êm khi người xem chọn bảng khác (setTint).
 const TINTS = {
   vang: {
@@ -390,7 +390,7 @@ export function mount(root, items, opts = {}) {
   function setTint(name) {
     if (!TINTS[name] || name === tint) return;
     tint = name; Object.assign(C, TINTS[name]); L_ROD = lum(new THREE.Color(C.rod));
-    ui.tint.querySelectorAll('[data-tint]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tint === name)));
+    ui.tint.setAttribute('aria-checked', String(name === 'ruou'));
     document.documentElement.dataset.tint = name;            // khung giao diện và đầu trang đổi nền theo (g3d.css)
     const xs = [[scene.background, C.bg], [scene.fog.color, C.bg], [POOL, C.pool], [sky.groundColor, C.ground]];
     scene.traverse(o => { if (o.isLight && o.userData.k) xs.push([o.color, C[o.userData.k]]); });
@@ -864,7 +864,7 @@ export function mount(root, items, opts = {}) {
     else if (a === 'center') goDetail(list.findIndex(d => d.n === 0));
     else if (a === 'sound') setSound(!snd.on);
   });
-  ui.tint.addEventListener('click', e => { const b = e.target.closest('[data-tint]'); if (b) { wake(); setTint(b.dataset.tint); } });
+  ui.tint.addEventListener('click', () => { wake(); setTint(tint === 'ruou' ? 'vang' : 'ruou'); });
   // Bấm vào vạch tiến trình: đi tới ô đó
   ui.prog.addEventListener('click', e => {
     if (!walk) return;
