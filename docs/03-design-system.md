@@ -79,7 +79,7 @@ Phòng 3D (24/12/2026): **cùng màu, phông và mép lề với toàn web**. Kh
 | `#phap-khi-NNN` | Hồ sơ pháp khí: danh tính → tư liệu thị giác + thể tánh & chức năng → phòng đọc kệ → pháp khí liền kề |
 | `#bo` | Thư mục các bộ theo chức năng (Cầu An, Sáng Tác…), lấy từ cột O, một pháp khí có thể thuộc nhiều bộ; thể tánh nằm trong hồ sơ từng pháp khí. `#the-tanh` cũ tự chuyển về đây |
 | `#tim-hieu` | Giới thiệu TS. Trịnh Thắng, Dịch Tâm Thể, La Quán Tiêu, trên nền phòng đọc như Kệ và Bộ. Vào thẳng từng phần: `#tim-hieu-thay`, `#tim-hieu-dich-tam-the`, `#tim-hieu-la-quan-tieu`; thanh mục dính dưới đầu trang. Khung YouTube chỉ tải khi bấm phát. Nội dung nằm trong `index.html`, tiểu sử theo tài liệu “Bio Trinh Thang” |
-| `#ke`, `#ke-NNN` | Bài kệ, lấy từ cột E. Mục lục (số hiệu · danh xưng · câu mở đầu · số câu), tìm không dấu theo tên hoặc câu kệ, xếp theo số hiệu, tên, độ dài; bên phải là trọn bài. Điện thoại: mục lục và trang đọc là hai màn hình. Dòng đầu trùng danh xưng không dùng làm câu mở đầu |
+| `#ke`, `#ke-NNN` | Bài kệ, lấy từ cột E. Mục lục (số hiệu · danh xưng · câu mở đầu; không đếm số bài, số câu), tìm không dấu theo tên hoặc câu kệ, xếp theo số hiệu, tên, độ dài; bên phải là trọn bài. Điện thoại: mục lục và trang đọc là hai màn hình. Dòng đầu trùng danh xưng không dùng làm câu mở đầu |
 | `#nghe-tieu` | Bản nhạc YouTube theo phần (bài hát, tiêu thiền, nội lực), lấy từ trang `NgheTieu`. Khung YouTube chỉ tải khi bấm phát |
 | `#phong-nghe` | Phòng nghe: chọn phần, rồi nghe lần lượt từng bản. Ẩn đầu và chân trang, một quầng sáng thở rất chậm sau video. Video không đổi cỡ khi đổi bài hay vào chế độ tĩnh tâm. Không vẽ sóng âm: YouTube không cho website đọc dữ liệu âm thanh, hình giả sẽ gây hiểu nhầm |
 

@@ -393,7 +393,7 @@ const KE={q:'',sort:'so',n:null,y:0};
 const KE_RE=/^#ke(?:-(\d+))?$/,KE_WIDE=matchMedia('(min-width:900px)');
 const KE_SORT=[['so','Theo số hiệu'],['ten','Theo tên'],['ngan','Bài ngắn trước']];
 const keLines=d=>d.ke.split('\n').map(l=>l.trim()).filter(Boolean);
-// Vài bài ghi tên cây ở dòng đầu như tựa đề: câu mở đầu và số câu không tính dòng ấy (trang đọc vẫn giữ nguyên văn)
+// Vài bài ghi tên cây ở dòng đầu như tựa đề: câu mở đầu và độ dài không tính dòng ấy (trang đọc vẫn giữ nguyên văn)
 const keVerses=d=>{const ls=keLines(d),k=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();return ls.length>1&&k(ls[0])===k(dname(d))?ls.slice(1):ls};
 function keList(){
   const words=fold(KE.q).split(/\s+/).filter(Boolean),xs=DATA.filter(d=>d.ke&&words.every(w=>fold([d.n,pad(d.n),dname(d),d.the,d.ke].join(' ')).includes(w)));
@@ -404,10 +404,10 @@ function keList(){
 // Dòng dẫn: câu mở đầu; khi đang tìm thì là câu có chữ cần tìm
 const keLead=d=>{const ls=keVerses(d),q=fold(KE.q).trim();return q&&ls.find(l=>fold(l).includes(q))||ls[0]||''};
 function renderKe(){
-  const n=DATA.filter(d=>d.ke).length,old=document.activeElement,typing=old&&old.id==='ke-q'?old.selectionStart:-1;
+  const old=document.activeElement,typing=old&&old.id==='ke-q'?old.selectionStart:-1;
   $('v-ke').innerHTML=`<div class="wrap">
     <header class="index-head"><h1 class="title-l">Những bài kệ</h1>
-    <p class="lede">${n} bài kệ. Mỗi bài gắn với một pháp khí, trình bày nguyên văn.</p></header>
+    <p class="lede">Mỗi bài gắn với một pháp khí, trình bày nguyên văn.</p></header>
     <div class="ke-room">
       <nav class="ke-toc" aria-label="Mục lục các bài kệ">
         <div class="ke-tools"><label class="search"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
@@ -424,7 +424,7 @@ function renderKe(){
 }
 function keDraw(){
   const xs=keList();
-  $('ke-list').innerHTML=xs.map(d=>`<li><a href="#ke-${pad(d.n)}" data-ke="${d.n}"${d.n===KE.n?' aria-current="true"':''}><span class="no">${NO(d)}</span><span class="nm">${esc(dname(d))}</span><span class="kl">${esc(keLead(d))}</span><small>${keVerses(d).length} câu${d.video?' · Video':''}</small></a></li>`).join('');
+  $('ke-list').innerHTML=xs.map(d=>`<li><a href="#ke-${pad(d.n)}" data-ke="${d.n}"${d.n===KE.n?' aria-current="true"':''}><span class="no">${NO(d)}</span><span class="nm">${esc(dname(d))}</span><span class="kl">${esc(keLead(d))}</span>${d.video?'<small>Video</small>':''}</a></li>`).join('');
   $('v-ke').querySelector('.ke-none').textContent=xs.length?'':'Chưa có bài kệ nào khớp.';
   keNav();
 }

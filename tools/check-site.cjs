@@ -481,7 +481,8 @@ async function indexes(browser) {
   await page.fill('#ke-q', 'zzzz'); await page.waitForTimeout(150);
   ok(t + 'Kệ: tìm không có → báo rõ', /Chưa có bài kệ/.test(await page.textContent('.ke-none')), '');
   await page.fill('#ke-q', ''); await page.selectOption('#ke-sort', 'ngan'); await page.waitForTimeout(150);
-  const ns = await page.$$eval('#ke-list small', a => a.map(x => parseInt(x.textContent)));
+  const ns = await page.$$eval('#ke-list a', a => a.map(x => { const n = +x.hash.slice(4), f = s => s.normalize('NFC').toLowerCase().trim(), r = TIEU_SNAPSHOT.find(r => +r[12] === n), l = String(r[3]).split('\n').map(f).filter(Boolean); return l.length - (l[0] === f(r[1]) ? 1 : 0); }));
+  ok(t + 'Kệ: không đếm số bài, số câu', !/\d+ (bài|câu)/.test(await page.textContent('#v-ke')), '');
   ok(t + 'Kệ: xếp bài ngắn trước', ns.length === KE && ns.every((v, i) => !i || v >= ns[i - 1]), ns.join());
   await page.selectOption('#ke-sort', 'so');
   await go(page, '#ke-999', 300);
