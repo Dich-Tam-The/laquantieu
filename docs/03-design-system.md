@@ -33,7 +33,7 @@ Thân trang (`site.css`, tên biến giữ như cũ):
 
 Khung chung (`ui/tokens.css`): cùng giá trị, tên riêng (`--giay`, `--muc`, `--cham`, `--son`, `--than`…). Nút chính của khung là nền vàng #B08E3A, chữ đen (6.3:1).
 
-Phòng 3D (24/12/2026): **cùng màu, phông, mép lề và đầu trang với toàn web**. Khung giao diện dùng chung biến của `site.css`; màu trong cảnh nằm ở bảng `C` của `gallery3d.js`: nền đúng `--bg`, đá và tường ô liu đen, ánh sáng vàng trầm. Nút điều khiển theo kiểu menu đầu trang, góc khung 2px. Phòng vừa khít màn hình, không có chân trang. Vào phòng vài giây thì đầu trang, tiêu đề và nút tự mờ đi, hiện lại khi chuột tới gần, chạm hoặc dùng bàn phím. Một công tắc nhỏ không ghi tên cho đổi giữa vàng trầm (mặc định mỗi lần mở trang) và đỏ rượu (bản đầu tiên); đầu trang đổi theo khi còn ở trong phòng. Bấm vào cây nào, máy quay giữ hướng đang nhìn và trôi tới (2–6 giây), không lượn vòng quanh phòng, không đảo chiều.
+Phòng 3D (24/12/2026): **cùng màu, phông và mép lề với toàn web**. Khung giao diện dùng chung biến của `site.css`; màu trong cảnh nằm ở bảng `C` của `gallery3d.js`: nền đúng `--bg`, đá và tường ô liu đen, ánh sáng vàng trầm. Nút điều khiển theo kiểu menu đầu trang, góc khung 2px. Phòng chiếm trọn màn hình, không đầu trang, không chân trang; lối ra là “← Rời phòng”, về đúng trang vừa đứng. Vào phòng vài giây thì tiêu đề và nút tự mờ đi, hiện lại khi chuột tới gần, chạm hoặc dùng bàn phím. Một công tắc nhỏ không ghi tên cho đổi giữa vàng trầm (mặc định mỗi lần mở trang) và đỏ rượu (bản đầu tiên). Bấm vào cây nào, máy quay giữ hướng đang nhìn và trôi tới (2–6 giây), không lượn vòng quanh phòng, không đảo chiều.
 
 ## 2. Chữ
 

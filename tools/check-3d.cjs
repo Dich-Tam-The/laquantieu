@@ -383,7 +383,7 @@ async function record(browser, vp) {
     ok(t + 'màn hẹp: bảng mở vẫn xoay được cảnh', moved > 0.05 && (await st(page)).mode === 'detail', moved);
     await page.click('.g3d-card [data-expand]'); await page.waitForTimeout(600);
   }
-  if (vp.width <= 820) { const hh = await page.$eval('.g3d-head', e => e.getBoundingClientRect().height); ok(t + 'điện thoại / máy tính bảng dọc: bỏ chữ "Phòng trưng bày" to', hh <= 1, hh); }
+  if (vp.width <= 820) { const hh = await page.$eval('.g3d-head h1', e => e.getBoundingClientRect().height); ok(t + 'điện thoại / máy tính bảng dọc: bỏ chữ "Phòng trưng bày" to', hh <= 1, hh); }
   await find(page, '0');
   r = await recText(page);
   cv = await coverCheck(page);
@@ -730,7 +730,7 @@ async function tint(browser) {
   const on = () => page.$$eval('.g3d-tint', b => b.map(x => x.getAttribute('aria-checked') === 'true' ? 'ruou' : 'vang').join());
   ok(t + 'mới vào: vàng trầm, đúng nền web', (await bg()) === '#0D0E0A' && (await on()) === 'vang', (await bg()) + ' ' + (await on()));
   await page.click('.g3d-tint'); await settle(page); await page.waitForTimeout(1500);
-  ok(t + 'bật công tắc đỏ rượu: nền phòng và đầu trang đổi theo', (await bg()) === '#120A09' && (await on()) === 'ruou' && (await head()) === 'rgb(18, 10, 9)', (await bg()) + ' ' + (await on()) + ' ' + (await head()));
+  ok(t + 'bật công tắc đỏ rượu: nền phòng đổi theo', (await bg()) === '#120A09' && (await on()) === 'ruou', (await bg()) + ' ' + (await on()) + ' ' + (await head()));
   const lum = await page.evaluate(() => { const { THREE, rodLum } = window.__g3d, c = new THREE.Color('#E6D5B9'); return rodLum() <= 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b + 1e-6; });
   ok(t + 'đỏ rượu: trụ sáng nhất không vượt ngà', lum, '');
   await page.evaluate(() => { location.hash = '#ke'; }); await page.waitForTimeout(2500);
@@ -753,15 +753,15 @@ async function calm(browser) {
   const op = s => page.evaluate(s => +getComputedStyle(document.querySelector(s)).opacity, s);
   for (const [w, h] of [[1440, 900], [1100, 700], [820, 1180], [390, 664]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(600);
-    const f = await page.evaluate(() => { scrollTo(0, 9999); const r = document.querySelector('.g3d').getBoundingClientRect(); return [document.documentElement.scrollHeight - innerHeight, scrollY, Math.round(r.bottom - innerHeight), document.querySelector('.lq-foot').offsetHeight].join(); });
-    ok(t + `${w}×${h}: phòng vừa khít màn hình, không thấy chân trang`, f === '0,0,0,0', f);
+    const f = await page.evaluate(() => { scrollTo(0, 9999); const r = document.querySelector('.g3d').getBoundingClientRect(); return [document.documentElement.scrollHeight - innerHeight, scrollY, Math.round(r.bottom - innerHeight), document.querySelector('.lq-foot').offsetHeight + document.querySelector('.lq-head').offsetHeight + Math.round(r.top)].join(); });
+    ok(t + `${w}×${h}: phòng chiếm trọn màn hình, không đầu trang, không chân trang`, f === '0,0,0,0', f);
   }
   await page.setViewportSize({ width: 1100, height: 700 });
-  ok(t + 'vào phòng, chuột nằm sẵn trên đầu trang: vẫn tự mờ', await is(true), '');
+  ok(t + 'vào phòng, chuột nằm sẵn ở góc trên: vẫn tự mờ', await is(true), '');
   await page.mouse.move(400, 600);
   ok(t + 'vào phòng vài giây thì tự mờ', await is(true), ''); await page.waitForTimeout(2600);
-  const o = [await op('.g3d-tools'), await op('.lq-nav'), await op('.g3d-head')];
-  ok(t + 'nút và đầu trang còn bóng mờ, tiêu đề ẩn', o[0] < .3 && o[0] > .1 && o[1] < .3 && o[1] > .1 && o[2] < .05, o.join());
+  const o = [await op('.g3d-tools'), await op('.g3d-exit'), await op('.g3d-head h1')];
+  ok(t + 'nút và lối ra còn bóng mờ, tiêu đề ẩn', o[0] < .3 && o[0] > .1 && o[1] < .4 && o[1] > .1 && o[2] < .05, o.join());
   await page.mouse.move(420, 610); await page.waitForTimeout(500);
   ok(t + 'chuột ở giữa phòng: vẫn lắng', await is(true), '');
   const b = await page.$eval('.g3d-tools', e => { const r = e.getBoundingClientRect(); return [r.left + 30, r.top + 20]; });
@@ -770,7 +770,10 @@ async function calm(browser) {
   ok(t + 'chuột đứng yên lâu ở nút: mờ lại', await is(true), '');
   await page.keyboard.press('Tab'); ok(t + 'dùng bàn phím: hiện lại', await is(false), '');
   await page.evaluate(() => document.activeElement.blur()); await is(true);
-  await page.evaluate(() => { location.hash = '#ke'; }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { location.hash = '#ke'; }); await page.waitForTimeout(800);
+  await page.evaluate(() => { location.hash = '#khong-gian-3d'; }); await page.waitForTimeout(1500);
+  await page.click('.g3d-exit'); await page.waitForTimeout(1200);
+  ok(t + 'Rời phòng: về đúng trang đứng trước đó', (await page.evaluate(() => location.hash)) === '#ke' && await page.isVisible('#v-ke'), await page.evaluate(() => location.hash));
   ok(t + 'sang trang khác: chân trang trở lại', await page.isVisible('.lq-foot'), '');
   ok(t + 'sang trang khác: đầu trang sáng bình thường', (await op('.lq-nav')) === 1, await op('.lq-nav'));
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));

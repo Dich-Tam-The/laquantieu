@@ -262,14 +262,13 @@ async function shell(browser) {
   await go(page, '#khong-gian-3d', 800);
   // Màu chuẩn đọc từ biến trong ui/tokens.css (--giay: đầu trang, giống nhau ở mọi trang kể cả phòng 3D), không ghi cứng
   const tok = v => page.evaluate(v => { const d = document.createElement('i'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue(v); document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, v);
-  const bg = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head), giay = await tok('--giay');
-  ok(t + 'phòng 3D: đầu trang cùng nền với các trang khác', bg === giay, bg + ' / ' + giay);
-  const g = await page.evaluate(() => { const c = (s, k) => getComputedStyle(document.querySelector(s))[k], l = s => Math.round(document.querySelector(s).getBoundingClientRect().left); return [c('.g3d', 'backgroundColor') === c('body', 'backgroundColor'), /Noto Serif Display/.test(c('.g3d-head h1', 'fontFamily')), c('.g3d-head h1', 'textTransform') === 'none', Math.abs(l('.g3d-head') - l('.lq-logo')) <= 6].join() });
-  ok(t + 'phòng 3D: nền, phông tiêu đề và mép trái trùng với toàn web', g === 'true,true,true,true', g);
-  ok(t + 'phòng 3D: nút Phòng 3D đánh dấu đang mở', !!(await page.$(SEL.navCurrent('3d'))), '');
+  const giay = await tok('--giay');
+  const g = await page.evaluate(() => { const c = (s, k) => getComputedStyle(document.querySelector(s))[k]; return [c('.g3d', 'backgroundColor') === c('body', 'backgroundColor'), /Noto Serif Display/.test(c('.g3d-head h1', 'fontFamily')), c('.g3d-head h1', 'textTransform') === 'none'].join() });
+  ok(t + 'phòng 3D: nền và phông tiêu đề trùng với toàn web', g === 'true,true,true', g);
+  ok(t + 'phòng 3D: đầu trang ẩn, có lối “Rời phòng”', !(await page.isVisible(SEL.head)) && await page.isVisible('.g3d-exit'), '');
   await go(page, '#ke', 600);
   const bg2 = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head);
-  ok(t + 'rời phòng 3D: đầu trang giữ nguyên nền', bg2 === giay, bg2 + ' / ' + giay);
+  ok(t + 'rời phòng 3D: đầu trang hiện lại', bg2 === giay && await page.isVisible(SEL.head), bg2 + ' / ' + giay);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
 

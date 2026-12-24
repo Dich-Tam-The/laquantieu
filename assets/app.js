@@ -674,25 +674,26 @@ function renderArchive(){
    Thư viện 3D chỉ được tải khi người xem mở trang này (assets/gallery3d.js). */
 let g3d=null,g3dLoading=false;
 const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||'',giai:d.giai,ung:d.ung,ke:d.ke}));
-/* Phòng 3D tự lắng: vào phòng vài giây thì đầu trang, tiêu đề và các nút mờ đi (html.calm, kiểu ở g3d.css), chỉ còn không gian.
-   Hiện lại khi chuột động đậy gần nút (vừa bấm “Phòng 3D” thì chuột nằm sẵn trên đầu trang: đứng yên 5 giây vẫn mờ), khi chạm vùng nút, khi dùng bàn phím; kéo xoay phòng thì mờ ngay. */
+/* Phòng 3D tự lắng: vào phòng vài giây thì tiêu đề và các nút mờ đi (html.calm, kiểu ở g3d.css), chỉ còn không gian.
+   Hiện lại khi chuột động đậy gần nút (vừa bấm “Phòng 3D” thì chuột nằm sẵn ở góc trên: đứng yên 5 giây vẫn mờ), khi chạm vùng nút, khi dùng bàn phím; kéo xoay phòng thì mờ ngay. */
+let lastHash='#';
 let calmT=0,calmOn=false,calmKey=0;
 function calm3d(){
   const H=document.documentElement,WAIT=3500;
-  const busy=()=>{const a=document.activeElement,ui='.lq-head,.g3d-tools';
-    return !!document.querySelector('.lq-head [aria-expanded=true],dialog[open]')||(a&&a.closest&&a.closest(ui)&&a.matches(':focus-visible')&&(a.tagName!=='INPUT'||performance.now()-calmKey<6000))};
+  const busy=()=>{const a=document.activeElement,ui='.g3d-head,.g3d-tools';
+    return !!document.querySelector('dialog[open]')||(a&&a.closest&&a.closest(ui)&&a.matches(':focus-visible')&&(a.tagName!=='INPUT'||performance.now()-calmKey<6000))};
   const hide=()=>{clearTimeout(calmT);calmT=0;if(current!=='v-3d'){H.classList.remove('calm');return}if(busy()){calmT=setTimeout(hide,1000);return}H.classList.add('calm')};
   const wake=ms=>{H.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(hide,ms||WAIT)};
   wake(5500);                                            // lúc mới vào: để xem kịp tiêu đề và các nút
   if(calmOn)return;calmOn=true;
-  const near=e=>{const t=document.querySelector('.g3d-tools');if(!t)return false;const r=t.getBoundingClientRect(),m=36;
-    return e.clientY<$('v-3d').getBoundingClientRect().top+24||(e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY<r.bottom+m)};
+  const near=e=>[...document.querySelectorAll('.g3d-tools,.g3d-exit')].some(t=>{const r=t.getBoundingClientRect(),m=36;
+    return e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY<r.bottom+m});
   const on=()=>current==='v-3d';
   addEventListener('pointermove',e=>{if(!on()||e.pointerType!=='mouse'||e.buttons)return;
     if(near(e))wake(5000);else if(!calmT&&!H.classList.contains('calm'))calmT=setTimeout(hide,1600)},{passive:true});
   addEventListener('pointerdown',e=>{if(!on())return;if(e.target.tagName==='CANVAS')hide();else if(near(e))wake()},{passive:true,capture:true});
   addEventListener('keydown',e=>{if(!on())return;calmKey=performance.now();if(e.key==='Tab'||e.target.tagName==='INPUT')wake()});
-  document.addEventListener('focusin',e=>{if(on()&&e.target.closest('.lq-head,.g3d-tools')&&e.target.matches(':focus-visible'))wake()});
+  document.addEventListener('focusin',e=>{if(on()&&e.target.closest('.g3d-head,.g3d-tools')&&e.target.matches(':focus-visible'))wake()});
 }
 function renderGallery(){
   const el=$('v-3d');
@@ -702,7 +703,7 @@ function renderGallery(){
     el.innerHTML=`<div class="g3d">
       <canvas tabindex="0" role="img" aria-label="Không gian trưng bày 3D: pháp khí số 0 ở trung tâm, các cây tiêu đứng trên ${rings} vòng${scat?', các cây từ số 151 đặt rải rác quanh phòng':''}. Phím mũi tên để chọn pháp khí, Enter để mở hồ sơ."></canvas>
       <div class="g3d-tag" aria-hidden="true" hidden></div>
-      <header class="g3d-head"><p class="eyebrow">Không gian 3D</p><h1 class="title-m">Phòng trưng bày</h1>
+      <header class="g3d-head"><a class="g3d-exit" href="#"><span aria-hidden="true">←</span> <b>Rời phòng</b></a><h1 class="title-m">Phòng trưng bày</h1>
         <p class="g3d-note">Mỗi trụ đứng đánh dấu vị trí của một pháp khí. Mô hình 3D của từng pháp khí sẽ lần lượt thay vào.</p></header>
       <div class="g3d-tools">
         <div class="g3d-ctl">
@@ -719,6 +720,7 @@ function renderGallery(){
     </div>`;
   }
   if(current!=='v-3d')calm3d();                           // chỉ khi bước vào phòng, không phải mỗi lần dữ liệu cập nhật
+  el.querySelector('.g3d-exit').setAttribute('href',lastHash);   // trở lại đúng trang vừa đứng trước khi vào phòng
   setMeta(`Không gian 3D — ${CONFIG.site}`,'Phòng trưng bày 3D của bộ sưu tập La Quán Tiêu.');
   if(g3d){g3d.show();return}
   if(g3dLoading)return;g3dLoading=true;
@@ -936,7 +938,7 @@ function route(){
   }
   if(view!=='v-3d'){document.documentElement.classList.remove('calm');clearTimeout(calmT);if(g3d)g3d.hide()}
   markLoaded();
-  current=view;
+  current=view;if(view!=='v-3d')lastHash=location.hash||'#';
 }
 
 /* ---------- Sự kiện ---------- */
