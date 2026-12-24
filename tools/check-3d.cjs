@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'speed'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -746,6 +746,29 @@ async function tint(browser) {
   ok(t + 'giảm chuyển động: đổi màu ngay', (await p2.evaluate(() => window.__g3d.bg())) === '#120A09', '');
   await p2.close();
 }
+// Phòng tự lắng: chữ và nút mờ đi khi không thao tác, hiện lại khi cần
+async function calm(browser) {
+  const t = 'calm: ', page = await open3d(browser, { name: 'nho', width: 1100, height: 700 });
+  const is = v => page.waitForFunction(v => document.documentElement.classList.contains('calm') === v, v, { timeout: 15000 }).then(() => true, () => false);
+  const op = s => page.evaluate(s => +getComputedStyle(document.querySelector(s)).opacity, s);
+  ok(t + 'vào phòng, chuột nằm sẵn trên đầu trang: vẫn tự mờ', await is(true), '');
+  await page.mouse.move(400, 600);
+  ok(t + 'vào phòng vài giây thì tự mờ', await is(true), ''); await page.waitForTimeout(2600);
+  const o = [await op('.g3d-tools'), await op('.lq-nav'), await op('.g3d-head')];
+  ok(t + 'nút và đầu trang còn bóng mờ, tiêu đề ẩn', o[0] < .3 && o[0] > .1 && o[1] < .3 && o[1] > .1 && o[2] < .05, o.join());
+  await page.mouse.move(420, 610); await page.waitForTimeout(500);
+  ok(t + 'chuột ở giữa phòng: vẫn lắng', await is(true), '');
+  const b = await page.$eval('.g3d-tools', e => { const r = e.getBoundingClientRect(); return [r.left + 30, r.top + 20]; });
+  await page.mouse.move(b[0], b[1]); ok(t + 'chuột tới gần nút: hiện lại', await is(false), '');
+  await page.waitForTimeout(3000); ok(t + 'chuột vừa ở nút: chưa mờ', !(await page.evaluate(() => document.documentElement.classList.contains('calm'))), '');
+  ok(t + 'chuột đứng yên lâu ở nút: mờ lại', await is(true), '');
+  await page.keyboard.press('Tab'); ok(t + 'dùng bàn phím: hiện lại', await is(false), '');
+  await page.evaluate(() => document.activeElement.blur()); await is(true);
+  await page.evaluate(() => { location.hash = '#ke'; }); await page.waitForTimeout(1200);
+  ok(t + 'sang trang khác: đầu trang sáng bình thường', (await op('.lq-nav')) === 1, await op('.lq-nav'));
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
 // Chọn pháp khí ở phía đối diện (máy quay lượn gần nửa vòng): thong thả, không quá 55° mỗi giây; khung hình không giật ngang
 async function speed(browser) {
   const t = 'speed: ', page = await open3d(browser, { name: 'nho', width: 900, height: 600 });
@@ -796,6 +819,7 @@ async function motion(browser) {
     if (want('perf')) await perf(browser);
     if (want('motion')) await motion(browser);
     if (want('tint')) await tint(browser);
+    if (want('calm')) await calm(browser);
     if (want('speed')) await speed(browser);
     if (want('ui')) { for (const vp of [...VIEWPORTS, { name: 'laptop', width: 1280, height: 720 }]) await ui(browser, vp); await uiSound(browser); }
     if (want('ui') || want('edge')) await uiEdge(browser);
