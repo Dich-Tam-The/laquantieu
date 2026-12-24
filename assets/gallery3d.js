@@ -67,7 +67,7 @@ export function layout(items) {
     const n = d.n;
     if (n === 0) { out.set(n, { x: 0, z: 0, ring: -1, slot: 0 }); continue; }
     if (n > LAST) { const p = sc.get(n); out.set(n, { x: p.x, z: p.z, ring: RINGS, slot: n - LAST - 1 }); continue; }
-    const k = Math.floor((n - 1) / PER_RING), i = (n - 1) % PER_RING, r = R0 + k * GAP, th = -i * (Math.PI * 2 / PER_RING);
+    const k = Math.floor((n - 1) / PER_RING), i = (n - 1) % PER_RING, r = R0 + k * GAP, th = i * (Math.PI * 2 / PER_RING);   // nhìn từ ngoài vào tâm, số tăng từ trái sang phải
     out.set(n, { x: r * Math.sin(th), z: r * Math.cos(th), ring: k, slot: i });
   }
   return out;
@@ -89,7 +89,7 @@ export function mount(root, items, opts = {}) {
   const ui = {
     card: root.querySelector('.g3d-card'), tag: root.querySelector('.g3d-tag'),
     halls: root.querySelector('.g3d-halls'), find: root.querySelector('.g3d-find input'), fail: root.querySelector('.g3d-fail'),
-    tools: root.querySelector('.g3d-tools'), bar: root.querySelector('.g3d-bar'), walk: root.querySelector('.g3d-walk'),
+    tools: root.querySelector('.g3d-tools'), bar: root.querySelector('.g3d-bar'), walk: root.querySelector('.g3d-walk'), open: root.querySelector('[data-walk-open]'),
     tint: root.querySelector('.g3d-tint'), pos: root.querySelector('.g3d-pos'), prog: root.querySelector('.g3d-prog')
   };
   const act = a => ui.bar.querySelector(`[data-act="${a}"]`);
@@ -195,13 +195,13 @@ export function mount(root, items, opts = {}) {
   const poolLevel = c => Math.min(POOL_MAX, lum(c) / L_ROD);
   function poolOf(i) {
     const s = cur[i];
-    return PC.copy(POOL).multiplyScalar(poolLevel(s.c) * POOL_K * Math.max(0, Math.min(1, s.h)));
+    return PC.copy(POOL).multiplyScalar(poolLevel(s.c) * POOL_K * Math.max(0, Math.min(1, s.h)) * keepOf(list[i]));
   }
   function placeMarker() {
-    const i = sel; markT = i >= 0 && list[i] ? 1 : 0;
+    const i = sel >= 0 ? sel : up; markT = i >= 0 && list[i] ? 1 : 0;
     if (!markT) { if (reduce) { markA = 0; marker.visible = false; dirty = true; } return; }
     const p = pos[i], r = list[i].n === 0 ? 3.4 : 1.5;
-    marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
+    if (!(walk && markA > 0.5)) marker.position.set(p.x, 0.004, p.z); marker.scale.setScalar(r); marker.visible = true;
     if (reduce) { markA = 1; marker.material.opacity = SPOT_A; }
     dirty = true;
   }
@@ -323,14 +323,14 @@ export function mount(root, items, opts = {}) {
     const rMax = rFar;
     scene.fog.far = Math.max(48, 34 + rFar * 1.1);
 
-    buildRoom(rMax, rings);
+    buildRoom(rMax, rings); washA = 1;
     labels = [];
     for (let k = 0; k < rings; k++) {
       const r = R0 + k * GAP;
       const lb = floorLabel(`${pad(k * PER_RING + 1)} – ${pad(k * PER_RING + PER_RING)}`, r);
       lb.userData.show = entrance && !reduce ? performance.now() + (0.6 + k * 0.45) * 1000 : 0;
       if (!lb.userData.show) lb.material.opacity = 1;
-      labels.push(lb); world.add(lb);
+      lb.userData.k = 1; labels.push(lb); world.add(lb);
     }
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.3, 64), tag3('plinth', new THREE.MeshStandardMaterial({ color: C.plinth, roughness: 0.7, metalness: 0.25 })));
     plinth.position.y = 0.15; world.add(plinth);
@@ -368,7 +368,7 @@ export function mount(root, items, opts = {}) {
 
   /* Phân cấp ánh sáng theo tương tác (không pháp khí nào phát sáng; sáng nhất là màu ngà):
      đang chọn → ngà; rê chuột → ngà nhạt; gian khác khi đang xem một gian → trầm.
-     Mở hồ sơ: mọi trụ khác dịu còn một nửa. Khám phá: trụ trước mặt sáng như khi rê chuột, trụ cách hơn 6 ô dịu còn một nửa. */
+     Mở hồ sơ: mọi trụ khác dịu còn một nửa. Khám phá: chỉ trụ trước mặt sáng, hai bên dịu dần ra xa. */
   const SOFT = 0.5, NEAR_SLOTS = 6;
   function wrapD(d) { return ((d % PER_RING) + PER_RING * 1.5) % PER_RING - PER_RING / 2; }
   function walkSlot() { return walk ? ((Math.round(walk.s) % PER_RING) + PER_RING) % PER_RING : -1; }
@@ -379,9 +379,10 @@ export function mount(root, items, opts = {}) {
     if (mode === 'detail' && sel >= 0) return c.multiplyScalar(SOFT);
     if (walk && mode === 'explore' && d.n > 0 && d.n <= LAST && ringOf(d) === walk.k) {
       const ds = Math.abs(wrapD(slotOf(d) - walkSlot()));
-      if (ds === 0) return c.set(C.hover);
-      if (ds > NEAR_SLOTS) return c.multiplyScalar(SOFT);
+      if (ds === 0) return c.set(C.pick);
+      return c.multiplyScalar(ds > NEAR_SLOTS ? 0.2 : 0.56 - 0.06 * ds);
     }
+    if (walk && mode === 'explore' && d.n === 0) return c.multiplyScalar(SOFT);
     return c;
   }
 
@@ -421,18 +422,19 @@ export function mount(root, items, opts = {}) {
 
   function applyAll() {
     list.forEach((d, i) => applyOne(i));
-    rods.instanceMatrix.needsUpdate = true; if (rods.instanceColor) rods.instanceColor.needsUpdate = true;
+    rods.instanceMatrix.needsUpdate = bases.instanceMatrix.needsUpdate = true; if (rods.instanceColor) rods.instanceColor.needsUpdate = true;
     if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
   }
   function applyOne(i) {
-    const d = list[i], s = cur[i], p = pos[i], m = models.get(d.n);
+    const d = list[i], s = cur[i], p = pos[i], m = models.get(d.n), kp = keepOf(d);
+    if (d.n !== 0) { tmp.position.set(p.x, p.y + 0.006, p.z); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(Math.max(0.0001, kp)); tmp.updateMatrix(); bases.setMatrixAt(i, tmp.matrix); }
     if (m) {
       rods.setMatrixAt(i, M0);
-      m.wrap.position.set(p.x, p.y + s.lift, p.z); m.wrap.scale.setScalar(m.scale * Math.max(0.0001, s.h));
+      m.wrap.position.set(p.x, p.y + s.lift, p.z); m.wrap.scale.setScalar(m.scale * Math.max(0.0001, s.h * kp));
     } else {
       const r = radiusOf(d);
       tmp.position.set(p.x, p.y + s.lift, p.z); tmp.rotation.set(0, 0, 0);
-      tmp.scale.set(r, Math.max(0.0001, heightOf(d) * s.h), r); tmp.updateMatrix(); rods.setMatrixAt(i, tmp.matrix);
+      tmp.scale.set(r, Math.max(0.0001, heightOf(d) * s.h * kp), kp > 0 ? r : 0.0001); tmp.updateMatrix(); rods.setMatrixAt(i, tmp.matrix);
     }
     rods.setColorAt(i, s.c); pools.setColorAt(i, poolOf(i));
   }
@@ -490,13 +492,14 @@ export function mount(root, items, opts = {}) {
     }
     return { target: t, cam: t.clone().add(new THREE.Vector3(Math.sin(a) * dist, dist * 0.95, Math.cos(a) * dist)) };
   }
-  // Tư thế tầm mắt của chế độ khám phá: đứng trên lối đi sát mép trong vòng k, lùi sau pháp khí một cung 2.2 m (vòng ngoài 2.4 m)
+  /* Khám phá: đứng ngoài vòng, đối diện MỘT pháp khí, nhìn vào tâm. Cây đang xem ở gần nhất và ở giữa, các cây kế bên
+     lùi dần về hai phía theo vòng tròn; đứng lệch 9° nên cây số 0 ở tâm hiện bên cạnh, không nấp sau cây đang xem. */
   function eyePose(k, s) {
-    const R = R0 + k * GAP, rc = R - 0.75, th = -s * (Math.PI * 2 / PER_RING), back = (k === RINGS - 1 ? 2.4 : 2.2) / rc;
-    return { target: new THREE.Vector3(R * Math.sin(th), 0.8, R * Math.cos(th)), cam: new THREE.Vector3(rc * Math.sin(th + back), 1.15, rc * Math.cos(th + back)) };
+    const R = R0 + k * GAP, th = s * (Math.PI * 2 / PER_RING), a = th + 0.16, x = R * Math.sin(th), z = R * Math.cos(th);
+    return { target: new THREE.Vector3(x, 0.62, z), cam: new THREE.Vector3(x + EYE_D * Math.sin(a), 1.2, z + EYE_D * Math.cos(a)) };
   }
   const sph = v => new THREE.Spherical().setFromVector3(v);
-  const FOV = 35, FOV_WALK = 50;
+  const FOV = 35, FOV_WALK = 40, EYE_D = 3.7;
   let fovTo = FOV;
   function setFov(f) { if (Math.abs(camera.fov - f) > 1e-6) { camera.fov = f; camera.updateProjectionMatrix(); } }
   // Huỷ đường bay giữa chừng (người xem chạm, kéo, cuộn): máy quay dừng tại chỗ, nhưng phần kết thúc vẫn chạy
@@ -531,6 +534,27 @@ export function mount(root, items, opts = {}) {
   }
 
   /* ---------- Vòng cập nhật trạng thái trụ ---------- */
+  /* Khám phá: các vòng khác (và chữ số trên sàn) lặn xuống, chỉ còn vòng đang xem và cây số 0; rời khám phá thì mọc lại. */
+  const keep = [1, 1, 1, 1], keepOf = d => d.n === 0 ? 1 : keep[ringOf(d)], hiddenRing = d => !!walk && d.n !== 0 && ringOf(d) !== walk.k;
+  let washA = 1;
+  function stepKeep(dt) {
+    let ch = false;
+    for (let k = 0; k < 4; k++) {
+      const t = !walk || walk.k === k ? 1 : 0; if (keep[k] === t) continue;
+      keep[k] = reduce ? t : keep[k] + (t - keep[k]) * (1 - Math.exp(-dt * 3)); if (Math.abs(t - keep[k]) < 2e-3) keep[k] = t; ch = true;
+    }
+    if (ch) { applyAll(); dirty = true; }
+    const lt = walk ? 0 : 1;
+    // Viền sáng chân tường cũng lắng xuống để mắt dừng ở cây trước mặt
+    if (washA !== (walk ? 0.35 : 1)) {
+      const w = walk ? 0.35 : 1; washA = reduce || Math.abs(w - washA) < 5e-3 ? w : washA + (w - washA) * (1 - Math.exp(-dt * 3));
+      world.children.forEach(o => { if (o.name === 'wash') o.material.opacity = (o.userData.a ??= o.material.opacity) * washA; }); dirty = true;
+    }
+    for (const lb of labels) if (lb.userData.k !== lt) {
+      const u = lb.userData; u.k = reduce ? lt : u.k + (lt - u.k) * (1 - Math.exp(-dt * 4)); if (Math.abs(lt - u.k) < 5e-3) u.k = lt;
+      lb.material.opacity = u.k; lb.visible = u.k > 0; dirty = true;
+    }
+  }
   function stepRods(now, dt) {
     if (!rods) return;
     if (plan.length) {
@@ -555,7 +579,7 @@ export function mount(root, items, opts = {}) {
       marker.material.opacity = markA * SPOT_A; marker.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
-      if (lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
+      if (walk || lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
       lb.material.opacity = Math.min(1, lb.material.opacity + dt * 1.6); dirty = true;
     }
   }
@@ -566,7 +590,7 @@ export function mount(root, items, opts = {}) {
     const r = canvas.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camera);
-    const hits = ray.intersectObject(proxies, false);
+    const hits = ray.intersectObject(proxies, false).filter(h => !hiddenRing(list[h.instanceId]));
     if (hits.length) return hits[0].instanceId;
     const wraps = [...models.values()].map(m => m.wrap), mh = ray.intersectObjects(wraps, true);
     if (mh.length) for (const [n, m] of models) { let o = mh[0].object; while (o) { if (o === m.wrap) return list.findIndex(d => d.n === n); o = o.parent } }
@@ -575,7 +599,7 @@ export function mount(root, items, opts = {}) {
   function setHover(i) {
     if (i === hover) return;
     const prev = hover; hover = i;
-    [prev, i].forEach(j => { if (j >= 0 && list[j]) schedule(j, { c: colorFor(j, list[j]), lift: j === sel ? 0.16 : j === i ? 0.04 : 0 }); });
+    [prev, i].forEach(j => { if (j >= 0 && list[j]) schedule(j, { c: colorFor(j, list[j]), lift: j === sel ? 0.16 : j === up ? UP_LIFT : j === i ? 0.04 : 0 }); });
     canvas.style.cursor = i >= 0 ? 'pointer' : 'grab'; placeTag();
   }
   function placeTag() {
@@ -599,15 +623,23 @@ export function mount(root, items, opts = {}) {
     }
   }
   /* ---------- Năm trạng thái máy quay ----------
-     enter (vào phòng) → overview (toàn cảnh) ⇄ hall (chọn gian, nhìn từ trên cao) ⇄ explore (đi dọc một vòng ở tầm mắt)
+     enter (vào phòng) → overview (toàn cảnh) ⇄ hall (chọn gian, nhìn từ trên cao) ⇄ explore (đứng trước từng cây của một vòng)
      ⇄ detail (hồ sơ một pháp khí). Mỗi lần đi sâu hơn, trạng thái hiện tại được cất vào ngăn `back`;
      Escape / đóng hồ sơ / thoát khám phá lấy ra và bay về đúng tư thế, góc nhìn, gian, chỗ đứng cũ (RETURN).
      Toàn cảnh xoá ngăn. Chỉ `go*` và `stepWalk` đổi máy quay. */
   let mode = 'enter', back = [], walk = null, shownSlot = -1;   // walk: { k vòng, s vị trí liên tục (ô), v vận tốc, t ô đích }
-  const BACK_MAX = 8;
+  const BACK_MAX = 8, UP_LIFT = 0.1;
+  let up = -1;                               // khám phá: pháp khí trước mặt được nhấc nhẹ, vùng sáng trên sàn trượt theo
+  function liftWalk() {
+    const n = walk && mode === 'explore' ? walk.k * PER_RING + walkSlot() + 1 : -1, i = n < 0 ? -1 : list.findIndex(d => d.n === n);
+    if (i === up) return; const p = up; up = i;
+    if (p >= 0 && list[p] && p !== sel) schedule(p, { lift: 0 });
+    if (i >= 0 && i !== sel) schedule(i, { lift: UP_LIFT });
+    placeMarker();
+  }
   function setMode(m) {
     mode = m; root.dataset.state = m; controls.enabled = !walk;
-    if (!walk) { shownSlot = -1; root.dataset.walk = ''; } else { shownSlot = -1; showWalk(); }
+    if (!walk) { shownSlot = -1; root.dataset.walk = ''; liftWalk(); } else { shownSlot = -1; showWalk(); }
     syncBar();
   }
   // Thanh điều khiển theo trạng thái: Thoát khám phá chỉ khi khám phá, Đóng hồ sơ chỉ khi mở hồ sơ
@@ -714,7 +746,7 @@ export function mount(root, items, opts = {}) {
     if (slot == null) {
       const d = list[sel];
       if (d && d.n > 0 && d.n <= LAST && ringOf(d) === k) slot = slotOf(d);
-      else slot = ((Math.round(-Math.atan2(camera.position.x, camera.position.z) / (Math.PI * 2 / PER_RING)) % PER_RING) + PER_RING) % PER_RING;
+      else slot = ((Math.round(Math.atan2(camera.position.x, camera.position.z) / (Math.PI * 2 / PER_RING)) % PER_RING) + PER_RING) % PER_RING;
     }
     if (walk && walk.k === k && mode === 'explore') { walkTo(slot); return; }
     // Đang mở hồ sơ trong lúc khám phá cùng vòng: Khám phá nghĩa là đóng hồ sơ, ở lại khám phá
@@ -752,7 +784,7 @@ export function mount(root, items, opts = {}) {
     walkTo(((t + dir) % PER_RING + PER_RING) % PER_RING);
   }
   function applyWalk() {
-    const p = eyePose(walk.k, walk.s); camera.position.copy(p.cam); controls.target.copy(p.target); dirty = true; placeTag(); showWalk();
+    const p = eyePose(walk.k, walk.s); camera.position.copy(p.cam); controls.target.copy(p.target); marker.position.set(p.target.x, 0.004, p.target.z); dirty = true; placeTag(); showPos(); showWalk();
   }
   function stepWalk(dt) {
     if (!walk || anim) return;
@@ -780,15 +812,22 @@ export function mount(root, items, opts = {}) {
     // Ô chưa có pháp khí: đóng hồ sơ, ở lại khám phá (bỏ ảnh chụp đã cất khi mở hồ sơ)
     back.pop(); setMode('explore'); mark(-1); recolor(false);
   }
+  // Chỉ báo: "Gian II · 057" và tên, lấy theo ô ĐÍCH nên bấm là đổi ngay, đi xa không nhấp nháy từng tên
+  let shownPos = '';
+  function showPos() {
+    if (!walk) return;
+    const sl = ((Math.round(walk.t) % PER_RING) + PER_RING) % PER_RING, n = walk.k * PER_RING + sl + 1, d = list.find(x => x.n === n);
+    const key = n + '|' + (d ? d.name : ''); if (key === shownPos) return; shownPos = key;
+    const [num, sep, name] = ui.pos.children;
+    num.textContent = `Gian ${ROMAN[walk.k]} · ${pad(n)}`; sep.textContent = d ? ' · ' : ''; name.textContent = d ? d.name : '';
+    name.classList.remove('in'); void name.offsetWidth; name.classList.add('in');
+    ui.open.hidden = !d;
+    ui.prog.querySelectorAll('i').forEach((x, j) => x.classList.toggle('on', j === sl));
+  }
   function showWalk() {
     const sl = walkSlot(); if (sl === shownSlot) return; shownSlot = sl;
     root.dataset.walk = sl < 0 ? '' : pad(walk.k * PER_RING + sl + 1);
-    if (sl >= 0) {
-      // Chỉ báo vị trí: "Gian II · 057 · tên" và vạch 50 ô
-      const n = walk.k * PER_RING + sl + 1, d = list.find(x => x.n === n);
-      ui.pos.textContent = `Gian ${ROMAN[walk.k]} · ${pad(n)}` + (d ? ' · ' + d.name : '');
-      ui.prog.querySelectorAll('i').forEach((x, j) => x.classList.toggle('on', j === sl));
-    }
+    liftWalk(); shownPos = ''; showPos();
     if (list.length) recolor(false);
   }
 
@@ -838,7 +877,10 @@ export function mount(root, items, opts = {}) {
     if (!down) return;
     const moved = down.moved || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6;
     if (walk && down.moved) { walkTo(Math.round(walk.t) % PER_RING); syncDetail(); }
-    if (!moved && e.type === 'pointerup') { const i = pick(e); if (i >= 0) goDetail(i); }
+    if (!moved && e.type === 'pointerup') { const i = pick(e); if (i >= 0) {
+      // Khám phá: chạm cây kế bên thì đi tới cây đó; chạm cây trước mặt thì mở hồ sơ
+      if (mode === 'explore' && list[i].n !== 0 && slotOf(list[i]) !== walkSlot()) walkTo(slotOf(list[i])); else goDetail(i);
+    } }
     down = null;
   };
   canvas.addEventListener('pointerup', endDrag);
@@ -865,20 +907,27 @@ export function mount(root, items, opts = {}) {
   new ResizeObserver(() => layoutCard()).observe(ui.card);
   ui.halls.addEventListener('click', e => {
     const b = e.target.closest('[data-ring]'); if (!b) return;
-    wake(); goHall(+b.dataset.ring);
+    wake(); const k = +b.dataset.ring;
+    if (mode === 'explore' && k < RINGS) goExplore(k); else goHall(k);   // đang khám phá: chuyển sang đi dọc vòng khác
   });
   ui.bar.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     wake();
     const a = b.dataset.act;
     if (a === 'overview') goOverview();
-    else if (a === 'explore') goExplore(hall >= 0 && hall < RINGS ? hall : 0);
+    else if (a === 'explore') { goExplore(hall >= 0 && hall < RINGS ? hall : 0); canvas.focus({ preventScroll: true }); }   // ← → dùng được ngay
     else if (a === 'exit' || a === 'close') { goBack(); if (b.hidden) canvas.focus({ preventScroll: true }); }
     else if (a === 'center') goDetail(list.findIndex(d => d.n === 0));
     else if (a === 'sound') setSound(!snd.on);
   });
   ui.tint.addEventListener('click', () => { wake(); setTint(tint === 'ruou' ? 'vang' : 'ruou'); });
-  // Bấm vào vạch tiến trình: đi tới ô đó
+  ui.walk.addEventListener('click', e => {
+    if (!walk) return;
+    const b = e.target.closest('.g3d-go');
+    if (b) { wake(); walkTo(((Math.round(walk.t) + +b.dataset.walk) % PER_RING + PER_RING) % PER_RING); return; }
+    if (e.target.closest('[data-walk-open]')) { wake(); const n = walk.k * PER_RING + ((Math.round(walk.t) % PER_RING) + PER_RING) % PER_RING + 1, i = list.findIndex(d => d.n === n); if (i >= 0) { goDetail(i); canvas.focus({ preventScroll: true }); } }
+  });
+  // Bấm vào hàng chấm: đi tới ô đó
   ui.prog.addEventListener('click', e => {
     if (!walk) return;
     const r = ui.prog.getBoundingClientRect(), sl = Math.max(0, Math.min(PER_RING - 1, Math.floor((e.clientX - r.left) / r.width * PER_RING)));
@@ -938,7 +987,7 @@ export function mount(root, items, opts = {}) {
   new ResizeObserver(() => { placeTop(); layoutCard(); }).observe(ui.tools);
   function frameFree(snap) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    viewTo.x = 0; viewTo.y = w < h ? h * 0.1 : 0; viewTo.z = 1;
+    viewTo.x = 0; viewTo.y = w < h ? h * (walk ? 0.06 : 0.1) : 0; viewTo.z = 1;
     if (!ui.card.hidden) {
       // Đo hộp bố cục (offset*), không đo hộp đang trượt vào (transform của hoạt ảnh m-rise): số đúng ngay từ đầu
       const c = { left: canvas.offsetLeft, top: canvas.offsetTop }, r = { left: ui.card.offsetLeft, top: ui.card.offsetTop };
@@ -971,7 +1020,7 @@ export function mount(root, items, opts = {}) {
     stepCamera(now);
     if (!anim && Math.abs(camera.fov - fovTo) > 1e-3) { setFov(reduce ? fovTo : camera.fov + (fovTo - camera.fov) * (1 - Math.exp(-dt * 3))); if (Math.abs(camera.fov - fovTo) <= 1e-3) setFov(fovTo); dirty = true; }
     stepWalk(dt);
-    stepRods(now, dt);
+    stepRods(now, dt); stepKeep(dt);
     stepGrooves(dt);
     stepTint(dt);
     stepZoom(dt);
@@ -1000,6 +1049,7 @@ export function mount(root, items, opts = {}) {
     // Toạ độ màn hình (−1…1) của điểm giữa pháp khí số n theo máy quay hiện tại; z > 1 là ở sau lưng máy quay
     hallPose: k => overview(k).cam.toArray(),
     screenOf(n) { const i = list.findIndex(d => d.n === n); if (i < 0) return null; camera.updateMatrixWorld(); const v = pos[i].clone(); v.y += heightOf(list[i]) * 0.5; v.project(camera); return [v.x, v.y, v.z]; },
+    keep: () => [...keep, labels.length ? labels[0].material.opacity : 0],
     items: () => list.map(d => ({ ...d })),
     // Độ sáng vùng sáng dưới pháp khí chọn dọc bán kính (từ tâm ra mép, 64 mẫu, đọc từ chính ảnh tô)
     spotProfile() {
@@ -1020,7 +1070,7 @@ export function mount(root, items, opts = {}) {
     rodLum: () => Math.max(...cur.map(c => lum(c.c)), ...tgt.map(t => lum(t.c))),
     poolRatio: () => Math.max(...tgt.map(t => poolLevel(t.c))),
     // Xem thử ở tầm mắt trên lối đi sát mép trong vòng k, nhìn pháp khí ở ô slot (khung nhìn khám phá đã duyệt)
-    look(k, slot) { const p = eyePose(k, slot); anim = null; fovTo = camera.fov = 50; camera.updateProjectionMatrix(); controls.target.copy(p.target); camera.position.copy(p.cam); controls.update(); dirty = true; },
+    look(k, slot) { const p = eyePose(k, slot); anim = null; fovTo = camera.fov = FOV_WALK; camera.updateProjectionMatrix(); controls.target.copy(p.target); camera.position.copy(p.cam); controls.update(); dirty = true; },
     lookWall(n) {
       const i = list.findIndex(d => d.n === n), p = pos[i], dir = new THREE.Vector3(p.x, 0, p.z).normalize();
       anim = null; fovTo = camera.fov = 50; camera.updateProjectionMatrix();

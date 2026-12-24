@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -29,7 +29,7 @@ const noise = t => /docs\.google\.com|ERR_TUNNEL|Failed to load resource/.test(t
 
 // Toạ độ số 1–150 theo công thức; số 151–156 chụp từ code cũ (e48a6e2) trước khi tách hàm layout()
 const R0 = 3.2, GAP = 2, PER = 50;
-const ring = n => { const k = Math.floor((n - 1) / PER), i = (n - 1) % PER, r = R0 + k * GAP, th = -i * Math.PI * 2 / PER; return [r * Math.sin(th), r * Math.cos(th), k, i]; };
+const ring = n => { const k = Math.floor((n - 1) / PER), i = (n - 1) % PER, r = R0 + k * GAP, th = i * Math.PI * 2 / PER; return [r * Math.sin(th), r * Math.cos(th), k, i]; };
 const SCATTER = { 151: [5.17536397, -9.21745109], 152: [5.190984869, 9.305708037], 153: [8.010922438, 4.880981533], 154: [11.315556946, -1.757708768], 155: [6.875233444, -7.937587202], 156: [-9.730010134, -4.325286839] };
 
 async function open(browser, vp, opts = {}) {
@@ -219,6 +219,28 @@ const walkSettle = page => page.evaluate(() => new Promise((res, rej) => {
   requestAnimationFrame(tick);
 }));
 const st = page => page.evaluate(() => window.__g3d.state());
+// Nút, chạm cây kế bên, đổi vòng, mở hồ sơ trong khám phá
+async function steps(browser, vp) {
+  const t = 'steps[' + vp.name + ']: ', page = await open3d(browser, vp); let s;
+  await page.evaluate(() => window.__g3d.api.explore(1, 0)); await settle(page); await walkSettle(page);
+  await page.waitForTimeout(2500);
+  const kp = await page.evaluate(() => window.__g3d.keep());
+  ok(t + 'chỉ còn vòng đang xem, chữ số trên sàn ẩn', kp.join() === '0,1,0,0,0', kp.join());
+  await page.click('[data-walk="1"]'); await page.click('[data-walk="1"]'); await walkSettle(page);
+  ok(t + 'bấm → hai lần liền: tới 053', (await st(page)).walk.n === 53, (await st(page)).walk.n);
+  await page.click('[data-walk="-1"]'); await walkSettle(page);
+  const nb = await page.evaluate(() => { const [x, y] = window.__g3d.screenPts(51)[1], c = document.querySelector('.g3d canvas').getBoundingClientRect(); return { x: c.left + (x + 1) / 2 * c.width, y: c.top + (1 - y) / 2 * c.height, r: window.__g3d.screenPts(53)[1][0] - x }; });
+  ok(t + 'số tăng từ trái sang phải', nb.r > 0, nb.r);
+  await page.mouse.click(nb.x, nb.y); await walkSettle(page); s = await st(page);
+  ok(t + 'chạm cây kế bên: đi tới cây đó, chưa mở hồ sơ', s.mode === 'explore' && s.walk.n === 51, s.mode + ' ' + s.walk.n);
+  await page.click('.g3d-halls button[data-ring="0"]'); await settle(page); s = await st(page);
+  ok(t + 'chọn gian khác khi đang khám phá: vẫn khám phá, ở vòng mới', s.mode === 'explore' && s.walk.k === 0, s.mode + ' ' + JSON.stringify(s.walk));
+  await page.click('[data-walk-open]'); await settle(page); s = await st(page);
+  ok(t + 'Xem hồ sơ: mở đúng cây đang xem', s.mode === 'detail' && s.sel === s.walk.n, s.mode + ' ' + s.sel);
+  await page.keyboard.press('Escape'); await settle(page);
+  ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+  await page.close();
+}
 async function explore(browser, vp) {
   const t = 'explore[' + vp.name + ']: ';
   const page = await open3d(browser, vp);
@@ -228,8 +250,8 @@ async function explore(browser, vp) {
   let s = await st(page);
   ok(t + 'vào khám phá Gian II', s.mode === 'explore' && s.walk && s.walk.k === 1 && s.walk.n === 51, JSON.stringify(s.walk) + ' ' + s.mode);
   const rad = Math.hypot(s.cam[0], s.cam[2]);
-  ok(t + 'máy quay trên lối đi bán kính 4.45, cao 1.15', Math.abs(rad - 4.45) < 0.05 && Math.abs(s.cam[1] - 1.15) < 0.02, rad.toFixed(3) + ' / ' + s.cam[1].toFixed(3));
-  ok(t + 'góc nhìn 50°', Math.abs(s.fov - 50) < 0.01, s.fov);
+  ok(t + 'đứng ngoài vòng nhìn vào tâm, cao 1.2', rad > 5.2 + 3.4 && rad < 5.2 + 3.7 && Math.abs(s.cam[1] - 1.2) < 0.02, rad.toFixed(3) + ' / ' + s.cam[1].toFixed(3));
+  ok(t + 'góc nhìn 40°', Math.abs(s.fov - 40) < 0.01, s.fov);
   await page.screenshot({ path: path.join(SHOTS, `explore-${vp.name}-051.png`) });
   await page.focus('.g3d canvas');
   const times = [];
@@ -403,7 +425,7 @@ async function record(browser, vp) {
   const fClose = await page.evaluate(() => document.activeElement && document.activeElement.matches('.g3d canvas'));
   ok(t + 'bàn phím: Đóng hồ sơ trả tiêu điểm về khung 3D', fClose, String(fClose));
   const foc = await page.evaluate(() => window.__g3d.focusLevels());
-  ok(t + 'khám phá: pháp khí trước mặt sáng hơn (1.2–1.6), xa thì dịu (0.4–0.6)', foc.near >= 1.2 && foc.near <= 1.6 + 1e-6 && foc.far >= 0.4 - 1e-6 && foc.far <= 0.6 + 1e-6, JSON.stringify(foc));
+  ok(t + 'khám phá: pháp khí trước mặt sáng nhất, hai bên dịu, xa thì mờ', foc.near >= 1.2 && foc.mid < 0.5 && foc.far >= 0.1 && foc.far <= 0.25, JSON.stringify(foc));
   ok(t + 'nút Đóng hồ sơ về khám phá', (await st(page)).mode === 'explore', (await st(page)).mode);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
@@ -839,6 +861,7 @@ async function motion(browser) {
     if (want('ui')) { for (const vp of [...VIEWPORTS, { name: 'laptop', width: 1280, height: 720 }]) await ui(browser, vp); await uiSound(browser); }
     if (want('ui') || want('edge')) await uiEdge(browser);
     if (want('explore')) { for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await explore(browser, vp); await exploreTouch(browser); await exploreReduced(browser); }
+    if (want('steps')) await Promise.all([VIEWPORTS[0], VIEWPORTS[2]].map(vp => steps(browser, vp)));
     if (want('lifecycle')) await lifecycle(browser);
   } catch (e) { failed++; console.log('FAIL lỗi chạy kiểm tra: ' + (e && e.stack || e)); }
   await browser.close();

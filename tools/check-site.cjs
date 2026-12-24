@@ -302,7 +302,8 @@ async function filters(browser) {
   const exists = async k => !!(await page.$(SEL.chip(k)));
   ok(t + 'có chip Tất cả, Kệ, Thể tánh, Video (có dữ liệu)', (await exists('all')) && (await exists('ke')) && (await exists('the')) && (await exists('video')), '');
   ok(t + 'không có chip Ảnh, 360° (chưa có dữ liệu)', !(await exists('anh')) && !(await exists('x360')), '');
-  ok(t + 'ô chọn Bộ ẩn khi chưa có dữ liệu', await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo), '');
+  const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[11] || '').trim()));   // cột O của bảng tính
+  ok(t + 'ô chọn Bộ chỉ hiện khi có dữ liệu', (await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo)) === !hasBo, 'có dữ liệu: ' + hasBo);
   const n = async () => (await page.$$(SEL.results)).length;
   await page.click(SEL.chip('ke')); await page.waitForTimeout(300);
   ok(t + `Kệ → ${FLUTE_KE} cây tiêu`, (await n()) === FLUTE_KE, await n());
@@ -500,7 +501,9 @@ async function indexes(browser) {
   ok(t + 'Kệ, điện thoại: không lỗi console', !kp.errs.length, kp.errs.join(' | '));
   await kp.ctx.close();
   await go(page, '#bo', 600);
-  ok(t + 'Bộ: chưa có dữ liệu → lời giải thích', /cột O/.test(await page.textContent('#v-bo')), '');
+  const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[11] || '').trim()));
+  const boOk = hasBo ? await page.locator('#v-bo a[href^="#phap-khi-"]').count() > 0 : /cột O/.test(await page.textContent('#v-bo'));
+  ok(t + 'Bộ: có dữ liệu → có pháp khí, chưa có → lời giải thích', boOk, 'có dữ liệu: ' + hasBo);
   await go(page, '#luu-tru', 600);
   const lk = await page.$$eval('a[href="#luu-tru"]', a => a.map(x => x.closest('footer') ? 'chân trang' : 'chỗ khác').join());
   ok(t + 'Lưu trữ: đường dẫn chỉ nằm ở chân trang', lk === 'chân trang', lk);

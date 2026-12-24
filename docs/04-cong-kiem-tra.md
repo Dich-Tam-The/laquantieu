@@ -51,7 +51,7 @@ node tools/check-3d.cjs 8774
 
 Phải ra ALL PASS.
 
-Ba phần thêm ngày 24/12/2026: `lifecycle` (tách từ `explore`: thoát khám phá, chạm giữa đường bay), `tint` (đổi màu phòng), `calm` (chữ và nút tự mờ), `speed` (bấm cây tiêu: máy quay trôi tới, không xoáy).
+Ba phần thêm ngày 24/12/2026: `lifecycle` (tách từ `explore`: thoát khám phá, chạm giữa đường bay), `tint` (đổi màu phòng), `calm` (chữ và nút tự mờ), `steps` (khám phá: nút, chạm cây kế bên, đổi vòng, mở hồ sơ), `speed` (bấm cây tiêu: máy quay trôi tới, không xoáy).
 
 Chạy trọn bộ mất khoảng 15 phút. Trên máy ảo không có GPU, trình duyệt thử đôi khi bị đóng giữa chừng sau thời gian dài, báo “Target page, context or browser has been closed”. Khi đó, chạy lại riêng phần bị dừng, ví dụ `--only explore`.
 

@@ -216,3 +216,23 @@ html[data-view=v-3d],html[data-view=v-3d] body{overscroll-behavior:none}
 @media(hover:hover) and (pointer:fine){.g3d-exit:hover span{transform:translateX(-3px)}}
 .g3d-head h1{margin-top:4px}
 @media(max-width:820px){.g3d-exit{margin-top:0}}
+
+/* ---------- Khám phá: tên cây đang xem ở giữa đáy, hai mũi tên hai bên, hàng chấm là chỗ đứng trên vòng. Không khung, không vạch ---------- */
+.g3d-walk{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;background:none;border:0;padding:0;bottom:clamp(16px,2.6vw,32px);width:min(520px,calc(100% - 2*var(--gutter)))}
+.g3d-walk::before{content:"";position:absolute;inset:-28px -60px -40px;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 88%,transparent) 35%,transparent);pointer-events:none}
+.g3d-pos{white-space:normal;overflow:visible}
+.g3d-pos span{display:block;font:400 13px/1.4 var(--sans);color:var(--tx-2)}
+.g3d-pos .g3d-sep{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:pre}
+.g3d-pos strong{display:block;margin-top:4px;font:400 clamp(22px,2.2vw,28px)/1.25 var(--serif);color:var(--tx);text-wrap:balance}
+.motion .g3d-pos strong.in{animation:m-rise .6s var(--ease) backwards}
+.g3d-go,.g3d-see{background:none;border:0;padding:0;min-height:44px;cursor:pointer;color:var(--tx-2);transition:color .25s}
+.g3d-go{width:48px;height:48px;font:400 20px/1 var(--sans)}
+.g3d-see{padding:0 12px;font:500 14px/1 var(--sans);color:var(--accent)}
+.g3d-go:hover,.g3d-see:hover{color:var(--tx)}
+.g3d-see[hidden]{display:none}
+.g3d-prog{grid-column:1/-1;gap:0;justify-content:space-between;height:24px}
+.g3d-prog i,.g3d-prog i.on{flex:none;width:3px;height:3px;border-radius:50%;transition:background-color .4s,transform .4s}
+.g3d-prog i.on{transform:scale(2.4)}
+.g3d-bar [data-act=explore][aria-pressed=true]{display:none}
+@media(min-width:821px){.g3d[data-state=explore] .g3d-hint{max-width:calc(50% - 280px - var(--e))}}
+@media(max-width:820px){.g3d-walk{left:12px;right:12px;width:auto;bottom:40px}.g3d-prog{margin:0 8px}}
