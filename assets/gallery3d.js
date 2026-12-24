@@ -463,19 +463,32 @@ export function mount(root, items, opts = {}) {
 
   /* ---------- Máy quay: bay theo cung tròn quanh điểm nhìn ---------- */
   const fit = () => Math.pow(Math.max(1, 0.95 / (camera.aspect || 1)), 0.7);
-  function overview(k) {
+  // az: hướng đứng của máy quay (mặc định là mặt trước). Người xem đang nhìn từ hướng nào thì giữ hướng đó, phòng không phải xoay lại.
+  const UP = new THREE.Vector3(0, 1, 0);
+  function overview(k, az = 0) {
     const f = fit();
     // Nhìn quanh phòng: máy quay cao hơn, chúc xuống để thấy hết các pháp khí đặt rải rác
-    if (k >= RINGS) return { target: new THREE.Vector3(0, 0.3, 0), cam: new THREE.Vector3(0, (rFar * 1.5 + 3) * f, (rFar * 1.3 + 3) * f) };
+    if (k >= RINGS) return { target: new THREE.Vector3(0, 0.3, 0), cam: new THREE.Vector3(0, (rFar * 1.5 + 3) * f, (rFar * 1.3 + 3) * f).applyAxisAngle(UP, az) };
     const r = k >= 0 ? R0 + k * GAP : Math.max(R0 + 2 * GAP, rFar * 0.85);
-    return { target: new THREE.Vector3(0, 0.6, 0), cam: new THREE.Vector3(0, (r * 0.95 + 2.5) * f, (r * 1.55 + 5) * f) };
+    return { target: new THREE.Vector3(0, 0.6, 0), cam: new THREE.Vector3(0, (r * 0.95 + 2.5) * f, (r * 1.55 + 5) * f).applyAxisAngle(UP, az) };
   }
-  function closeup(i) {
+  // Hướng máy quay đang đứng so với điểm nhìn, và hiệu hai góc theo đường ngắn nhất
+  const heading = () => Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  /* Chỗ đứng xem một pháp khí. Có az (hướng đang nhìn): chọn phía ngoài hoặc phía tâm phòng, phía nào gần hướng đang nhìn hơn,
+     rồi giữ lệch tối đa 50° để các cây cùng vòng không che nhau. Nhờ vậy máy quay gần như không phải xoay, chỉ trôi tới. */
+  function closeup(i, az = null) {
     const p = pos[i], d = list[i], t = new THREE.Vector3(p.x, p.y + heightOf(d) * 0.55, p.z);
-    // Pháp khí rải rác (gần tường): máy quay đứng phía tâm phòng nhìn ra, tường gỗ làm nền phía sau, máy quay không ra ngoài tường
-    const out = d.n === 0 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(p.x, 0, p.z).normalize().multiplyScalar(d.n > LAST ? -1 : 1);
     const f = fit(), dist = (d.n === 0 ? 3.6 : 3.3) * f;
-    return { target: t, cam: t.clone().add(out.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.95, 0)) };
+    let a;
+    if (d.n === 0) a = az == null ? 0 : az;
+    else {
+      // Tường chỉ vẽ mặt trong nên đứng phía ngoài nhìn vào cũng không bị che
+      const outer = Math.atan2(p.x, p.z), inner = outer + Math.PI;
+      a = az == null ? (d.n > LAST ? inner : outer) : Math.abs(turn(outer, az)) <= Math.PI / 2 ? outer : inner;
+      if (az != null) a += Math.max(-0.87, Math.min(0.87, turn(a, az) * 0.85));
+    }
+    return { target: t, cam: t.clone().add(new THREE.Vector3(Math.sin(a) * dist, dist * 0.95, Math.cos(a) * dist)) };
   }
   // Tư thế tầm mắt của chế độ khám phá: đứng trên lối đi sát mép trong vòng k, lùi sau pháp khí một cung 2.2 m (vòng ngoài 2.4 m)
   function eyePose(k, s) {
@@ -495,12 +508,12 @@ export function mount(root, items, opts = {}) {
     fovTo = fov; restPose = { cam: to.cam.clone(), target: to.target.clone() };
     if (reduce) { controls.target.copy(to.target); camera.position.copy(to.cam); setFov(fov); controls.update(); dirty = true; anim = null; if (done) done(); return; }
     const ft = controls.target.clone(), fc = camera.position.clone();
-    // Nội suy quanh tâm phòng theo toạ độ cầu: góc quay đi đường ngắn nhất, nên máy quay lượn vòng chứ không cắt ngang
-    const a = sph(fc), b = sph(to.cam);
-    let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
-    // Thời gian theo góc quay và quãng đường: cây bên cạnh khoảng 2 giây, cây ở phía đối diện 6 giây (không quá 50° mỗi giây)
-    const dur = Math.min(6000, Math.max(2000, 1500 + Math.abs(dth) * 1250 + fc.distanceTo(to.cam) * 110));
-    anim = { at: 0, last: performance.now(), dur, ft, a, dth, b, to, f0: camera.fov, f1: fov, done };
+    // Điểm nhìn đi thẳng tới đích; máy quay giữ vị trí tương đối với điểm nhìn (toạ độ cầu quanh ĐIỂM NHÌN, không quanh tâm phòng),
+    // nên chỉ trôi tới, không lượn vòng. Trước đây lượn quanh tâm phòng: bấm cây phía đối diện là cả phòng xoáy nửa vòng.
+    const a = sph(fc.clone().sub(ft)), b = sph(to.cam.clone().sub(to.target)), dth = turn(a.theta, b.theta);
+    const dur = Math.min(6500, 2200 + ft.distanceTo(to.target) * 130 + Math.abs(a.radius - b.radius) * 90 + Math.abs(dth) * 1300);
+    // Phòng đang tự xoay thì đà xoay ấy tắt dần trong lúc trôi, không khựng rồi đảo chiều
+    anim = { at: 0, last: performance.now(), dur, ft, a, dth, b, to, f0: camera.fov, f1: fov, done, w: -spin * Math.PI / 30 * dur / 1000 };
     controls.autoRotate = false; spin = 0; zoomTo = 0;
   }
   const S = new THREE.Spherical(), V = new THREE.Vector3();
@@ -508,10 +521,10 @@ export function mount(root, items, opts = {}) {
     if (!anim) return;
     // Máy khựng một nhịp thì đi tiếp từ chỗ cũ, không nhảy vọt
     anim.at += Math.min(120, Math.max(0, now - anim.last)); anim.last = now;
-    const k = soft(Math.min(1, anim.at / anim.dur));
+    const u = Math.min(1, anim.at / anim.dur), k = soft(u);
     controls.target.lerpVectors(anim.ft, anim.to.target, k);
-    S.set(THREE.MathUtils.lerp(anim.a.radius, anim.b.radius, k), THREE.MathUtils.lerp(anim.a.phi, anim.b.phi, k), anim.a.theta + anim.dth * k);
-    camera.position.setFromSpherical(S);
+    S.set(THREE.MathUtils.lerp(anim.a.radius, anim.b.radius, k), THREE.MathUtils.lerp(anim.a.phi, anim.b.phi, k), anim.a.theta + anim.dth * k + anim.w * u * (1 - u) * (1 - u));
+    camera.position.setFromSpherical(S).add(controls.target);
     setFov(THREE.MathUtils.lerp(anim.f0, anim.f1, k));
     if (anim.at >= anim.dur) { const done = anim.done; camera.position.copy(anim.to.cam); anim = null; idleAt = now; if (done) done(); }
     dirty = true; placeTag();
@@ -684,16 +697,16 @@ export function mount(root, items, opts = {}) {
     if (!inRing && walk) { walk = null; }
     setMode('detail'); mark(i); recolor(false);
     if (inRing) walkTo(slotOf(d));
-    else if (move) fly(closeup(i), FOV);
+    else if (move) fly(closeup(i, heading()), FOV);
   }
   function goOverview() {
     back = []; walk = null; hall = -1; pressHall(-1);
-    setMode('overview'); mark(-1); recolor(true); fly(overview(-1), FOV);
+    setMode('overview'); mark(-1); recolor(true); fly(overview(-1, heading()), FOV);
   }
   function goHall(k) {
     if (mode !== 'hall') pushBack();
     walk = null; hall = k; pressHall(k);
-    setMode('hall'); mark(-1); recolor(true); fly(overview(k), FOV);
+    setMode('hall'); mark(-1); recolor(true); fly(overview(k, heading()), FOV);
   }
   // EXPLORE: vào vòng k ở ô slot (mặc định: ô của pháp khí đang chọn trong vòng, hoặc ô gần hướng máy quay nhất)
   function goExplore(k, slot) {
@@ -1043,8 +1056,8 @@ export function mount(root, items, opts = {}) {
     controls.target.copy(start.target);
     const ready = () => { if (mode === 'enter') setMode('overview'); };
     if (reduce) { camera.position.copy(start.cam); controls.update(); ready(); return; }
-    // VÀO PHÒNG: máy quay hạ dần từ trên cao xuống, lượn nửa vòng, cùng lúc các trụ mọc lên
-    camera.position.copy(start.cam).applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI * 0.35).multiplyScalar(1.7);
+    // VÀO PHÒNG: máy quay hạ dần từ trên cao xuống, chỉ nghiêng nhẹ, cùng lúc các trụ mọc lên
+    camera.position.copy(start.cam).applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI * 0.15).multiplyScalar(1.7);
     camera.position.y *= 1.6;
     controls.update(); fly(start, FOV, ready); anim.dur = 4200;
   }

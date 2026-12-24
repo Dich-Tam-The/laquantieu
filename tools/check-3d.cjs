@@ -640,11 +640,11 @@ async function lifecycle(browser) {
   ok(t + 'chạm giữa đường bay ra khỏi khám phá: fov về 35', Math.abs(s.fov - 35) < 0.01 && !s.walk, 'fov ' + s.fov + ' ' + s.mode);
   // Thoát khám phá, 500 ms sau (đang bay) tìm 27, rồi Escape: gian trở về đúng 35°
   await page.click('.g3d-halls button[data-ring="1"]'); await settle(page);
+  const hallCam = (await st(page)).cam;   // gian giữ hướng người xem đang nhìn, nên so với chính tư thế vừa đứng
   await page.evaluate(() => window.__g3d.api.explore(1, 10)); await settle(page); await walkSettle(page);
   await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   await find(page, '27'); await page.focus('.g3d canvas'); await page.keyboard.press('Escape'); await settle(page); await page.waitForTimeout(3000);
   s = await st(page);
-  const hallCam = await page.evaluate(() => window.__g3d.api && window.__g3d.hallPose(1));
   const dc = Math.hypot(s.cam[0] - hallCam[0], s.cam[1] - hallCam[1], s.cam[2] - hallCam[2]);
   ok(t + 'trở về sau khi bị ngắt giữa đường bay: fov 35 và đúng tư thế Gian II', s.mode === 'hall' && Math.abs(s.fov - 35) < 0.01 && dc < 0.05, s.mode + ' fov ' + s.fov + ' lệch ' + dc);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
@@ -776,19 +776,24 @@ async function calm(browser) {
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
 }
-// Chọn pháp khí ở phía đối diện (máy quay lượn gần nửa vòng): thong thả, không quá 55° mỗi giây; khung hình không giật ngang
+// Bấm vào pháp khí ở mọi phía, kể cả khi phòng đang tự xoay: máy quay trôi tới, không xoáy.
+// Đo hướng nhìn (máy quay so với điểm nhìn): đổi hướng ít, chậm, không quay quá đích rồi vòng lại
 async function speed(browser) {
-  const t = 'speed: ', page = await open3d(browser, { name: 'nho', width: 900, height: 600 });
+  const t = 'speed: ', page = await open3d(browser, { name: 'nho', width: 700, height: 460 });
   const run = n => page.evaluate(n => new Promise(r => {
-    const xs = [], t0 = performance.now(); window.__g3d.api.focus(n);
-    const f = now => { const s = window.__g3d.state(); xs.push([now, Math.atan2(s.cam[0], s.cam[2]) * 180 / Math.PI]);
+    const h = s => Math.atan2(s.cam[0] - s.target[0], s.cam[2] - s.target[2]) * 180 / Math.PI, xs = [], t0 = performance.now(); window.__g3d.api.focus(n);
+    const f = now => { const s = window.__g3d.state(); xs.push([now, h(s)]);
       if (s.anim || xs.length < 3) return requestAnimationFrame(f);
-      let pk = 0; for (let i = 2; i < xs.length; i++) { const d = ((xs[i][1] - xs[i - 1][1] + 540) % 360 + 360) % 360 - 180; pk = Math.max(pk, Math.abs(d) / Math.max(8, xs[i][0] - xs[i - 1][0]) * 1000); }
-      r({ s: (performance.now() - t0) / 1000, pk: Math.round(pk) }); };
+      let pk = 0, path = 0, net = 0; for (let i = 1; i < xs.length; i++) { const d = ((xs[i][1] - xs[i - 1][1] + 540) % 360 + 360) % 360 - 180; path += Math.abs(d); net += d; pk = Math.max(pk, Math.abs(d) / Math.max(8, xs[i][0] - xs[i - 1][0]) * 1000); }
+      r({ n, s: +((performance.now() - t0) / 1000).toFixed(1), pk: Math.round(pk), path: Math.round(path), net: Math.round(Math.abs(net)) }); };
     requestAnimationFrame(f);
   }), n);
-  const far = await run(27); ok(t + 'cây đối diện: ≥ 5 s, ≤ 55°/s', far.s >= 5 && far.pk <= 55, JSON.stringify(far));
-  const near = await run(28); ok(t + 'cây bên cạnh: ≥ 1.9 s, ≤ 55°/s', near.s >= 1.9 && near.pk <= 55, JSON.stringify(near));
+  const good = o => o.s >= 2.2 && o.pk <= 35 && o.path <= 52 && o.path - o.net <= 4;
+  for (const n of [27, 28, 1, 14, 75, 120, 140, 151, 152, 154, 156, 0]) { const o = await run(n); ok(t + `số ${n}: trôi êm, xoay ≤ 52°, ≤ 35°/s, không đảo chiều`, good(o), JSON.stringify(o)); if (process.env.V) console.log(JSON.stringify(o)); }
+  await page.evaluate(() => window.__g3d.api.overview()); await settle(page);
+  // Chờ phòng tự xoay rồi bấm
+  await page.waitForFunction(() => window.__g3d.controls.autoRotateSpeed > 0.15, null, { timeout: 45000 });
+  const o = await run(33); ok(t + 'đang tự xoay mà bấm: đà xoay tắt dần, không xoáy ngược', good(o), JSON.stringify(o)); if (process.env.V) console.log(JSON.stringify(o));
   await page.close();
 }
 async function motion(browser) {
