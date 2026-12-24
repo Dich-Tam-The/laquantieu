@@ -152,7 +152,7 @@ function renderHall(){
       <p class="eyebrow">Pháp khí số 0 · Shaku Hachi</p>
       <h2 id="t-zero">${esc(dname(z))}</h2>
     </div>
-    <a class="vit" href="#${hid(0)}" aria-label="${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:900px) 100vw, 30vw',true,true)}</a>
+    <a class="vit" href="#${hid(0)}" aria-label="Số 0 · ${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:900px) 100vw, 30vw',true,true)}</a>
     <div class="z-r">
       ${z.the?`<p class="lede">${esc(z.the)}</p>`:''}
       ${stanza?`<p class="stanza">${esc(stanza.split('\n').map(s=>s.trim()).join('\n'))}</p>`:''}
