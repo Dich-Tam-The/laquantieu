@@ -124,3 +124,7 @@ Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình 
 `data/snapshot.js` là bản lưu dùng khi không tải được Google Sheets. GitHub tự làm mới bản lưu mỗi ngày lúc 03:17 giờ Việt Nam (workflow “Làm mới bản lưu dữ liệu” trong tab Actions; có thể bấm Run workflow để chạy ngay). Bản lưu chỉ được ghi đè khi dữ liệu mới hợp lệ: có đúng một pháp khí số 0 và số pháp khí không giảm.
 
 Lưu ý: GitHub tự tắt lịch chạy nếu kho mã không có hoạt động nào trong 60 ngày. Khi đó, vào tab Actions và bật lại workflow.
+
+## Sổ tay in (khổ A6)
+
+`so-tay/so-tay-la-quan-tieu.pdf` để xem và chia sẻ, `so-tay/so-tay-la-quan-tieu-in.pdf` (thêm 3 mm tràn lề) để gửi nhà in. Sổ lấy từ bản lưu, không tự đổi theo Sheet. Trước khi in, chạy `node tools/update-snapshot.mjs` rồi `node tools/build-so-tay.cjs`.
