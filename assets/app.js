@@ -152,7 +152,7 @@ function renderHall(){
       <p class="eyebrow">Pháp khí số 0 · Shaku Hachi</p>
       <h2 id="t-zero">${esc(dname(z))}</h2>
     </div>
-    <a class="vit" href="#${hid(0)}" aria-label="${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:900px) 100vw, 30vw',true,true)}</a>
+    <a class="vit" href="#${hid(0)}" aria-label="Số 0 · ${esc(dname(z))}">${vitHTML(z,[600,900,1400],'(max-width:900px) 100vw, 30vw',true,true)}</a>
     <div class="z-r">
       ${z.the?`<p class="lede">${esc(z.the)}</p>`:''}
       ${stanza?`<p class="stanza">${esc(stanza.split('\n').map(s=>s.trim()).join('\n'))}</p>`:''}
@@ -393,7 +393,7 @@ function renderKe(){
     <header class="index-head"><p class="eyebrow">Kệ</p><h1 class="title-l" style="margin-top:16px">Những bài kệ</h1>
     <p class="lede">${xs.length} bài kệ đã được ghi nhận. Mỗi bài kệ gắn với một pháp khí và được trình bày nguyên văn.</p></header>
     <div class="verses">${xs.map(d=>{const first=d.ke.split(/\n\s*\n/)[0].split('\n').map(s=>s.trim()).filter(Boolean).slice(0,4).join('\n');
-      return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h3>${esc(dname(d))}</h3><blockquote>${first.split('\n').map((s,i)=>`<span class="kl" style="--i:${i}">${esc(s)}</span>`).join(' ')}</blockquote></a>`}).join('')}</div>
+      return `<a href="#${hid(d.n)}"><span class="no">${d.n===0?'SỐ 0 · SHAKU HACHI':'SỐ '+pad(d.n)}</span><h2>${esc(dname(d))}</h2><blockquote>${first.split('\n').map((s,i)=>`<span class="kl" style="--i:${i}">${esc(s)}</span>`).join(' ')}</blockquote></a>`}).join('')}</div>
   </div>`;
   rv(document.querySelectorAll('#v-ke .index-head>*,#v-ke .verses a'));
   setMeta(`Kệ — ${CONFIG.site}`,'Những bài kệ gắn với các pháp khí trong bộ sưu tập La Quán Tiêu.');

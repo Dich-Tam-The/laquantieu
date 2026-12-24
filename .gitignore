@@ -4,3 +4,4 @@ shots/
 # Thư viện tạm và báo cáo của công cụ kiểm tra
 node_modules/
 /bao-cao.md
+/bao-cao.json

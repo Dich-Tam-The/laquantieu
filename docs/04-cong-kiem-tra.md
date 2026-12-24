@@ -8,6 +8,10 @@ Ba cổng bên dưới khoá lại hành vi đã biết. Lệnh này đi tìm l�
 
 GitHub tự chạy lúc 04:43 giờ Việt Nam và mỗi lần đưa mã lên (`.github/workflows/kiem-tra.yml`), cùng với Cổng 1. **Đọc báo cáo:** tab Actions → “Kiểm tra website” → lần chạy mới nhất. Dấu đỏ nghĩa là có lỗi. Cổng 2 (phòng 3D) vẫn chạy tay vì mất khoảng 15 phút.
 
+**Tự sửa** (chỉ trên `main`): làm mới bản lưu, tạo lại trang `ho-so/` và sitemap khi cũ hơn dữ liệu. Máy không sửa bảng tính, không sửa lời kệ, không đoán tên cây tiêu; những việc đó chỉ được báo.
+
+**Báo qua mail:** `tools/gui-bao-cao.cjs` cập nhật Issue “Báo cáo kiểm tra website” và nhắc tên tài khoản ghi ở `NGUOI_NHAN` trong workflow, GitHub gửi mail cho tài khoản đó. Chỉ có mail khi có lỗi hoặc cảnh báo mới, khi mục cũ đã hết, khi máy vừa tự sửa, và mỗi sáng thứ Hai. Repo công khai nên Issue cũng công khai.
+
 Chạy tay, không cần bật máy chủ:
 
 ```bash

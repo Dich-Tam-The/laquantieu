@@ -93,8 +93,6 @@ function checkData({ rows, music }) {
     const b = rows.filter(r => { const s = String(r[i] ?? '').trim(); return s && s.split(/[\s,]+/).some(x => !/^https?:\/\//.test(x)); });
     if (b.length) canhBao(G, `Cột ${cot} (${gi}) có chữ không phải đường link`, b.map(ten), `Dán lại link đầy đủ, bắt đầu bằng https://, vào cột ${cot}.`);
   }
-  const paren = rows.filter(r => [1, 2, 4, 5, 6].some(i => { const s = String(r[i] ?? ''); return s.split('(').length !== s.split(')').length; }));
-  if (paren.length) caiThien(G, 'Dấu ngoặc đơn bị lẻ', paren.map(ten), 'Thêm dấu ngoặc còn thiếu hoặc bỏ dấu thừa ở cột C, D, F, G, H. Website tự bỏ được một số trường hợp, không phải tất cả.');
   // Chữ viết tắt kiểu nhắn tin. Chỉ gợi ý, vì có thể là chủ ý của Thầy
   const abbr = /(?<![\p{L}\p{M}])(?:nc|ko|đc|dc|vs|ng|bt)(?![\p{L}\p{M}])/giu, cut = [];
   rows.forEach(r => [2, 3, 4, 5, 6].forEach(i => { const m = String(r[i] ?? '').normalize('NFC').match(abbr); if (m) cut.push(`${ten(r)}: “${[...new Set(m)].join('”, “')}”`); }));
@@ -116,7 +114,7 @@ const attrs = (html, name) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"
 function checkStatic() {
   const pages = ['index.html', '404.html'];
   (function walk(d) { if (exists(d)) for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (p.endsWith('.html')) pages.push(p); } })('ho-so');
-  const missing = new Map(), noTitle = [], h1 = [], ids = [], alt = [], titles = new Map();
+  const missing = new Map(), noTitle = [], h1 = [], paren = [], ids = [], alt = [], titles = new Map();
   for (const p of pages) {
     const html = read(p), base = new URL(p, 'http://x/');
     const refs = [...attrs(html, 'href'), ...attrs(html, 'src'), ...attrs(html, 'srcset').flatMap(s => s.split(',').map(x => x.trim().split(/\s+/)[0]))];
@@ -133,6 +131,8 @@ function checkStatic() {
     titles.set(title, [...(titles.get(title) || []), p]);
     if (p !== 'index.html' && (html.match(/<h1[\s>]/g) || []).length !== 1) h1.push(p);
     const list = attrs(html, 'id'), d = list.filter((x, i) => list.indexOf(x) !== i); if (d.length) ids.push(`${p}: ${[...new Set(d)].join(', ')}`);
+    // Dấu ngoặc lẻ: xét chữ đã hiện trên trang, vì website tự bỏ được phần lớn trường hợp
+    if (p !== 'index.html' && [...html.matchAll(/<(dd|h1)>([^<]*)/g)].some(m => m[2].split('(').length !== m[2].split(')').length)) paren.push(title.split(' · ').slice(0, 2).reverse().join(' '));
     if (/<img(?![^>]*\salt=)[^>]*>/.test(html)) alt.push(p);
   }
   const G = 'Đường dẫn và trang';
@@ -142,6 +142,8 @@ function checkStatic() {
   if (h1.length) canhBao('Google tìm kiếm', 'Trang hồ sơ không có đúng một tiêu đề lớn (h1)', h1, 'Sửa mẫu trang trong tools/build-pages.mjs.');
   const dupT = [...titles].filter(([, p]) => p.length > 1); if (dupT.length) canhBao('Google tìm kiếm', 'Nhiều trang trùng tiêu đề', dupT.map(([t, p]) => `${t}: ${p.join(', ')}`), 'Mỗi trang cần tiêu đề riêng để Google phân biệt.');
   if (alt.length) canhBao('Khả năng tiếp cận', 'Ảnh thiếu lời mô tả (alt)', alt, 'Thêm alt cho ảnh; ảnh chỉ để trang trí thì ghi alt="".');
+
+  if (paren.length) caiThien('Nội dung bảng tính', 'Dấu ngoặc đơn bị lẻ', paren, 'Thêm dấu ngoặc còn thiếu hoặc bỏ dấu thừa ở cột C, D, F, G, H.');
 
   const map = [...read('sitemap.xml').matchAll(/<loc>([^<]+)/g)].map(m => m[1]);
   const file = u => { const p = u.slice(SITE.length); return (!p || p.endsWith('/')) ? p + 'index.html' : p; };
@@ -398,6 +400,8 @@ function report(data, sec) {
   if (data) await Promise.all([run('Video và ảnh', () => checkMedia(data)), run('Website đang chạy', checkLive), run('Trình duyệt', () => checkBrowser(data))]);
   const md = report(data, Math.round((Date.now() - t0) / 1000));
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, md);
+  // Bản cho máy đọc: tools/gui-bao-cao.cjs dùng để biết có gì mới so với lần trước
+  fs.writeFileSync(OUT.replace(/\.md$/, '') + '.json', JSON.stringify({ found, skipped }));
   console.log(md); console.log('Đã lưu: ' + OUT);
   process.exit(found.some(f => f.muc === 'loi') ? 1 : 0);
 })();

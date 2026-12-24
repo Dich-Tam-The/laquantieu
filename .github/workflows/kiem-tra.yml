@@ -1,7 +1,9 @@
 # Tự động kiểm tra website: tìm lỗi và gợi ý hướng cải thiện.
 # Chạy mỗi ngày sau khi bản lưu được làm mới, và mỗi lần mã nguồn được đưa lên.
 # Đọc báo cáo: tab Actions → "Kiểm tra website" → lần chạy mới nhất, báo cáo nằm ngay ở trang tóm tắt.
-# Có lỗi thì lần chạy hiện dấu đỏ và GitHub gửi email theo cài đặt thông báo của tài khoản.
+# Trên nhánh main còn làm thêm hai việc:
+#   - tự sửa: làm mới bản lưu, tạo lại trang ho-so/ và sitemap nếu chúng cũ hơn dữ liệu;
+#   - gửi mail: cập nhật Issue "Báo cáo kiểm tra website", nhắc tên NGUOI_NHAN khi có gì mới và mỗi sáng thứ Hai.
 # Chạy tay: tab Actions → "Kiểm tra website" → Run workflow.
 name: Kiểm tra website
 
@@ -19,15 +21,54 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  NGUOI_NHAN: dichtamthe   # tài khoản GitHub nhận mail
   GOI: playwright@1.63.0 axe-core@4.14.1
 
 jobs:
+  tu-sua:
+    name: Tự sửa lỗi nhỏ
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: update-snapshot   # không chạy cùng lúc với việc làm mới bản lưu
+      cancel-in-progress: false
+    outputs:
+      viec: ${{ steps.sua.outputs.viec }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: sua
+        name: Làm mới bản lưu, trang hồ sơ và sitemap
+        run: |
+          # Sheet hỏng thì script giữ nguyên bản lưu cũ; phần kiểm tra sẽ báo
+          node tools/update-snapshot.mjs || true
+          node tools/build-pages.mjs
+          git add -A data/snapshot.js ho-so sitemap.xml
+          if git diff --cached --quiet; then echo "Không có gì cần sửa."; exit 0; fi
+          VIEC="Tạo lại $(git diff --cached --name-only | wc -l) tệp dữ liệu và trang hồ sơ bị cũ"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Tự sửa: làm mới bản lưu và trang hồ sơ"
+          git push
+          echo "viec=$VIEC" >> "$GITHUB_OUTPUT"
+
   bao-cao:
     name: Tìm lỗi và hướng cải thiện
+    needs: tu-sua
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # lấy cả phần máy vừa tự sửa
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -44,11 +85,15 @@ jobs:
         if: always()
         with:
           name: bao-cao-kiem-tra
-          path: bao-cao.md
+          path: |
+            bao-cao.md
+            bao-cao.json
           retention-days: 30
 
   chuc-nang:
     name: Chức năng cũ (${{ matrix.phan }})
+    needs: tu-sua
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -61,6 +106,8 @@ jobs:
           - music,room,nav,motion,print,live
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # lấy cả phần máy vừa tự sửa
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -73,3 +120,28 @@ jobs:
           python3 -m http.server 8774 --bind 127.0.0.1 >/dev/null 2>&1 &
           for i in $(seq 20); do curl -sf -o /dev/null http://127.0.0.1:8774/ && break; sleep 0.5; done
           node tools/check-site.cjs 8774 --only ${{ matrix.phan }}
+
+  gui-mail:
+    name: Gửi báo cáo
+    needs: [tu-sua, bao-cao, chuc-nang]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: bao-cao-kiem-tra
+          path: kq
+      - name: Cập nhật Issue và nhắc người nhận
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LAN_CHAY: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CHUC_NANG: ${{ needs.chuc-nang.result }}
+          TU_SUA: ${{ needs.tu-sua.outputs.viec }}
+          HANG_NGAY: ${{ github.event_name == 'schedule' && '1' || '' }}
+        run: node tools/gui-bao-cao.cjs kq
