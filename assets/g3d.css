@@ -201,3 +201,6 @@ html.calm .g3d .g3d-head,html.calm .g3d .g3d-hint{opacity:0;transition-duration:
 html[data-view=v-3d] .lq-head{transition:background-color 1.6s ease,border-color 1.6s ease}
 html.calm[data-view=v-3d] .lq-head{border-bottom-color:transparent}
 @media(max-width:820px){html.calm .g3d .g3d-tools{border-color:transparent}}
+/* Trong phòng 3D không có chân trang: phòng vừa khít màn hình, không cuộn xuống được. Các trang khác vẫn có chân trang. */
+html[data-view=v-3d] .lq-foot{display:none}
+html[data-view=v-3d],html[data-view=v-3d] body{overscroll-behavior:none}

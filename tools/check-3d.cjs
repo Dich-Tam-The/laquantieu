@@ -751,6 +751,12 @@ async function calm(browser) {
   const t = 'calm: ', page = await open3d(browser, { name: 'nho', width: 1100, height: 700 });
   const is = v => page.waitForFunction(v => document.documentElement.classList.contains('calm') === v, v, { timeout: 15000 }).then(() => true, () => false);
   const op = s => page.evaluate(s => +getComputedStyle(document.querySelector(s)).opacity, s);
+  for (const [w, h] of [[1440, 900], [1100, 700], [820, 1180], [390, 664]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(600);
+    const f = await page.evaluate(() => { scrollTo(0, 9999); const r = document.querySelector('.g3d').getBoundingClientRect(); return [document.documentElement.scrollHeight - innerHeight, scrollY, Math.round(r.bottom - innerHeight), document.querySelector('.lq-foot').offsetHeight].join(); });
+    ok(t + `${w}×${h}: phòng vừa khít màn hình, không thấy chân trang`, f === '0,0,0,0', f);
+  }
+  await page.setViewportSize({ width: 1100, height: 700 });
   ok(t + 'vào phòng, chuột nằm sẵn trên đầu trang: vẫn tự mờ', await is(true), '');
   await page.mouse.move(400, 600);
   ok(t + 'vào phòng vài giây thì tự mờ', await is(true), ''); await page.waitForTimeout(2600);
@@ -765,6 +771,7 @@ async function calm(browser) {
   await page.keyboard.press('Tab'); ok(t + 'dùng bàn phím: hiện lại', await is(false), '');
   await page.evaluate(() => document.activeElement.blur()); await is(true);
   await page.evaluate(() => { location.hash = '#ke'; }); await page.waitForTimeout(1200);
+  ok(t + 'sang trang khác: chân trang trở lại', await page.isVisible('.lq-foot'), '');
   ok(t + 'sang trang khác: đầu trang sáng bình thường', (await op('.lq-nav')) === 1, await op('.lq-nav'));
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.close();
