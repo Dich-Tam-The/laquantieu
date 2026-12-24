@@ -713,9 +713,9 @@ function renderGallery(){
         <div class="g3d-row"><button type="button" class="g3d-tint" role="switch" aria-checked="false" aria-label="Màu phòng đỏ rượu" title="Đổi màu phòng"><i aria-hidden="true"></i></button>
         <label class="g3d-find search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input type="search" placeholder="Tìm pháp khí…" aria-label="Tìm pháp khí" autocomplete="off"></label></div>
       </div>
-      <div class="g3d-walk" hidden><p class="g3d-pos" aria-live="polite"></p><div class="g3d-prog" aria-hidden="true">${'<i></i>'.repeat(50)}</div></div>
+      <div class="g3d-walk" hidden><button type="button" class="g3d-go" data-walk="-1" aria-label="Pháp khí trước">←</button><div class="g3d-mid"><p class="g3d-pos" aria-live="polite"><span></span><span class="g3d-sep"></span><strong></strong></p><button type="button" class="g3d-see" data-walk-open>Xem hồ sơ</button></div><button type="button" class="g3d-go" data-walk="1" aria-label="Pháp khí sau">→</button><div class="g3d-prog" aria-hidden="true">${'<i></i>'.repeat(50)}</div></div>
       <aside class="g3d-card" aria-live="polite" hidden></aside>
-      <p class="g3d-hint"><span class="h-l">Kéo để xoay · cuộn hoặc chụm để phóng to · chọn một trụ để xem</span><span class="h-s">Kéo để xoay · chạm một trụ để xem</span><span class="h-w h-wl">Kéo ngang hoặc ← → để đi dọc vòng · chạm một pháp khí để xem hồ sơ</span><span class="h-w h-ws">Kéo ngang để đi dọc vòng · chạm một pháp khí để xem hồ sơ</span></p>
+      <p class="g3d-hint"><span class="h-l">Kéo để xoay · cuộn hoặc chụm để phóng to · chọn một trụ để xem</span><span class="h-s">Kéo để xoay · chạm một trụ để xem</span><span class="h-w h-wl">Kéo ngang hoặc ← → để đi dọc vòng</span><span class="h-w h-ws">Kéo ngang để đi dọc vòng</span></p>
       <div class="g3d-fail" hidden><p>Thiết bị này chưa hiển thị được không gian 3D.</p><a class="go" href="#danh-muc">Xem danh mục pháp khí</a></div>
     </div>`;
   }
@@ -726,7 +726,7 @@ function renderGallery(){
   if(g3dLoading)return;g3dLoading=true;
   // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
   const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
-  Promise.all([import('./gallery3d.js?v=20261224u'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  Promise.all([import('./gallery3d.js?v=20261224w'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
