@@ -94,6 +94,8 @@ async function open(browser, vp = VIEWPORTS[0], opts = {}) {
   return page;
 }
 const go = async (page, url, wait = 500) => { await page.goto(BASE + url); await page.waitForTimeout(wait); };
+// Chờ tới khi đúng một trang đang hiện (máy kiểm tra không có card đồ hoạ, rời phòng 3D có thể chậm); quá 4 giây thì để phép thử báo lỗi
+const waitView = (page, v) => page.waitForFunction(([ids, v]) => ids.every(id => { const e = document.querySelector(id); return !e || e.hidden === (id !== v); }), [SEL.views, v], { timeout: 4000 }).catch(() => {});
 const visibleView = page => page.evaluate(ids => ids.filter(id => { const e = document.querySelector(id); return e && !e.hidden; }), SEL.views);
 const hash = page => page.evaluate(() => location.hash);
 
@@ -128,7 +130,7 @@ async function routes(browser) {
   const page = await open(browser);
   const cases = [['', '#v-home', 'home'], ['#danh-muc', '#v-home', 'catalogue'], ['#bo', '#v-bo', 'bo'], ['#ke', '#v-ke', 'ke'], ['#luu-tru', '#v-luu-tru', ''], ['#tim-hieu', '#v-tim-hieu', 'tim-hieu'], ['#tim-hieu-dich-tam-the', '#v-tim-hieu', 'tim-hieu'], ['#khong-gian-3d', '#v-3d', '3d'], ['#phap-khi-027', '#v-detail', 'catalogue']];
   for (const [h, v, nav] of cases) {
-    await go(page, h, 600);
+    await go(page, h, 600); await waitView(page, v);
     const vis = await visibleView(page);
     ok(t + `${h || '#'} → ${v}`, vis.length === 1 && vis[0] === v, vis.join(','));
     // Lưu trữ chỉ có ở chân trang: không mục nào trên thanh đầu trang được sáng
@@ -267,7 +269,7 @@ async function shell(browser) {
   const g = await page.evaluate(() => { const c = (s, k) => getComputedStyle(document.querySelector(s))[k]; return [c('.g3d', 'backgroundColor') === c('body', 'backgroundColor'), /Noto Serif Display/.test(c('.g3d-head h1', 'fontFamily')), c('.g3d-head h1', 'textTransform') === 'none'].join() });
   ok(t + 'phòng 3D: nền và phông tiêu đề trùng với toàn web', g === 'true,true,true', g);
   ok(t + 'phòng 3D: đầu trang ẩn, có lối “Rời phòng”', !(await page.isVisible(SEL.head)) && await page.isVisible('.g3d-exit'), '');
-  await go(page, '#ke', 600);
+  await go(page, '#ke', 600); await waitView(page, '#v-ke');
   const bg2 = await page.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, SEL.head);
   ok(t + 'rời phòng 3D: đầu trang hiện lại', bg2 === giay && await page.isVisible(SEL.head), bg2 + ' / ' + giay);
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
