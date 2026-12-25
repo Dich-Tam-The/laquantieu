@@ -95,7 +95,28 @@ if still:
         z[..., :3] = np.clip(c3 @ INV.T, 0, 255).round(); return Image.fromarray(z)
     spin = [tone(im) for im in spin]
 
-# 4. Cắt sát, cùng một khung cho mọi góc
+# 4. Dựng thẳng: đế giữ nguyên, thân tiêu xê dịch từng hàng theo độ nghiêng (vài độ, nên hình dáng không đổi)
+def axis(im):
+    m = np.asarray(im.getchannel('A')) > 128; n = m.sum(1); rows = np.where(n)[0]
+    wide = np.where(n > 1.6 * np.median(n[rows]))[0]; wide = wide[wide > rows[0] + len(rows) * .6]
+    foot = wide[0] if wide.size else rows[-1]                     # chỗ thân gặp đế
+    ys = np.arange(rows[0] + 6, foot - 5); xs = np.array([np.where(m[y])[0][[0, -1]].mean() for y in ys])
+    k, c = np.polyfit(ys, xs, 1); return k, k * foot + c, foot    # độ nghiêng, vị trí chân thân
+def upright(im, k, foot, dx=0):
+    z = np.asarray(im).astype(float); z[..., :3] *= z[..., 3:] / 255; o = np.zeros_like(z); X = np.arange(z.shape[1])
+    for y in range(z.shape[0]):
+        d = k * min(y - foot, 0) - dx
+        for ch in range(4): o[y, :, ch] = np.interp(X + d, X, z[y, :, ch], 0, 0)
+    al = o[..., 3:]; o[..., :3] = np.where(al > 0, o[..., :3] * 255 / np.maximum(al, 1e-6), 0)
+    return Image.fromarray(np.clip(o, 0, 255).round().astype('uint8'))
+ax = np.array([axis(im) for im in spin]); sm = lambda v: (np.roll(v, 1) + v + np.roll(v, -1)) / 3
+print('nghiêng', np.degrees(np.arctan(ax[:, 0])).round(1).tolist(), 'chân thân lệch', np.ptp(ax[:, 1]).round(1))
+K, C, F = sm(ax[:, 0]), sm(ax[:, 1]), np.median(ax[:, 2])
+spin = [upright(im, K[i], F, C.mean() - C[i]) for i, im in enumerate(spin)]
+print('còn nghiêng nhiều nhất', max(abs(np.degrees(np.arctan(axis(im)[0]))) for im in spin).round(2), 'độ')
+still = [upright(im, *axis(im)[::2]) for im in still]
+
+# 5. Cắt sát, cùng một khung cho mọi góc
 bb = np.array([im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox() for im in spin])
 b = (max(0, bb[:, 0].min() - 8), max(0, bb[:, 1].min() - 8), min(spin[0].width, bb[:, 2].max() + 8), min(spin[0].height, bb[:, 3].max() + 8))
 k = min(1.5, 1600 / (b[3] - b[1]))
