@@ -8,10 +8,10 @@
  *   2. Bảo đảm trang "Anh360" (bảng ảnh xoay 360° mà website đọc) có một dòng cho cây tiêu đó,
  *      tên ở cột B là đường dẫn tới thư mục của nó. Chưa có trang "Anh360" thì tự tạo.
  *   3. Tự điền link ảnh xoay: thả ảnh vào thư mục của cây, đặt tên theo thứ tự chụp (01.jpg, 02.jpg… hoặc giữ
- *      tên máy ảnh IMG_5648.jpg…). Chỉ lấy tệp có tên kết thúc bằng số và không có khoảng trắng, nên ảnh chi tiết như
+ *      tên máy ảnh IMG_5648.jpg…). Tên "Xoay 01.jpg" cũng được. Chỉ lấy tệp có tên kết thúc bằng số và không có khoảng trắng khác, nên ảnh chi tiết như
  *      "IMG_5661 – đầu gốc.jpg" không bị lẫn vào. Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
  *      Thư mục có video một vòng xoay: ảnh xoay sẽ dựng từ video, nên ảnh máy ảnh (IMG_5648.jpg) chỉ là ảnh tham chiếu,
- *      không được điền; chỉ lấy ảnh đã dựng, tên toàn số (01.webp … 36.webp). Cột AP ghi "Có video".
+ *      không được điền; chỉ lấy ảnh đã dựng, tên toàn số (01.webp … 36.webp) hoặc "Xoay 01.jpg". Cột AP ghi "Có video".
  *      Mỗi 10 phút script xem một phần các thư mục; muốn có ngay thì dùng menu "Ảnh 360".
  *   4. Ảnh chụp thẳng hai đầu tiêu: tên tệp có chữ "đầu thổi" (hoặc "miệng") và "đầu gốc" (hoặc "gốc"). Script thêm link
  *      vào cuối cột J của Sheet1 để hồ sơ trên website hiện ảnh; cột AQ trang Anh360 ghi đã đủ hai đầu hay còn thiếu.
@@ -247,6 +247,9 @@ function anh360SoTen_(a, b) {
   return x.length - y.length;
 }
 
+// Tên ảnh xoay đã dựng: 01, 02… hoặc "Xoay 01", "Xoay 02"…
+var ANH360_DA_DUNG = /^(xoay[\s_-]*)?\d+$/i;
+
 // Ảnh xoay trong một thư mục, theo thứ tự tên; quá số cột thì lấy các ảnh cách đều quanh vòng.
 function anh360AnhTrongThuMuc_(folder) {
   var it = folder.getFiles(), xs = [], video = false, dau = {};
@@ -258,9 +261,9 @@ function anh360AnhTrongThuMuc_(folder) {
       if (!dau[ben] || anh360SoTen_(name, dau[ben].name) < 0) dau[ben] = { name: name, id: f.getId() };
       continue;
     }
-    if (/^image\//.test(mime) && /^\S*\d$/.test(name)) xs.push({ name: name, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' });
+    if (/^image\//.test(mime) && (/^\S*\d$/.test(name) || ANH360_DA_DUNG.test(name))) xs.push({ name: name, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' });
   }
-  if (video) xs = xs.filter(function (x) { return /^\d+$/.test(x.name); });
+  if (video) xs = xs.filter(function (x) { return ANH360_DA_DUNG.test(x.name); });
   xs.sort(function (a, b) { return anh360SoTen_(a.name, b.name); });
   var n = xs.length, max = ANH360.PHOTOS;
   if (n > max) xs = Array.from({ length: max }, function (_, i) { return xs[Math.floor(i * n / max)]; });
