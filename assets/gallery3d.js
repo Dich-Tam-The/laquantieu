@@ -21,7 +21,7 @@ import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
 // Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A; đá, tường và ánh sáng là vàng hổ phách đậm, không ngả xanh (25/12/2026).
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
-// Hai bảng màu, đổi bằng công tắc "Đỏ rượu": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu, bản đầu tiên của phòng).
+// Hai bảng màu, đổi bằng công tắc "Đỏ rượu": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu vang, làm lại 25/12/2026).
 // C là bảng đang dùng; vật liệu và đèn mang nhãn userData.k để đổi màu êm khi người xem chọn bảng khác (setTint).
 const TINTS = {
   // Vàng hổ phách đậm (sắc 37–41°). Đừng kéo về sắc 44–50° như --accent: vàng chanh khi tối đi hoặc cộng sáng lên nền đen sẽ ngả xanh ô liu
@@ -30,11 +30,12 @@ const TINTS = {
     groove: '#0A0804', plinth: '#3D2B12', label: '#A68443', floor: '#392E22', wall: '#9A7340', wash: '#D09A48',
     sky: '#EBDDC0', ground: '#0F0B06', key: '#F0DEBA', center: '#EDC578', spot: '#E3B65C', pool: '#E2A844'
   },
-  // Sàn và tường của bản đỏ rượu đã nhân bù phần ngả màu của vân đá, vân gỗ (vân vẽ theo bản vang)
+  // Đỏ rượu thật (sắc 355–8°): đèn, trụ, sàn, tường đều đỏ để khác hẳn bản vàng; chỉ trụ đang chọn là ngà.
+  // Sàn và tường đã nhân bù phần ngả vàng của vân đá, vân gỗ
   ruou: {
-    bg: '#120A09', bronze: '#60452D', gold: '#B18A5C', rod: '#B3A288', rodDim: '#4A3B2D', hover: '#D6C4A6', pick: '#E6D5B9',
-    groove: '#0C0605', plinth: '#3A2919', label: '#A8957A', floor: '#462E28', wall: '#AC7166', wash: '#C9A97E',
-    sky: '#EADBC2', ground: '#140A09', key: '#EFDDC2', center: '#E8CFA6', spot: '#E3CDA8', pool: '#DCC29C'
+    bg: '#120A09', bronze: '#5E2622', gold: '#B0302C', rod: '#A84E46', rodDim: '#472220', hover: '#DDA08F', pick: '#E8D0BC',
+    groove: '#0C0405', plinth: '#3E1819', label: '#B87068', floor: '#4C2224', wall: '#A83F48', wash: '#A82C30',
+    sky: '#EBCFC6', ground: '#140707', key: '#F0D3CA', center: '#E48A74', spot: '#C64E3E', pool: '#C03A32'
   }
 };
 const C = { ...TINTS.vang };
