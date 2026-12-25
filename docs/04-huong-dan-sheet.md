@@ -70,6 +70,7 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 - Tên tệp phải kết thúc bằng số và không có khoảng trắng: `01.jpg`, `IMG_5648.jpg`. Ảnh chi tiết thì thêm chữ mô tả (`IMG_5661 – đầu gốc.jpg`), script sẽ bỏ qua.
 - Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
 - **Thư mục có video:** thả video quay trọn một vòng bàn xoay vào cùng thư mục. Cột AP ghi “Có video”, cột D ghi “có video chờ dựng” cho tới khi đủ 36 ảnh. Script không tự cắt video: ảnh xoay phải được dựng riêng, đặt tên toàn số (`01.webp` … `36.webp`). Khi có video, ảnh máy ảnh như `IMG_5648.jpg` được coi là ảnh tham chiếu và không điền vào dãy xoay.
+- **Ảnh hai đầu tiêu:** chụp thẳng vào hai đầu, thả vào cùng thư mục, tên có chữ `đầu thổi` và `đầu gốc` (ví dụ `IMG_5660 – đầu thổi.jpg`). Script thêm link vào cuối cột J của Sheet1 để hồ sơ hiện ảnh, và cột AQ ghi “Đủ hai đầu” hoặc còn thiếu đầu nào. Cột J đang trống thì ảnh xoay đầu tiên được đặt làm ảnh chính; chưa có ảnh xoay thì script chờ. Xoá link khỏi cột J thì script không thêm lại ảnh đó.
 - Dòng đã có link điền tay thì script để yên. Muốn script điền lại thì xoá trắng các ô ảnh của dòng đó.
 - Script xem 25 thư mục mỗi 10 phút, nên có thể mất hơn một giờ mới tới lượt. Muốn có ngay: menu **Ảnh 360 → Đồng bộ… ngay**.
 
