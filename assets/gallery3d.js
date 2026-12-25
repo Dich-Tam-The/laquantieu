@@ -24,11 +24,11 @@ import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 // Hai bảng màu, đổi bằng công tắc "Đỏ rượu": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu, bản đầu tiên của phòng).
 // C là bảng đang dùng; vật liệu và đèn mang nhãn userData.k để đổi màu êm khi người xem chọn bảng khác (setTint).
 const TINTS = {
-  // Vàng hổ phách đậm (sắc 37–41°). Đừng kéo về sắc 44–50° như --accent: vàng chanh khi tối đi hoặc cộng sáng lên nền đen sẽ ngả xanh ô liu
+  // Vàng kim đậm, no màu (sắc 37–41°) trên sàn than trung tính, để khác hẳn bản đỏ rượu (nâu đỏ, đèn ngà nhạt). Đừng kéo về sắc 44–50° như --accent: vàng chanh khi tối đi hoặc cộng sáng lên nền đen sẽ ngả xanh ô liu
   vang: {
-    bg: '#0D0E0A', bronze: '#74521F', gold: '#D3972A', rod: '#C2984A', rodDim: '#463619', hover: '#DDB768', pick: '#EACD90',
-    groove: '#0A0804', plinth: '#3D2B12', label: '#A68443', floor: '#392E22', wall: '#9A7340', wash: '#D09A48',
-    sky: '#EBDDC0', ground: '#0F0B06', key: '#F0DEBA', center: '#EDC578', spot: '#E3B65C', pool: '#E2A844'
+    bg: '#0D0E0A', bronze: '#80601C', gold: '#F0A61E', rod: '#D89E38', rodDim: '#4C3714', hover: '#EBC55E', pick: '#EDD28C',
+    groove: '#080704', plinth: '#46340F', label: '#BC9434', floor: '#2D2529', wall: '#8A663E', wash: '#E8A432',
+    sky: '#EBE0C8', ground: '#0D0B08', key: '#F2E2BC', center: '#F5CC66', spot: '#F0BE48', pool: '#F2AA2C'
   },
   // Sàn và tường của bản đỏ rượu đã nhân bù phần ngả màu của vân đá, vân gỗ (vân vẽ theo bản vang)
   ruou: {
