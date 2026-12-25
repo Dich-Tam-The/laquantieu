@@ -110,8 +110,14 @@ def va_thung(ims, goc):
     rong = np.percentile(W, 65, axis=0); than = np.median(rong[rong > 0]); y0 = int(np.where(co.all(0))[0][0]) + h // 100
     de = np.where(rong[h // 2:] > 1.6 * than)[0]; y1 = h // 2 + int(de[0]) + 4 if de.size else int(np.where(rong > 0)[0][-1]) - h // 100
     cuoi = int(np.where(rong > 0)[0][-1]); ra = []; bao = cv2.dilate(rong.astype(np.float32)[:, None], np.ones((h // 25 * 2 + 1, 1)))[:, 0]   # bề ngang lớn nhất quanh đó
+    chung, chung_b = rong, bao
     for i, im in enumerate(ims):
-        ys = np.arange(y0, y1); to = W[i, ys] > 1.1 * bao[ys]; tot = (W[i, ys] > .9 * rong[ys]) & ~to; n = 0; g = (l[i, ys] + r[i, ys]) / 2
+        ys = np.arange(y0, y1); tl = W[i, ys] / np.maximum(chung[ys], 1); giu = tl > .6   # ngọn ngả về phía máy thì to ra, ngả ra xa thì nhỏ lại: tỉ lệ đổi đều theo chiều cao
+        for _ in range(6):
+            if giu.sum() < 50: break
+            p_ = np.polyfit(ys[giu], tl[giu], 1); d = np.abs(np.polyval(p_, ys) - tl); giu = d < max(.03, 2 * np.median(d))
+        tl = np.ones(h) if giu.sum() < 50 else np.polyval(p_, np.clip(np.arange(h), y0, y1)).clip(.6, 1.4); rong, bao = chung * tl, chung_b * tl
+        to = W[i, ys] > 1.1 * bao[ys]; tot = (W[i, ys] > .9 * rong[ys]) & ~to; n = 0; g = (l[i, ys] + r[i, ys]) / 2
         tam = np.interp(ys, ys[tot], np.convolve(np.pad(g[tot], 7, 'edge'), np.ones(15) / 15, 'valid'))   # trục thân, chỗ hỏng thì nối từ hai phía
         for y in ys[to]:   # rộng hẳn ra so với các góc khác: dính mảnh nền (bàn tay, vải), cắt bỏ
             t_ = tam[y - y0]; b_ = bao[y] * .55; A[i, y, (X < t_ - b_) | (X > t_ + b_)] = 0; M[i, y] = A[i, y] > 128; l[i, y], r[i, y] = int(t_ - b_), int(t_ + b_) + 1
@@ -196,8 +202,8 @@ if ANH:
         for q in range(4):
             t = mo(ds[q * N // 4]); f = 1600 / t.height; m = np.asarray(cut(t.resize((round(t.width * f), 1600))).getchannel('A')) > 128
             _, lb, st, _ = cv2.connectedComponentsWithStats(m.astype('uint8')); co = []
-            for i, (x, y, w, h, _) in enumerate(st):   # chỉ đo bề ngang phần trên, vì hình tách có khi dính cả mặt bàn xoay
-                if i and h > 480: c = np.where((lb[y:y + h * 3 // 4] == i).any(0))[0]; co.append((h, int(c[0]), int(y), int(c[-1]) + 1, int(y + h)))
+            for i, (x, y, w, h, _) in enumerate(st):   # chỉ đo bề ngang phần trên, bỏ hàng rộng bất thường, vì hình tách có khi dính cả mặt bàn xoay hay mảnh nền
+                if i and h > 480: q_ = lb[y:y + h * 3 // 4] == i; n_ = q_.sum(1); c = np.where(q_[n_ < 1.6 * np.median(n_)].any(0))[0]; co.append((h, int(c[0]), int(y), int(c[-1]) + 1, int(y + h)))
             co = [v for v in co if v[3] - v[1] < v[0] * .3]
             if co: v4.append(max(co)[1:])
         print('khung ở 4 ảnh', v4)
