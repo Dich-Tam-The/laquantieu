@@ -52,6 +52,9 @@ def tim_vong(f):
 for t_ in ('mieng', 'goc'):
     v_ = getattr(a, t_)
     if v_ and not re.search(r',[\d.]+,(\?|-?[\d.]+)$', v_): v_ = tim_vong(v_); print('vòng tìm được ở', t_, v_.split(',')[1:] or '(không rõ, bỏ qua)'); setattr(a, t_, v_)
+if a.mieng and a.goc and ',' in a.mieng and ',' in a.goc:   # gốc tiêu dày thành hơn miệng: đưa nhầm thứ tự thì đổi lại
+    day = lambda v: float(v.split(',')[-2]) / float(v.split(',')[-5])
+    if day(a.mieng) < day(a.goc): a.mieng, a.goc = a.goc, a.mieng; print('đổi lại miệng và gốc')
 D = os.path.dirname(os.path.abspath(__file__)); tam = tempfile.mkdtemp(prefix='tieu-')
 def chay(ten, *v): print('==', ten, flush=True); subprocess.run([sys.executable, '-W', 'ignore', os.path.join(D, ten), *v], check=True)
 them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]

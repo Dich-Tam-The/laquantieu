@@ -64,7 +64,20 @@ Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 
 
 Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 157 dòng (nay script tự thêm khi có cây mới), tên ở cột B dẫn tới thư mục ảnh của từng cây.
 
-**Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục, dòng hay link điền tay nào.
+**Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục hay dòng nào, và không sửa link ảnh đã điền tay.
+
+**Tự điền link ảnh:** thả ảnh xoay vào thư mục của cây, script điền vào Ảnh 1 … Ảnh 36 theo thứ tự chụp.
+- **Không cần đặt tên ảnh.** Thứ tự lấy theo số máy ảnh tự đặt (`IMG_5648`, `IMG_5649`…); tên lộn xộn thì theo thứ tự tải lên. Mỗi cây chỉ thả đúng một vòng ảnh, chụp lần lượt theo một chiều.
+- Đã có từ 8 ảnh dựng sẵn (`01.jpg`, `Xoay 01.jpg`…) thì script chỉ dùng các ảnh đó.
+- Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
+- **Thư mục có video:** thả video quay trọn một vòng bàn xoay vào cùng thư mục. Cột AP ghi “Có video”, cột D ghi “có video chờ dựng” cho tới khi đủ 36 ảnh. Script không tự cắt video: ảnh xoay phải được dựng riêng, đặt tên toàn số (`01.webp` … `36.webp`) hoặc `Xoay 01.jpg` … `Xoay 36.jpg`. Khi có video, ảnh máy ảnh như `IMG_5648.jpg` được coi là ảnh tham chiếu và không điền vào dãy xoay.
+- **Ảnh hai đầu tiêu:** thả vào thư mục con **Hai đầu** trong thư mục của cây (script tự tạo), không cần đặt tên. Script thêm link vào cuối cột J của Sheet1 để hồ sơ hiện ảnh, và cột AQ ghi “Đủ hai đầu” hoặc “Thiếu một đầu”. Cột J đang trống thì ảnh xoay đầu tiên được đặt làm ảnh chính; chưa có ảnh xoay thì script chờ. Xoá link khỏi cột J thì script không thêm lại ảnh đó.
+- Dòng đã có link điền tay thì script để yên. Muốn script điền lại thì xoá trắng các ô ảnh của dòng đó.
+- Script xem 25 thư mục mỗi 10 phút, nên có thể mất hơn một giờ mới tới lượt. Muốn có ngay: menu **Ảnh 360 → Đồng bộ… ngay** (lần đầu có thể phải chọn hai lần vì script còn tạo thư mục con).
+
+**Máy tự dựng từ 12 ảnh:** thả đúng **12 ảnh** quanh thân vào thư mục của cây (chụp lần lượt theo vạch bàn xoay, ảnh đầu có hàng lỗ bấm quay thẳng vào máy), và 2 ảnh hai đầu vào thư mục con **Hai đầu** (hàng lỗ bấm hướng lên trên ảnh; hoặc để chung thành ảnh 13, 14). Script ghi cây đó vào trang `HangCho360`; workflow “Dựng ảnh 360” trên GitHub ([`anh-360.yml`](../.github/workflows/anh-360.yml), chỉ chạy trên `main`) tách nền, khử bóng, dựng 36 góc và mô hình Phòng 3D; xong thì script điền link vào trang Anh360 và cột J, L của Sheet1. Link điền tay được giữ nguyên. Cột “Trạng thái” của `HangCho360` cho biết cây đang ở bước nào. Muốn làm lại: thay ảnh trong thư mục.
+
+**Đang dùng bản script cũ:** thay cả tệp `appsscript.json` (thêm quyền `script.external_request`), dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
 2. Bấm **+** cạnh “Tệp” → **Tập lệnh**, đặt tên `Anh360`, xoá nội dung mẫu, dán toàn bộ tệp script, bấm **Lưu**.
@@ -73,16 +86,14 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 
 Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một lần; trên bảng tính có thêm menu **Ảnh 360 → Đồng bộ… ngay**. Không cần nhập tệp `docs/bang-anh-360.xlsx` nữa (tệp này vẫn dùng được nếu muốn xem trước cấu trúc).
 
-**Tự động dựng ảnh 360 từ thư mục Drive:** bỏ vào thư mục của cây đúng **12 ảnh** quanh thân (chụp lần lượt theo vạch bàn xoay, ảnh 1 có hàng lỗ bấm quay vào máy), có thể thêm ảnh 13 (miệng ống) và 14 (gốc tiêu). Script ghi cây đó vào trang `HangCho360`; workflow “Dựng ảnh 360” trên GitHub ([`anh-360.yml`](../.github/workflows/anh-360.yml), chỉ chạy trên `main`) tách nền, khử bóng, dựng 36 góc và mô hình Phòng 3D; xong thì script tự điền link vào trang Anh360 và cột J, L của Sheet1. Link do người điền tay được giữ nguyên. Cột “Trạng thái” của `HangCho360` cho biết cây đang ở bước nào. Muốn làm lại: thay ảnh trong thư mục.
-
 | Cột | Nội dung | Ai điền |
 |---|---|---|
 | A | Số hiệu trên website (Tú Ban Tiêu = 0), theo cột P của Sheet1 | Script tự thêm dòng mới |
 | B | Tên pháp khí (chỉ để dễ nhìn) | Người quản trị |
 | C | Số ảnh | **Tự động** |
-| D | Trạng thái: chưa có ảnh / cần thêm ảnh / xoay được 360° | **Tự động** |
+| D | Trạng thái: chưa có ảnh / cần thêm ảnh / xoay được 360°, kèm có hay chưa có mô hình 3D | **Tự động** |
 | E | Chiều xoay: trống hoặc “Phải” = chụp theo chiều kim đồng hồ nhìn từ trên xuống; “Trái” = ngược lại | Người quản trị |
-| F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Người quản trị |
+| F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Script tự điền từ thư mục, hoặc người quản trị |
 
 - Cần **ít nhất 8 ảnh** (mỗi lần xoay 45°); nên chụp **36 ảnh** (mỗi lần 10°) với máy ảnh cố định trên chân, hiện vật đặt trên bàn xoay, ánh sáng và khung hình không đổi.
 - **Thư mục ảnh** nằm trong Drive dùng chung của công ty: [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3) (không tính vào dung lượng Drive cá nhân). Mỗi cây có một thư mục con “Số hiệu – Tên”, do script tự tạo; tên ở cột B trang Anh360 dẫn tới đúng thư mục của cây đó. Thư mục cũ “La Quán Tiêu – Ảnh 360” trên Drive cá nhân không còn dùng.
@@ -117,11 +128,13 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 
 Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng trưng bày tròn: pháp khí số 0 ở trung tâm, mỗi gian 50 cây tiêu là một vòng. Pháp khí chưa có mô hình hiện bằng một trụ đứng đánh dấu vị trí.
 
+Pháp khí có từ 8 ảnh xoay trong trang `Anh360` thì bảng hồ sơ trong phòng có nút **Xoay 360°**, bấm vào xem ngay tại chỗ. Ảnh xoay không tự thành mô hình: trụ chỉ được thay khi có tệp `.glb`.
+
 **Làm từ 12 ảnh (nên dùng, nét hơn video):** chạy [`tools/xoay360/lam-anh.py`](../tools/xoay360/lam-anh.py) với thư mục 12 ảnh và số hiệu; ra đủ 36 góc xoay, ảnh chính diện và mô hình Phòng 3D. Cách chụp ghi ở đầu tệp.
 
 **Khử bóng đèn:** chạy `xoay.py` với `--lon <thư mục>`, rồi [`tools/xoay360/sach-bong.py`](../tools/xoay360/sach-bong.py) để xoá vết bóng và làm nét 36 góc (`--mau` lấy màu theo ảnh chụp không bóng).
 
-**Mô hình dựng từ video:** sau khi có 36 góc xoay, chạy [`tools/xoay360/mo-hinh.py`](../tools/xoay360/mo-hinh.py) để tạo `assets/360/<số>/mo-hinh.glb`, rồi dán link tệp đó vào cột L. Có ảnh chụp thẳng miệng ống và gốc tiêu thì thêm `--mieng`, `--goc` để hai đầu là mặt cắt thật.
+**Mô hình dựng từ video:** sau khi có 36 góc xoay, chạy [`tools/xoay360/mo-hinh.py`](../tools/xoay360/mo-hinh.py) để tạo `assets/360/<số>/mo-hinh.glb`, rồi dán link tệp đó vào cột L. Có ảnh chụp thẳng miệng ống và gốc tiêu thì thêm `--mieng`, `--goc` để hai đầu là mặt cắt thật. Công cụ tự khử vệt đèn trên thân; mô hình cũ chỉ cần thay vân thì thêm `--chi-van`.
 
 Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình `.glb` hoặc `.gltf`, mô hình đó tự thay cho trụ, được dựng đứng và co theo cùng chiều cao. Lưu ý:
 - Link phải tải thẳng được tệp, và máy chủ phải cho phép website khác đọc tệp (CORS). Nên lưu mô hình ngay trong kho mã này (ví dụ thư mục `models/`), hoặc trên dịch vụ hỗ trợ CORS. Link Google Drive thường không dùng được.

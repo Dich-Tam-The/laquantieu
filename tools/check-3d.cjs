@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed', 'xoay'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -49,6 +49,44 @@ async function open3d(browser, vp, opts) {
 }
 const settle = page => page.waitForFunction(() => (s => !s.anim && !s.viewing && !s.mixing)(window.__g3d.state()), null, { timeout: 45000 }).then(() => page.waitForTimeout(400));
 async function find(page, q) { await page.fill('.g3d-find input', q); await page.press('.g3d-find input', 'Enter'); await settle(page); }
+
+// Ảnh xoay 360° (trang Anh360) xem ngay trong phòng; dữ liệu giả thay cho bản lưu, không đọc Google Sheets
+async function xoay(browser) {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
+  const snap = fs.readFileSync(path.join(__dirname, '..', 'data', 'snapshot.js'), 'utf8');
+  const spin = { 45: { f: Array.from({ length: 8 }, (_, i) => `${BASE}fake-img-${i}.png`), l: false }, 46: { f: [BASE + 'fake-img-0.png'], l: false } };
+  for (const [vp, motion] of [[VIEWPORTS[0], 'no-preference'], [VIEWPORTS[0], 'reduce'], [VIEWPORTS[2], 'reduce']]) {
+    const t = `xoay[${vp.name}, ${motion}]: `, page = await open(browser, vp, { reducedMotion: motion });
+    await page.route(/docs\.google\.com/, r => r.abort());
+    await page.route(/fake-img/, r => r.fulfill({ contentType: 'image/png', body: PNG }));
+    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
+    await page.goto(BASE + '?test3d#khong-gian-3d');
+    await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
+    if (motion === 'no-preference') {
+      const vl = () => page.evaluate(() => { const r = []; window.__g3d.scene.traverse(o => { const m = o.material; if (o.userData.phapKhi) r.push([m.roughness, m.metalness, m.map.anisotropy]); }); return { r, max: window.__g3d.renderer.capabilities.getMaxAnisotropy() }; });
+      let v = await vl(); for (let k = 0; k < 40 && !v.r.length; k++) { await page.waitForTimeout(500); v = await vl(); }
+      ok(t + 'mô hình thật: một mảnh, mặt mờ, lọc vân cao nhất', v.r.length === 1 && v.r.every(([a, b, c]) => a === 1 && b === 0 && c === v.max), JSON.stringify(v));
+    }
+    const focus = async n => { await page.evaluate(n => window.__g3d.api.focus(n), n); await settle(page); };
+    await focus(46);
+    ok(t + 'dưới 8 ảnh: không có nút xoay', !(await page.$('.g3d-card [data-spin]')) && /đang được thực hiện/.test(await page.textContent('.g3d-state')), '');
+    await focus(45);
+    const g = await page.evaluate(() => { const r = document.querySelector('.g3d-card').getBoundingClientRect(), c = document.querySelector('.g3d canvas').getBoundingClientRect();
+      return { card: [r.left, r.top, r.right, r.bottom], pts: window.__g3d.screenPts(45).map(([x, y]) => [c.left + (x + 1) / 2 * c.width, c.top + (1 - y) / 2 * c.height]) }; });
+    ok(t + 'bảng hồ sơ không che pháp khí', g.pts.every(([x, y]) => x < g.card[0] || x > g.card[2] || y < g.card[1] || y > g.card[3]), JSON.stringify(g));
+    ok(t + 'không còn ghi "đang được thực hiện"', !/đang được thực hiện/.test(await page.textContent('.g3d-state')), '');
+    await page.click('.g3d-card [data-spin]'); await page.waitForTimeout(300);
+    const val = () => page.getAttribute('.g3d-360 [role=slider]', 'aria-valuenow');
+    await page.keyboard.press('ArrowLeft'); const a = await val(); await page.keyboard.press('ArrowLeft'); const b = await val();
+    ok(t + 'mở hộp xoay, phím ← đổi góc', a && a !== b, a + '→' + b);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    ok(t + 'Esc chỉ đóng hộp xoay, trở lại đúng nút', await page.evaluate(() => !document.querySelector('.g3d-360[open]') && !document.querySelector('.g3d-card').hidden && document.activeElement.matches('[data-spin]')), '');
+    await page.click('.g3d-card [data-spin]'); await page.evaluate(() => { location.hash = '#danh-muc'; }); await page.waitForTimeout(500);
+    ok(t + 'rời phòng thì hộp xoay đóng', !(await page.$('.g3d-360[open]')), '');
+    ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+    await page.close();
+  }
+}
 
 async function site(browser) {
   const page = await open(browser, VIEWPORTS[0]);
@@ -847,6 +885,7 @@ async function motion(browser) {
   const browser = await chromium.launch();
   try {
     if (want('site')) await site(browser);
+    if (want('xoay')) await xoay(browser);
     if (want('layout')) await layoutCheck(browser);
     if (want('legacy')) for (const vp of VIEWPORTS) await legacy(browser, vp);
     if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);
