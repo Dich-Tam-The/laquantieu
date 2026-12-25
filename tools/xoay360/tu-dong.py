@@ -50,6 +50,8 @@ def dung(n, ma, ids):
         if p.returncode: raise RuntimeError(next((x for x in reversed(p.stdout.splitlines()) if re.match(r'(Cần|Không|Các ảnh)', x)), 'máy không dựng được bộ ảnh này, xem nhật ký trên GitHub'))
         nguon = f'{moi}/{n:03d}'
         if len(os.listdir(nguon)) < 38: raise RuntimeError('thiếu tệp kết quả')
+        if 'CẢNH BÁO' in p.stdout and os.path.exists(out + '/01.webp'):   # đừng thay bộ ảnh đang tốt bằng bộ kém hơn; thử lại cũng vậy nên thôi luôn
+            lan = 3; raise RuntimeError('các ảnh mới khớp nhau chưa tốt nên giữ bộ ảnh cũ trên website. Hãy chụp lại: tiêu đứng thẳng, máy cố định')
         shutil.copytree(nguon, out, dirs_exist_ok=True)
         gc = []
         if 'CẢNH BÁO' in p.stdout: gc.append('Nên xem lại: các ảnh khớp nhau chưa tốt, có thể thiếu ảnh hoặc sai thứ tự')
