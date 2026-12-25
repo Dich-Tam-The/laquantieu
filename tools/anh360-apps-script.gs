@@ -32,7 +32,9 @@
  */
 
 var ANH360 = {
-  ROOT_FOLDER_ID: '1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3', // thư mục "Ảnh 360" trong Drive dùng chung của công ty
+  // Tạm dùng thư mục "La Quán Tiêu – Ảnh 360" trên Drive cá nhân vì Drive dùng chung của công ty hết dung lượng (25/12/2026).
+  // Muốn quay lại thư mục "Ảnh 360" trong Drive dùng chung: đổi thành '1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3'.
+  ROOT_FOLDER_ID: '1STMs-DsxaUyY2n5lQc9NRW2z217cuEGO',
   MAIN_SHEET: 'Sheet1',
   TAB: 'Anh360',
   COL_NAME: 3,     // C: tên tiêu
