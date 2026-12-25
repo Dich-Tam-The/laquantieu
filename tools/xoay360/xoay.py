@@ -1,6 +1,6 @@
 """Video một vòng bàn xoay -> 36 hình cách đều góc, đã tách nền, cho trang Anh360.
 
-  pip install rembg onnxruntime pillow numpy     (cần ffmpeg có zscale)
+  pip install rembg onnxruntime pillow numpy opencv-python-headless     (cần ffmpeg có zscale)
   python3 -I tools/xoay360/xoay.py VIDEO SO_HIEU --khung X0,Y0,X1,Y1 --ngon Y0,Y1 --vong A,B \
           --anh anh1.jpg,anh2.jpg --khunganh X0,Y0,X1,Y1 --giu 1,2
 
@@ -10,17 +10,21 @@
 --khunganh  vùng cắt tương ứng trên ảnh chụp
 --anh    ảnh chụp cùng cây: lấy màu thật và làm ảnh rời (tách nền, giữ nguyên độ nét)
 
+Thay VIDEO bằng một THƯ MỤC ẢNH (12 ảnh, xoay đều một chiều): không cần --ngon, --vong; --khung bỏ trống thì tự tìm.
+Chỉ lưu hình tách nền vào --lon, bước sau là sach-bong.py. Dùng lam-anh.py để chạy trọn các bước.
+
 Góc tính từ ngọn tiêu: cây hơi nghiêng nên khi bàn xoay đều, ngọn đi theo hình sin.
 Cây dựng thẳng tuyệt đối thì không đo được cách này, script sẽ dừng và báo.
 """
 import argparse, glob, hashlib, os, subprocess, tempfile
-import numpy as np
+import cv2, numpy as np
+from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageFilter
 
 N = 36
 ap = argparse.ArgumentParser()
 ap.add_argument('video'); ap.add_argument('so', type=int)
-for k in ('khung', 'ngon', 'vong'): ap.add_argument('--' + k, required=True)
+for k in ('khung', 'ngon', 'vong'): ap.add_argument('--' + k, default='')
 ap.add_argument('--anh', default=''); ap.add_argument('--khunganh', default=''); ap.add_argument('--giu', default='', help='số thứ tự ảnh chụp cần lưu làm ảnh rời, vd 3,7')
 ap.add_argument('--nguoc', action='store_true', help='dùng khi nét chữ, lỗ bấm đi từ trái sang phải trong video')
 ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
@@ -29,43 +33,56 @@ ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--lon', default='', help='thư mục lưu thêm 36 hình cỡ gốc, không nén, cho sach-bong.py')
 a = ap.parse_args()
 ints = lambda s: [int(x) for x in s.split(',') if x]
-box, (ty0, ty1), (f0, f1) = ints(a.khung), ints(a.ngon), ints(a.vong)
+ANH = os.path.isdir(a.video); box = ints(a.khung)
+if ANH:
+    if not a.lon: ap.error('với thư mục ảnh cần --lon')
+    try: import pillow_heif; pillow_heif.register_heif_opener()
+    except ImportError: pass
+    from PIL import ImageOps
+    ds = sorted(f for f in glob.glob(a.video + '/*') if f.lower().endswith(('.jpg', '.jpeg', '.png', '.heic', '.webp'))); N = len(ds)
+    print(N, 'ảnh:', [os.path.basename(f) for f in ds])
+    if N < 8: raise SystemExit('Cần ít nhất 8 ảnh quanh cây tiêu.')
+    mo = lambda f: ImageOps.exif_transpose(Image.open(f)).convert('RGB')
+    if len({mo(f).size for f in ds}) > 1: raise SystemExit('Các ảnh không cùng cỡ: phải chụp cùng một máy, cùng chiều.')
+elif not (box and a.ngon and a.vong): ap.error('với video cần --khung, --ngon, --vong')
+else: (ty0, ty1), (f0, f1) = ints(a.ngon), ints(a.vong)
 out = os.path.join(a.ra, f'{a.so:03d}'); os.makedirs(out, exist_ok=True)
 
-tmp = tempfile.mkdtemp()
-info = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', a.video],
-                      capture_output=True, text=True, check=True).stdout
-hdr = 'arib-std-b67' in info or 'smpte2084' in info
-vf = ('zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=pc,format=yuvj420p'
-      if hdr else 'format=yuvj420p')
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.video, '-frames:v', '1', tmp + '/k.jpg'], check=True)
-SC = 720 / Image.open(tmp + '/k.jpg').width   # đo góc trên bản thu nhỏ cho nhanh, chỉ lấy hình lớn của 36 khung được chọn
-def lay(select, name, pre=''):
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.video, '-vf', f"select='{select}',{pre}{vf}", '-fps_mode', 'passthrough', '-q:v', '2', f'{tmp}/{name}%05d.jpg'], check=True)
-    return sorted(glob.glob(f'{tmp}/{name}[0-9]*.jpg'))
-small = lay(f'between(n,{f0},{f1 + 5})', 's', 'scale=720:-2,')
+if not ANH:
+    tmp = tempfile.mkdtemp()
+    info = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', a.video],
+                          capture_output=True, text=True, check=True).stdout
+    hdr = 'arib-std-b67' in info or 'smpte2084' in info
+    vf = ('zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=pc,format=yuvj420p'
+          if hdr else 'format=yuvj420p')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.video, '-frames:v', '1', tmp + '/k.jpg'], check=True)
+    SC = 720 / Image.open(tmp + '/k.jpg').width   # đo góc trên bản thu nhỏ cho nhanh, chỉ lấy hình lớn của 36 khung được chọn
+    def lay(select, name, pre=''):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.video, '-vf', f"select='{select}',{pre}{vf}", '-fps_mode', 'passthrough', '-q:v', '2', f'{tmp}/{name}%05d.jpg'], check=True)
+        return sorted(glob.glob(f'{tmp}/{name}[0-9]*.jpg'))
+    small = lay(f'between(n,{f0},{f1 + 5})', 's', 'scale=720:-2,')
 
-# 1. Góc của từng khung hình
-def tip(i):
-    b = np.asarray(Image.open(small[i - f0]).convert('RGB').crop([round(v * SC) for v in (box[0], ty0, box[2], ty1)]), float)
-    m = np.clip((b[..., 0] - b[..., 2]).mean(0) - 25, 0, None)
-    return (m * np.arange(m.size)).sum() / max(m.sum(), 1)
-t = np.arange(f0, f0 + len(small))
-x = np.array([tip(i) for i in t])
-c, amp = (x.max() + x.min()) / 2, (x.max() - x.min()) / 2
-if amp < 6: raise SystemExit(f'Ngọn tiêu chỉ đảo {amp:.1f} điểm ảnh, không đủ để đo góc.')
-u = np.arccos(np.clip((x - c) / amp, -1, 1))          # 0 ở phía phải, pi ở phía trái
-hi, lo = t[x.argmax()], t[x.argmin()]
-if hi < lo: ph = np.where(t <= hi, -u, np.where(t <= lo, u, 2 * np.pi - u))
-else: ph = np.where(t <= lo, u, np.where(t <= hi, 2 * np.pi - u, 2 * np.pi + u))
-goc = np.polynomial.Polynomial.fit(t, ph, 8, w=np.abs(np.sin(ph)) + .03)
-g = np.linspace(t[0], t[-1], 20 * len(t)); q = np.maximum.accumulate(goc(g))
-print('lệch khớp góc', np.degrees(np.abs(goc(t) - ph) * np.abs(np.sin(ph))).max().round(1), 'độ')
-print(f'vòng đo được: {np.degrees(goc(f1) - goc(f0)):.0f}° (cần gần 360)')
-idx = [int(round(np.interp(goc(f0) + 2 * np.pi * k / N, q, g))) for k in range(N)]
-print('khung hình:', idx)
-if a.nguoc: idx = idx[:1] + idx[:0:-1]
-u36 = sorted(set(idx)); big = dict(zip(u36, lay('+'.join(f'eq(n,{i})' for i in u36), 'b')))
+    # 1. Góc của từng khung hình
+    def tip(i):
+        b = np.asarray(Image.open(small[i - f0]).convert('RGB').crop([round(v * SC) for v in (box[0], ty0, box[2], ty1)]), float)
+        m = np.clip((b[..., 0] - b[..., 2]).mean(0) - 25, 0, None)
+        return (m * np.arange(m.size)).sum() / max(m.sum(), 1)
+    t = np.arange(f0, f0 + len(small))
+    x = np.array([tip(i) for i in t])
+    c, amp = (x.max() + x.min()) / 2, (x.max() - x.min()) / 2
+    if amp < 6: raise SystemExit(f'Ngọn tiêu chỉ đảo {amp:.1f} điểm ảnh, không đủ để đo góc.')
+    u = np.arccos(np.clip((x - c) / amp, -1, 1))          # 0 ở phía phải, pi ở phía trái
+    hi, lo = t[x.argmax()], t[x.argmin()]
+    if hi < lo: ph = np.where(t <= hi, -u, np.where(t <= lo, u, 2 * np.pi - u))
+    else: ph = np.where(t <= lo, u, np.where(t <= hi, 2 * np.pi - u, 2 * np.pi + u))
+    goc = np.polynomial.Polynomial.fit(t, ph, 8, w=np.abs(np.sin(ph)) + .03)
+    g = np.linspace(t[0], t[-1], 20 * len(t)); q = np.maximum.accumulate(goc(g))
+    print('lệch khớp góc', np.degrees(np.abs(goc(t) - ph) * np.abs(np.sin(ph))).max().round(1), 'độ')
+    print(f'vòng đo được: {np.degrees(goc(f1) - goc(f0)):.0f}° (cần gần 360)')
+    idx = [int(round(np.interp(goc(f0) + 2 * np.pi * k / N, q, g))) for k in range(N)]
+    print('khung hình:', idx)
+    if a.nguoc: idx = idx[:1] + idx[:0:-1]
+    u36 = sorted(set(idx)); big = dict(zip(u36, lay('+'.join(f'eq(n,{i})' for i in u36), 'b')))
 
 # 2. Tách nền
 from rembg import new_session, remove
@@ -76,7 +93,22 @@ def cut(im):   # nhớ kết quả trong thư mục tạm, để chạy lại ph
     f = os.path.join(tempfile.gettempdir(), 'xoay360-' + hashlib.sha1(im.tobytes()).hexdigest() + '.png')
     if not os.path.exists(f): remove(im, session=ses).save(f)
     return Image.open(f).convert('RGBA')
-spin = [cut(Image.open(big[i]).convert('RGB').crop(box)) for i in idx]
+def min_vien(im):   # ảnh lớn: viền tách nền bị thô, bám lại theo mép thật của ảnh (guided filter)
+    z = np.array(im); g = z_goc[id(im)]; g = np.asarray(g.convert('L'), np.float32) / 255; m = z[..., 3].astype(np.float32) / 255; k = max(3, z.shape[0] // 350) * 2 + 1
+    b = lambda x: cv2.blur(x, (k, k)); mg, mm = b(g), b(m); A_ = (b(g * m) - mg * mm) / (b(g * g) - mg * mg + 4e-4)
+    q = (b(A_) * g + b(mm - A_ * mg)).clip(0, 1); q = ((q - .5) * 2 + .5).clip(0, 1); q = np.where(cv2.erode(m, np.ones((k, k))) > .9, 1, np.where(cv2.dilate(m, np.ones((k, k))) < .1, 0, q))
+    z[..., :3] = np.asarray(z_goc[id(im)]); z[..., 3] = (q * 255).round(); return Image.fromarray(z)
+if ANH:
+    if not box:   # tự tìm: vật cao và hẹp nhất trong ảnh, tính cả đế
+        t = mo(ds[0]); f = 1600 / t.height; m = np.asarray(cut(t.resize((round(t.width * f), 1600))).getchannel('A')) > 128
+        _, _, st, _ = cv2.connectedComponentsWithStats(m.astype('uint8')); st = [v for v in st[1:] if v[3] > 480 and v[2] < v[3] * .45]
+        if not st: raise SystemExit('Không tự tìm được cây tiêu, thêm --khung X0,Y0,X1,Y1')
+        x, y, w, h = max(st, key=lambda v: v[3])[:4]; mx, my = h * .05, h * .025   # chừa chỗ cho cây hơi đảo khi xoay
+        box = [int(max(0, x - mx) / f), int(max(0, y - my) / f), int(min(t.width, (x + w + mx) / f)), int(min(t.height, (y + h + my) / f))]; print('khung tự tìm', box)
+    goc_ = [mo(f).crop(box) for f in ds]; k_ = min(1, 4600 / goc_[0].height)
+    if k_ < 1: goc_ = [g.resize((round(g.width * k_), round(g.height * k_)), Image.LANCZOS) for g in goc_]
+    spin = [cut(g) for g in goc_]; z_goc = {id(q): g for q, g in zip(spin, goc_)}; spin = [min_vien(q) for q in spin]
+else: spin = [cut(Image.open(big[i]).convert('RGB').crop(box)) for i in idx]
 abox = ints(a.khunganh)
 def kin(im):   # ảnh chụp: tách nền đôi khi thủng ở đốt tre sẫm màu, lấp mọi chỗ nằm giữa hai mép thân
     z = np.array(cut(im)); m = z[..., 3] > 128; X = np.arange(m.shape[1]); l = np.where(m.any(1), m.argmax(1), 0); r = np.where(m.any(1), m.shape[1] - m[:, ::-1].argmax(1), 0)
@@ -92,7 +124,7 @@ if base.size:
     A = A.copy(); A[:, y:] = M
     if fixed: print('đã vá viền đế ở hình', fixed)
     for i in range(N):
-        im = Image.open(big[idx[i]]).convert('RGB').crop(box); z = np.array(spin[i])
+        im = goc_[i] if ANH else Image.open(big[idx[i]]).convert('RGB').crop(box); z = np.array(spin[i])
         z[y:, :, :3] = np.asarray(im)[y:]; z[..., 3] = A[i]; spin[i] = Image.fromarray(z)
 
 # 3. Màu: độ sáng theo phân bố của ảnh chụp, sắc độ nhân một hệ số mỗi trục (không chỉnh riêng từng kênh, sẽ ám màu)
@@ -123,10 +155,13 @@ def upright(im, k, foot, dx=0):
         for ch in range(4): o[y, :, ch] = np.interp(X + d, X, z[y, :, ch], 0, 0)
     al = o[..., 3:]; o[..., :3] = np.where(al > 0, o[..., :3] * 255 / np.maximum(al, 1e-6), 0)
     return Image.fromarray(np.clip(o, 0, 255).round().astype('uint8'))
-ax = np.array([axis(im) for im in spin]); sm = lambda v: (np.roll(v, 1) + v + np.roll(v, -1)) / 3
+from multiprocessing import get_context
+def chia(f, *v):   # chia việc cho các nhân máy
+    with ProcessPoolExecutor(min(4, os.cpu_count()), mp_context=get_context('fork')) as p: return list(p.map(f, *v))
+ax = np.array([axis(im) for im in spin]); sm = (lambda v: v) if ANH else lambda v: (np.roll(v, 1) + v + np.roll(v, -1)) / 3
 print('nghiêng', np.degrees(np.arctan(ax[:, 0])).round(1).tolist(), 'chân thân lệch', np.ptp(ax[:, 1]).round(1))
 K, C, F = sm(ax[:, 0]), sm(ax[:, 1]), np.median(ax[:, 2])
-spin = [upright(im, K[i], F, C.mean() - C[i]) for i, im in enumerate(spin)]
+spin = chia(upright, spin, K, [F] * N, C.mean() - C)
 print('còn nghiêng nhiều nhất', max(abs(np.degrees(np.arctan(axis(im)[0]))) for im in spin).round(2), 'độ')
 still = [upright(im, *axis(im)[::2]) for im in still]
 
@@ -165,21 +200,23 @@ def no_base(im):
     under = np.convolve(np.pad(under, 7, 'edge'), np.ones(15) / 15, 'valid')
     warm = m > np.minimum(under + .45 * (bead - under), bead * .9)
     n = 2 * (h // 130) + 1
-    W = Image.fromarray((warm * 255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(n)).filter(ImageFilter.MinFilter(n))
+    W = Image.fromarray((warm * 255).astype('uint8')).filter(ImageFilter.MedianFilter(5)); o_ = np.ones((n, n), np.uint8)
+    W = Image.fromarray(cv2.erode(cv2.dilate(np.asarray(W), o_), o_))   # bộ lọc của PIL rất chậm khi n lớn
     W = np.asarray(W.filter(ImageFilter.GaussianBlur(h / 500))) / 255.
     core_in = np.minimum(np.minimum(X - xl, xr - X) - half * .3, np.polyval(P, X) - h / 200 - Y)   # phần lõi luôn giữ
     y0 = foot - h // 50; k = np.clip(inside + .5, 0, 1) * np.maximum(np.clip(W * 2 - .5, 0, 1), np.clip(core_in, 0, 1)); k[:y0] = 1
     z[..., 3] = (al * k).round(); return Image.fromarray(z)
-if a.bo_de: spin, still = [no_base(im) for im in spin], [no_base(im) for im in still]
+if a.bo_de: spin, still = chia(no_base, spin), [no_base(im) for im in still]
 
 # 6. Cắt sát, cùng một khung cho mọi góc
 bb = np.array([im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox() for im in spin])
 b = (max(0, bb[:, 0].min() - 8), max(0, bb[:, 1].min() - 8), min(spin[0].width, bb[:, 2].max() + 8), min(spin[0].height, bb[:, 3].max() + 8))
 k = min(1.5, 1600 / (b[3] - b[1]))
+if ANH and a.nguoc: spin = spin[:1] + spin[:0:-1]
 if a.lon:
     os.makedirs(a.lon, exist_ok=True)
     for i, im in enumerate(spin, 1): im.crop([int(v) for v in b]).save(f'{a.lon}/{i:02d}.png')
-for i, im in enumerate(spin, 1):
+for i, im in enumerate([] if ANH else spin, 1):
     im = im.crop([int(v) for v in b]); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     im.save(f'{out}/{i:02d}.webp', quality=86, method=6)
 for i in ints(a.giu):
