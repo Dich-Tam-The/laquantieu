@@ -463,9 +463,31 @@ export function mount(root, items, opts = {}) {
     });
   }
   const loader = new GLTFLoader(), loading = new Set();
+  // Mỗi mô hình khoảng 1 MB và tốn nhiều bộ nhớ hình: chỉ giữ những cây gần chỗ đang xem, cây khác hiện trụ. Có ít mô hình thì tải hết.
+  const GIU = matchMedia('(pointer: coarse)').matches ? 6 : 12;
+  function ganNhat(k) {   // số hiệu k cây có mô hình gần điểm nhìn nhất; cây đang chọn luôn đứng đầu
+    const co = list.map((d, i) => i).filter(i => isModel(list[i].model));
+    if (co.length <= k) return new Set(co.map(i => list[i].n));
+    const t = (restPose || controls).target, xa = i => i === sel ? -1 : Math.hypot(pos[i].x - t.x, pos[i].z - t.z);
+    return new Set(co.map(i => [xa(i), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, k).map(x => list[x[1]].n));
+  }
+  let modelAt = 0;
+  function stepModels() {
+    if (simT - modelAt < 0.4) return; modelAt = simT;
+    const giu = ganNhat(GIU + 2);   // dư hai cây để không tải rồi bỏ liên tục khi đứng giữa hai vùng
+    for (const [n, m] of models) {
+      if (giu.has(n)) continue;
+      world.remove(m.wrap); models.delete(n); dirty = true;
+      m.wrap.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const q of [].concat(o.material)) { if (q.map) { q.map.dispose(); if (q.map.image && q.map.image.close) q.map.image.close(); } q.dispose(); } } });
+      const i = list.findIndex(d => d.n === n); if (i >= 0) { applyOne(i); rods.instanceMatrix.needsUpdate = true; }
+    }
+    loadModels();
+  }
+  const hong = new Set();   // link hỏng: không thử lại mãi
   function loadModels() {
+    const can = ganNhat(GIU);
     list.forEach((d, i) => {
-      if (!isModel(d.model) || models.has(d.n) || loading.has(d.n + d.model)) return;
+      if (!can.has(d.n) || hong.has(d.model) || loading.size >= 4 || models.has(d.n) || loading.has(d.n + d.model)) return;
       const url = d.model; loading.add(d.n + url);
       loader.load(url, g => {
         loading.delete(d.n + url);
@@ -482,7 +504,7 @@ export function mount(root, items, opts = {}) {
         // Trụ thu xuống, mô hình mọc lên thay chỗ
         if (!reduce) { cur[idx].h = 0; tgt[idx].h = 0; schedule(idx, { h: 1 }, 0.15); }
         applyOne(idx); rods.instanceMatrix.needsUpdate = true; dirty = true;
-      }, undefined, e => loading.delete(d.n + url) && console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e));
+      }, undefined, e => { loading.delete(d.n + url); hong.add(url); console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e); });
     });
   }
 
@@ -1050,6 +1072,7 @@ export function mount(root, items, opts = {}) {
     stepTint(dt);
     stepZoom(dt);
     stepView(dt);
+    stepModels();
     // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng bắt đầu xoay, tăng tốc dần trong vài giây
     const want = !reduce && !anim && mode === 'overview' && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
     spin += (want - spin) * (1 - Math.exp(-dt * 0.7));
@@ -1069,6 +1092,7 @@ export function mount(root, items, opts = {}) {
   // Móc kiểm tra: chỉ bật khi địa chỉ có ?test3d (tools/check-3d.cjs đọc cảnh và máy quay qua đây)
   if (/[?&]test3d\b/.test(location.search)) window.__g3d = {
     THREE, scene, renderer, camera, controls,
+    modelNs: () => [...models.keys()],
     state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim, simT, tint, mixing: !!mix, viewing: Math.abs(viewTo.x - view.x) + Math.abs(viewTo.y - view.y) > 0.5,
       back: back.length, walk: walk && { k: walk.k, s: walk.s, t: walk.t, n: walk.k * PER_RING + walkSlot() + 1 } }),
     // Toạ độ màn hình (−1…1) của điểm giữa pháp khí số n theo máy quay hiện tại; z > 1 là ở sau lưng máy quay

@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed', 'xoay'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed', 'xoay', 'nhieu'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -83,6 +83,25 @@ async function xoay(browser) {
     ok(t + 'Esc chỉ đóng hộp xoay, trở lại đúng nút', await page.evaluate(() => !document.querySelector('.g3d-360[open]') && !document.querySelector('.g3d-card').hidden && document.activeElement.matches('[data-spin]')), '');
     await page.click('.g3d-card [data-spin]'); await page.evaluate(() => { location.hash = '#danh-muc'; }); await page.waitForTimeout(500);
     ok(t + 'rời phòng thì hộp xoay đóng', !(await page.$('.g3d-360[open]')), '');
+    ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
+    await page.close();
+  }
+}
+
+// Nhiều mô hình (máy tự dựng dần từng cây): chỉ giữ những cây gần chỗ đang xem
+async function nhieu(browser) {
+  const snap = fs.readFileSync(path.join(__dirname, '..', 'data', 'snapshot.js'), 'utf8');
+  for (const [vp, max, them] of [[VIEWPORTS[0], 14, {}], [VIEWPORTS[2], 8, { hasTouch: true, isMobile: true }]]) {
+    const t = `nhieu[${vp.name}]: `, page = await open(browser, vp, { reducedMotion: 'reduce', ...them });
+    await page.route(/docs\.google\.com/, r => r.abort());
+    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.forEach(r=>{const n=+r[12];if(n>0&&n<=60)r[9]='${BASE}assets/360/066/mo-hinh.glb?'+n});` }));
+    await page.goto(BASE + '?test3d#khong-gian-3d');
+    await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
+    const dem = () => page.evaluate(() => window.__g3d.modelNs());
+    const doi = async n => { let v = await dem(); for (let k = 0; k < 40 && !(v.length >= max - 2 && (!n || v.includes(n))); k++) { await page.waitForTimeout(500); v = await dem(); } return v; };
+    let v = await doi(); ok(t + '60 mô hình: chỉ tải một phần', v.length >= max - 2 && v.length <= max, v.join(','));
+    for (const n of [5, 30, 55]) { await page.evaluate(n => window.__g3d.api.focus(n), n); await settle(page); v = await doi(n); ok(t + `chọn ${n}: mô hình của nó hiện, không giữ quá ${max}`, v.includes(n) && v.length <= max, v.join(',')); }
+    ok(t + 'bộ nhớ hình được trả lại', await page.evaluate(m => window.__g3d.renderer.info.memory.textures <= m + 14, max), await page.evaluate(() => window.__g3d.renderer.info.memory.textures));
     ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
     await page.close();
   }
@@ -163,7 +182,8 @@ async function light(browser, vp) {
   const r = await page.evaluate(() => {
     const { scene, renderer, camera, THREE } = window.__g3d;
     renderer.render(scene, camera);
-    const calls = renderer.info.render.calls;
+    let mo = 0; scene.traverse(o => { if (o.userData.phapKhi) mo++; });
+    const calls = renderer.info.render.calls - mo;
     let lights = 0, orange = [], emissive = [];
     const bad = new THREE.Color('#E2671F');
     const near = (c, d) => Math.abs(c.r - d.r) + Math.abs(c.g - d.g) + Math.abs(c.b - d.b) < 0.02;
@@ -178,7 +198,7 @@ async function light(browser, vp) {
     });
     return { calls, lights, orange, emissive };
   });
-  ok(t + 'lượt vẽ toàn cảnh ≤ 20', r.calls <= 20, r.calls);
+  ok(t + 'lượt vẽ toàn cảnh ≤ 20, chưa kể mỗi mô hình một lượt', r.calls <= 20, r.calls);
   ok(t + 'đúng 3 đèn', r.lights === 3, r.lights);
   ok(t + 'không còn màu cam #E2671F', !r.orange.length, r.orange.join(','));
   ok(t + 'không vật liệu phát sáng', !r.emissive.length, r.emissive.join(','));
@@ -767,8 +787,8 @@ async function idleFrames(page, t, what) {
 async function perf(browser) {
   const t = 'perf: ', page = await open3d(browser, VIEWPORTS[0]);
   await page.evaluate(() => window.__g3d.api.overview()); await settle(page);
-  const calls = await page.evaluate(() => { const g = window.__g3d; g.renderer.render(g.scene, g.camera); return g.renderer.info.render.calls; });
-  ok(t + 'toàn cảnh ≤ 20 lượt vẽ', calls <= 20, calls);
+  const calls = await page.evaluate(() => { const g = window.__g3d; g.renderer.render(g.scene, g.camera); let mo = 0; g.scene.traverse(o => { if (o.userData.phapKhi) mo++; }); return g.renderer.info.render.calls - mo; });
+  ok(t + 'toàn cảnh ≤ 20 lượt vẽ, chưa kể mô hình', calls <= 20, calls);
   await find(page, '27'); await idleFrames(page, t, 'hồ sơ 027');
   await page.evaluate(() => window.__g3d.api.explore(1, 4)); await settle(page); await walkSettle(page); await idleFrames(page, t, 'khám phá');
   await page.evaluate(() => window.__g3d.api.focus(0)); await settle(page); await idleFrames(page, t, 'hồ sơ số 0');
@@ -886,6 +906,7 @@ async function motion(browser) {
   try {
     if (want('site')) await site(browser);
     if (want('xoay')) await xoay(browser);
+    if (want('nhieu')) await nhieu(browser);
     if (want('layout')) await layoutCheck(browser);
     if (want('legacy')) for (const vp of VIEWPORTS) await legacy(browser, vp);
     if (want('light')) for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await light(browser, vp);

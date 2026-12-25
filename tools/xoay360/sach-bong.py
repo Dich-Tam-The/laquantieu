@@ -51,6 +51,9 @@ if d2 > d1:   # bàn xoay chiều ngược lại: đảo thứ tự hình
 if max(d1, d2) < .25: print('CẢNH BÁO: các hình khớp nhau yếu, xem lại ảnh có đủ, đúng thứ tự không')
 print('bước góc', step.round(1).tolist(), 'tổng', step.sum().round(1))
 if not 290 < step.sum() < 430: print('CẢNH BÁO: tổng góc xa 360, có thể thiếu ảnh hoặc xoay không đều'); 
+if N != RA:   # ảnh chụp theo vạch chia đều: thân ít vân thì phép đo có lúc lệch hẳn, khi đó tin vạch bàn xoay
+    sai = np.abs(step - 360 / N) > 72 / N
+    if sai.any(): print('đo bước góc không chắc ở hình', (np.where(sai)[0] + 1).tolist(), '-> lấy theo vạch'); step[sai] = 360 / N
 step *= 360 / step.sum()
 phi = np.r_[0, np.cumsum(step)[:-1]]                                        # độ
 NB = 360 * PD
@@ -91,6 +94,13 @@ def gopn(q, w):
     for k in range(N): acc[:, cn[k]] += q[k] * w[k][..., None]; t[:, cn[k]] += w[k][..., None]
     return acc / np.maximum(t, 1e-6)
 def tin(E, T0, W): return lambda k, c: W[k] * np.exp(-((E[k] - T0[:, c[k]]).mean(2) / (.10 * T0[:, c[k]].mean(2) + .004)).clip(0) ** 2)
+def nenmau(T, tl):   # màu tre quanh mỗi điểm trên vân, trung bình rộng khoảng 60 độ
+    n = T.shape[1]; e = n // 6; g = cv2.blur(np.concatenate([T[:, -e:], T, T[:, :e]], 1), (e | 1, int(max(3, H * tl // 60)) | 1)); return g[:, e:-e]
+def tru(q, Sp, D, nm):   # trừ bóng nhưng không để tối hơn màu tre quanh đó (tiêu bóng loáng: trừ quá tay sẽ thành sọc đen); chỗ vốn tối như chữ, lỗ bấm thì giữ
+    e = (q - Sp) / D; ye, yn = e.mean(-1, keepdims=True), nm.mean(-1, keepdims=True); yq = (q / D).mean(-1, keepdims=True); m = .15 * yn + 1e-5
+    y = np.minimum(yq, SAN * yn); t = ((y - ye) / m + .5).clip(0, 1)            # chuyển dần, không để lại đường viền
+    return (e * (1 - t) + nm * (y / np.maximum(yn, 1e-5)) * t).clip(0, 1)
+SAN = .92
 T = gopn(QN, WN); mau = np.ones(3, np.float32)
 for vong in range(25):
     M = [T[:, c] for c in cn]; sx = bw(sum(m * u for m, u in zip(M, wn))) / s0
@@ -99,9 +109,9 @@ for vong in range(25):
     Sp = sy - D * sx; Sp = (Sp - np.percentile(Sp[:, mid], 15, axis=1)[:, None]).clip(0)
     # bóng là ánh đèn phản chiếu nên cả cây chỉ có một màu bóng
     big = Sp[60:-120, mid].reshape(-1, 3); big = big[big.mean(1) > np.percentile(big.mean(1), 85)]; mau = big.mean(0) / big.mean(); Sp = (Sp @ mau / (mau @ mau))[..., None] * mau
-    E = [((q - Sp) / D).clip(0, 1) for q in QN]; T0 = gopn(E, WN); f = tin(E, T0, WN); T = gopn(E, [f(k, cn) for k in range(N)])
+    nm = nenmau(T, UP / 4); E = [tru(q, Sp, D, nm[:, c]) for q, c in zip(QN, cn)]; T0 = gopn(E, WN); f = tin(E, T0, WN); T = gopn(E, [f(k, cn) for k in range(N)])
 print('màu bóng (xanh, lục, đỏ)', mau.round(2))
-cc = [cot(k) for k in range(N)]; TN = T; D, Sp = to(D)[..., None], to(Sp); E = moi(lambda k: ((Q[k] - Sp) / D).clip(0, 1)); T0 = gop(E, WV); f = tin(E, T0, WV); T = gop(E, moi(lambda k: f(k, cc))); mid = np.abs(np.degrees(th)) < 55
+to_v = lambda x: cv2.resize(x, (NB, H * UP), interpolation=cv2.INTER_LINEAR); cc = [cot(k) for k in range(N)]; TN = T; D, Sp = to(D)[..., None], to(Sp); nm = to_v(nenmau(TN, UP / 4)); E = moi(lambda k: tru(Q[k], Sp, D, nm[:, cc[k]])); T0 = gop(E, WV); f = tin(E, T0, WV); T = gop(E, moi(lambda k: f(k, cc))); mid = np.abs(np.degrees(th)) < 55
 
 # Màu chung theo ảnh chụp không bóng: độ sáng và độ đậm trung bình
 if a.mau:

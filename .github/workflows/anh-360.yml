@@ -36,7 +36,7 @@ jobs:
           key: birefnet-general-lite
       - if: steps.cho.outputs.ds != ''
         name: Cài công cụ
-        run: pip install -q rembg onnxruntime pillow pillow-heif numpy opencv-python-headless
+        run: pip install -q rembg==2.0.98 onnxruntime==1.32.0 pillow==13.0.0 pillow-heif==1.9.0 numpy==2.5.5 opencv-python-headless==5.1.0.95   # đúng bản đã thử
       - if: steps.cho.outputs.ds != ''
         name: Dựng
         run: python3 tools/xoay360/tu-dong.py dung
