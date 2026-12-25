@@ -22,6 +22,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('video'); ap.add_argument('so', type=int)
 for k in ('khung', 'ngon', 'vong'): ap.add_argument('--' + k, required=True)
 ap.add_argument('--anh', default=''); ap.add_argument('--khunganh', default=''); ap.add_argument('--giu', default='', help='số thứ tự ảnh chụp cần lưu làm ảnh rời, vd 3,7')
+ap.add_argument('--nguoc', action='store_true', help='dùng khi nét chữ, lỗ bấm đi từ trái sang phải trong video')
 ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
 ap.add_argument('--nguong', type=float, default=.38, help='độ ấm (đỏ trừ xanh, chia độ sáng) tối thiểu của tiêu khi bỏ đế')
 ap.add_argument('--ra', default='assets/360')
@@ -36,15 +37,19 @@ info = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-sho
 hdr = 'arib-std-b67' in info or 'smpte2084' in info
 vf = ('zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=pc,format=yuvj420p'
       if hdr else 'format=yuvj420p')
-subprocess.run(['ffmpeg', '-v', 'error', '-i', a.video, '-vf', vf, '-q:v', '2', tmp + '/%05d.jpg'], check=True)
-frames = sorted(glob.glob(tmp + '/*.jpg'))
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.video, '-frames:v', '1', tmp + '/k.jpg'], check=True)
+SC = 720 / Image.open(tmp + '/k.jpg').width   # đo góc trên bản thu nhỏ cho nhanh, chỉ lấy hình lớn của 36 khung được chọn
+def lay(select, name, pre=''):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.video, '-vf', f"select='{select}',{pre}{vf}", '-fps_mode', 'passthrough', '-q:v', '2', f'{tmp}/{name}%05d.jpg'], check=True)
+    return sorted(glob.glob(f'{tmp}/{name}[0-9]*.jpg'))
+small = lay(f'between(n,{f0},{f1 + 5})', 's', 'scale=720:-2,')
 
 # 1. Góc của từng khung hình
 def tip(i):
-    b = np.asarray(Image.open(frames[i]).convert('RGB').crop((box[0], ty0, box[2], ty1)), float)
+    b = np.asarray(Image.open(small[i - f0]).convert('RGB').crop([round(v * SC) for v in (box[0], ty0, box[2], ty1)]), float)
     m = np.clip((b[..., 0] - b[..., 2]).mean(0) - 25, 0, None)
     return (m * np.arange(m.size)).sum() / max(m.sum(), 1)
-t = np.arange(f0, min(f1 + 5, len(frames)))
+t = np.arange(f0, f0 + len(small))
 x = np.array([tip(i) for i in t])
 c, amp = (x.max() + x.min()) / 2, (x.max() - x.min()) / 2
 if amp < 6: raise SystemExit(f'Ngọn tiêu chỉ đảo {amp:.1f} điểm ảnh, không đủ để đo góc.')
@@ -54,9 +59,12 @@ if hi < lo: ph = np.where(t <= hi, -u, np.where(t <= lo, u, 2 * np.pi - u))
 else: ph = np.where(t <= lo, u, np.where(t <= hi, 2 * np.pi - u, 2 * np.pi + u))
 goc = np.polynomial.Polynomial.fit(t, ph, 8, w=np.abs(np.sin(ph)) + .03)
 g = np.linspace(t[0], t[-1], 20 * len(t)); q = np.maximum.accumulate(goc(g))
+print('lệch khớp góc', np.degrees(np.abs(goc(t) - ph) * np.abs(np.sin(ph))).max().round(1), 'độ')
 print(f'vòng đo được: {np.degrees(goc(f1) - goc(f0)):.0f}° (cần gần 360)')
 idx = [int(round(np.interp(goc(f0) + 2 * np.pi * k / N, q, g))) for k in range(N)]
 print('khung hình:', idx)
+if a.nguoc: idx = idx[:1] + idx[:0:-1]
+u36 = sorted(set(idx)); big = dict(zip(u36, lay('+'.join(f'eq(n,{i})' for i in u36), 'b')))
 
 # 2. Tách nền
 from rembg import new_session, remove
@@ -67,7 +75,7 @@ def cut(im):   # nhớ kết quả trong thư mục tạm, để chạy lại ph
     f = os.path.join(tempfile.gettempdir(), 'xoay360-' + hashlib.sha1(im.tobytes()).hexdigest() + '.png')
     if not os.path.exists(f): remove(im, session=ses).save(f)
     return Image.open(f).convert('RGBA')
-spin = [cut(Image.open(frames[i]).convert('RGB').crop(box)) for i in idx]
+spin = [cut(Image.open(big[i]).convert('RGB').crop(box)) for i in idx]
 abox = ints(a.khunganh)
 still = [cut(Image.open(p).convert('RGB').crop(abox or None)) for p in a.anh.split(',') if p]
 
@@ -80,7 +88,7 @@ if base.size:
     A = A.copy(); A[:, y:] = M
     if fixed: print('đã vá viền đế ở hình', fixed)
     for i in range(N):
-        im = Image.open(frames[idx[i]]).convert('RGB').crop(box); z = np.array(spin[i])
+        im = Image.open(big[idx[i]]).convert('RGB').crop(box); z = np.array(spin[i])
         z[y:, :, :3] = np.asarray(im)[y:]; z[..., 3] = A[i]; spin[i] = Image.fromarray(z)
 
 # 3. Màu: độ sáng theo phân bố của ảnh chụp, sắc độ nhân một hệ số mỗi trục (không chỉnh riêng từng kênh, sẽ ám màu)
@@ -138,6 +146,7 @@ def no_base(im):
     yb = int(np.median(core)); g = h // 60; cols = np.arange(mid - int(half * .85), mid + int(half * .85))
     bot = np.array([yb - g + step(m[yb - g - e:yb + g + e, c])[e:-e].argmax() for c in cols]); P = fit(cols, bot, 2)
     if P[0] > 0: P = np.array([0, 0, np.median(bot)])
+    P[2] -= h / 350   # lùi vào một chút cho khỏi dính vệt đế
     # hai cạnh: ở mỗi hàng, chỗ độ ấm đổi mạnh nhất quanh bề ngang ngay trên đế
     rows = np.arange(foot - h // 50, yb - e); g = h // 80
     left = np.array([l0 - g + step(-m[y, max(0, l0 - g - e):l0 + g + e])[e:-e].argmax() for y in rows])
@@ -154,7 +163,7 @@ def no_base(im):
     n = 2 * (h // 130) + 1
     W = Image.fromarray((warm * 255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(n)).filter(ImageFilter.MinFilter(n))
     W = np.asarray(W.filter(ImageFilter.GaussianBlur(h / 500))) / 255.
-    core_in = np.minimum(np.minimum(X - xl, xr - X) - half * .3, np.polyval(P, X) - Y)   # phần lõi luôn giữ
+    core_in = np.minimum(np.minimum(X - xl, xr - X) - half * .3, np.polyval(P, X) - h / 200 - Y)   # phần lõi luôn giữ
     y0 = foot - h // 50; k = np.clip(inside + .5, 0, 1) * np.maximum(np.clip(W * 2 - .5, 0, 1), np.clip(core_in, 0, 1)); k[:y0] = 1
     z[..., 3] = (al * k).round(); return Image.fromarray(z)
 if a.bo_de: spin, still = [no_base(im) for im in spin], [no_base(im) for im in still]
