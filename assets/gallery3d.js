@@ -152,26 +152,33 @@ export function mount(root, items, opts = {}) {
   const tag3 = (k, m) => { m.userData.k = k; return m; };
   function floorLabel(text, r) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192;
-    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 192); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '400 104px "Newsreader", Georgia, serif'; g.fillText(text, 512, 100);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.49), tag3('label', new THREE.MeshBasicMaterial({ color: C.label, map: tex, transparent: true, depthWrite: false, opacity: 0, fog: false })));
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;   // chỉ dùng làm độ trong (một kênh): nhiễu canvas không thể ra màu
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.49), tag3('label', new THREE.MeshBasicMaterial({ color: C.label, alphaMap: tex, transparent: true, depthWrite: false, opacity: 0, fog: false })));
     m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, r - 0.72); return m;
   }
   let labels = [];
+  /* Kết cấu tính thẳng ra điểm ảnh, KHÔNG qua canvas: Safari trên iPhone (chống theo dõi) và vài trình duyệt khác
+     chèn nhiễu màu vào ảnh đọc từ canvas, hiện thành đốm hồng, tím, xanh trên bệ và sàn. */
+  function dataTex(data, w, h, srgb = true) {
+    const t = new THREE.DataTexture(data, w, h);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  }
+  // Đốm sáng tròn: trắng, độ trong theo khoảng cách tới tâm (0 ở tâm, 1 ở mép)
+  function radialTex(N, f) {
+    const d = new Uint8Array(N * N * 4).fill(255);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const r = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2);
+      d[(y * N + x) * 4 + 3] = r >= 1 ? 0 : Math.round(f(r) * 255);
+    }
+    return dataTex(d, N, N);
+  }
   /* Vùng sáng dưới pháp khí đang chọn: một vệt sáng mềm trên sàn như ánh đèn rọi tán xạ, tắt dần về 0 ở mép
      (hàm cos nâng lên mũ, không có bước nhảy), không có tia, không có nón sáng. Không phải đèn thật. */
   const SPOT_A = 0.22;
-  const spotTex = (() => {
-    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
-    const g = c.getContext('2d'), img = g.createImageData(N, N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const r = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2), a = r >= 1 ? 0 : Math.pow(0.5 + 0.5 * Math.cos(Math.PI * r), 1.6);
-      const k = (y * N + x) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(a * 255);
-    }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
+  const spotTex = radialTex(256, r => Math.pow(0.5 + 0.5 * Math.cos(Math.PI * r), 1.6));
   const marker = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tag3('spot', new THREE.MeshBasicMaterial({ map: spotTex, color: C.spot, transparent: true, opacity: 0,
     depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.name = 'spot'; marker.renderOrder = 1; scene.add(marker);
@@ -179,14 +186,7 @@ export function mount(root, items, opts = {}) {
   /* ---------- Đèn rọi từng trụ ----------
      Mỗi trụ có một vũng sáng ấm trên sàn (một lớp phẳng cộng sáng, không phải đèn thật, nên nhẹ máy).
      Độ sáng theo trạng thái trụ: đang mọc lên thì sáng dần, rê chuột / chọn thì sáng hơn, ngoài gian đang xem thì tắt bớt. */
-  const glowTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)');
-    gr.addColorStop(0.7, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
+  const glowTex = radialTex(128, r => r < 0.35 ? 1 - 0.45 * r / 0.35 : r < 0.7 ? 0.55 - 0.41 * (r - 0.35) / 0.35 : 0.14 * (1 - r) / 0.3);
   const POOL = new THREE.Color(C.pool);  // pha giữa vàng ấm và ngà, không tươi
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
@@ -214,33 +214,38 @@ export function mount(root, items, opts = {}) {
   }
 
   /* ---------- Kiến trúc: sàn đá, ba rãnh, tường gỗ thấp có hắt sáng chân tường ---------- */
-  // Kết cấu đá tự nhiên: hạt nhỏ và các mảng loang lớn, tạo bằng canvas (không tải tệp)
+  // Kết cấu đá tự nhiên: hạt nhỏ và các mảng loang lớn, tính bằng số (không tải tệp)
   function stoneTex(seed, base, amp, warm) {
-    const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
-    const g = c.getContext('2d'), im = g.createImageData(N, N); let x = seed;
-    const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < N * N; i++) {
-      const v = base + (rn() - 0.5) * amp;
-      im.data[i * 4] = v * (warm ? 1.02 : 1); im.data[i * 4 + 1] = v * (warm ? 0.99 : 1); im.data[i * 4 + 2] = v * (warm ? 0.86 : 1); im.data[i * 4 + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
+    const N = 512, d = new Uint8ClampedArray(N * N * 4), px = new Float32Array(N * N * 3), W = warm ? [1.02, 0.99, 0.86] : [1, 1, 1], LIGHT = [255, 240, 220];
+    let x = seed; const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N * N; i++) { const v = base + (rn() - 0.5) * amp; for (let c = 0; c < 3; c++) px[i * 3 + c] = v * W[c]; }
     for (let k = 0; k < 70; k++) {
-      const px = rn() * N, py = rn() * N, r = 20 + rn() * 90, dark = rn() < 0.55;
-      const gr = g.createRadialGradient(px, py, 0, px, py, r);
-      gr.addColorStop(0, dark ? 'rgba(0,0,0,.10)' : 'rgba(255,240,220,.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.fillRect(px - r, py - r, r * 2, r * 2);
+      const cx = rn() * N, cy = rn() * N, r = 20 + rn() * 90, dark = rn() < 0.55;
+      for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(N, cy + r); y++) for (let u = Math.max(0, Math.floor(cx - r)); u < Math.min(N, cx + r); u++) {
+        const q = 1 - Math.hypot(u + 0.5 - cx, y + 0.5 - cy) / r; if (q <= 0) continue;
+        const a = (dark ? 0.10 : 0.05) * q, j = (y * N + u) * 3;
+        for (let c = 0; c < 3; c++) px[j + c] = px[j + c] * (1 - a) + (dark ? 0 : LIGHT[c] * q * a);
+      }
     }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+    for (let i = 0; i < N * N; i++) { for (let c = 0; c < 3; c++) d[i * 4 + c] = px[i * 3 + c]; d[i * 4 + 3] = 255; }
+    const t = dataTex(new Uint8Array(d.buffer), N, N, warm); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
   }
-  const stoneMap = stoneTex(7, 150, 34, true); stoneMap.colorSpace = THREE.SRGBColorSpace;
+  const stoneMap = stoneTex(7, 150, 34, true);
   const stoneRough = stoneTex(11, 205, 60, false);
   // Vân gỗ dọc, mờ, không hoa văn: các thớ sáng tối rất nhẹ trên nền gỗ nâu đen
   const woodTex = (() => {
-    const W = 1024, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'); let x = 3; const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = 'rgb(116,108,82)'; g.fillRect(0, 0, W, H);
-    for (let k = 0; k < 420; k++) { const px = rn() * W, w = 1 + rn() * 6; g.fillStyle = rn() < 0.5 ? `rgba(0,0,0,${0.05 + rn() * 0.12})` : `rgba(255,236,210,${0.03 + rn() * 0.05})`; g.fillRect(px, 0, w, H); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const W = 1024, d = new Uint8ClampedArray(W * 4), px = new Float32Array(W * 3), LIGHT = [255, 236, 210];   // thớ dọc: một hàng điểm là đủ
+    let x = 3; const rn = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < W; i++) { px[i * 3] = 116; px[i * 3 + 1] = 108; px[i * 3 + 2] = 82; }
+    for (let k = 0; k < 420; k++) {
+      const p = rn() * W, e = p + 1 + rn() * 6, dark = rn() < 0.5, a = dark ? 0.05 + rn() * 0.12 : 0.03 + rn() * 0.05;
+      for (let i = Math.floor(p); i < Math.min(W, e); i++) {
+        const q = a * (Math.min(i + 1, e) - Math.max(i, p));   // phần điểm ảnh bị thớ phủ
+        for (let c = 0; c < 3; c++) px[i * 3 + c] = px[i * 3 + c] * (1 - q) + (dark ? 0 : LIGHT[c] * q);
+      }
+    }
+    for (let i = 0; i < W; i++) { for (let c = 0; c < 3; c++) d[i * 4 + c] = px[i * 3 + c]; d[i * 4 + 3] = 255; }
+    const t = dataTex(new Uint8Array(d.buffer), W, 1); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
   })();
   // Dải màu theo đỉnh (vertex color) cho lớp cộng sáng: đậm ở nguồn sáng giấu, nhạt dần theo bình phương, không có mép cứng
   function fade(geo, f) {
@@ -1078,7 +1083,7 @@ export function mount(root, items, opts = {}) {
     items: () => list.map(d => ({ ...d })),
     // Độ sáng vùng sáng dưới pháp khí chọn dọc bán kính (từ tâm ra mép, 64 mẫu, đọc từ chính ảnh tô)
     spotProfile() {
-      const c = spotTex.image, N = c.width, d = c.getContext('2d').getImageData(0, N / 2, N, 1).data, profile = [];
+      const c = spotTex.image, N = c.width, d = c.data.subarray(N * N * 2, N * N * 2 + N * 4), profile = [];
       for (let k = 0; k < 64; k++) { const x = Math.min(N - 1, Math.round(N / 2 + k * (N / 2 - 1) / 63)); profile.push(d[x * 4 + 3] / 255); }
       return { profile, opacity: marker.material.opacity, visible: marker.visible };
     },
