@@ -64,7 +64,7 @@ Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 
 
 Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 157 dòng (nay script tự thêm khi có cây mới), tên ở cột B dẫn tới thư mục ảnh của từng cây.
 
-**Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục, dòng hay link ảnh nào.
+**Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục, dòng hay link điền tay nào.
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
 2. Bấm **+** cạnh “Tệp” → **Tập lệnh**, đặt tên `Anh360`, xoá nội dung mẫu, dán toàn bộ tệp script, bấm **Lưu**.
@@ -72,6 +72,8 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 3. Chọn hàm `anh360CaiDat` trên thanh công cụ → **Chạy** → cấp quyền khi Google hỏi (Google có thể báo “ứng dụng chưa được xác minh”: bấm Nâng cao → Đi tới… vì đây là script của chính bạn).
 
 Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một lần; trên bảng tính có thêm menu **Ảnh 360 → Đồng bộ… ngay**. Không cần nhập tệp `docs/bang-anh-360.xlsx` nữa (tệp này vẫn dùng được nếu muốn xem trước cấu trúc).
+
+**Tự động dựng ảnh 360 từ thư mục Drive:** bỏ vào thư mục của cây đúng **12 ảnh** quanh thân (chụp lần lượt theo vạch bàn xoay, ảnh 1 có hàng lỗ bấm quay vào máy), có thể thêm ảnh 13 (miệng ống) và 14 (gốc tiêu). Script ghi cây đó vào trang `HangCho360`; workflow “Dựng ảnh 360” trên GitHub ([`anh-360.yml`](../.github/workflows/anh-360.yml), chỉ chạy trên `main`) tách nền, khử bóng, dựng 36 góc và mô hình Phòng 3D; xong thì script tự điền link vào trang Anh360 và cột J, L của Sheet1. Link do người điền tay được giữ nguyên. Cột “Trạng thái” của `HangCho360` cho biết cây đang ở bước nào. Muốn làm lại: thay ảnh trong thư mục.
 
 | Cột | Nội dung | Ai điền |
 |---|---|---|

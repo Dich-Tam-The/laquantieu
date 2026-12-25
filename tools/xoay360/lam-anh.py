@@ -7,18 +7,52 @@ Cách chụp
   - Bàn xoay chia 12 vạch, mỗi vạch một ảnh, xoay một chiều. Máy và đèn đứng yên cả vòng.
   - Ảnh số 1: hàng lỗ bấm quay thẳng vào máy. Các ảnh xếp theo tên tệp.
   - Cây tiêu đứng dọc, cao gần kín khung hình. Dùng ảnh gốc (lấy từ Drive), không dùng ảnh gửi qua chat.
-  - Thư mục chỉ có 12 ảnh này; ảnh hai đầu để riêng và truyền qua --mieng, --goc (xem mo-hinh.py).
+  - Thư mục chỉ có 12 ảnh này; ảnh hai đầu để riêng và truyền qua --mieng, --goc: chỉ ghi tên tệp
+    thì tự tìm vòng (hàng lỗ bấm hướng lên trên ảnh), hoặc ghi rõ toạ độ như trong mo-hinh.py.
 
 Kết quả ở assets/360/<số>/: 01.webp … 36.webp, anh-1.webp (chính diện), mo-hinh.glb.
 """
-import argparse, os, shutil, subprocess, sys, tempfile
+import argparse, os, re, shutil, subprocess, sys, tempfile
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('anh'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--khung', default='', help='X0,Y0,X1,Y1 quanh cây tiêu và đế; bỏ trống thì tự tìm')
 ap.add_argument('--giu-de', action='store_true', help='không xoá đế'); ap.add_argument('--mau', default='', help='ảnh tách nền để lấy màu; thường không cần')
 ap.add_argument('--mat', default='0', help='xem mo-hinh.py; 0 khi ảnh số 1 chụp chính diện hàng lỗ bấm')
 ap.add_argument('--cao', default='2400'); ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default='')
-a = ap.parse_args(); D = os.path.dirname(os.path.abspath(__file__)); tam = tempfile.mkdtemp(prefix='tieu-')
+a = ap.parse_args()
+def tim_vong(f):
+    """Ảnh chụp thẳng một đầu tiêu -> 'ảnh,tâm và bán kính ngoài,tâm và bán kính lòng ống,90'; không chắc thì trả về rỗng."""
+    import cv2, numpy as np
+    from PIL import Image, ImageOps
+    try: import pillow_heif; pillow_heif.register_heif_opener()
+    except ImportError: pass
+    im = ImageOps.exif_transpose(Image.open(f)).convert('RGB'); k = 1400 / max(im.size); z = np.asarray(im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)).astype(np.float32)
+    g = cv2.GaussianBlur(z.mean(2), (0, 0), 1.5); am = cv2.GaussianBlur((z[..., 0] - z[..., 2]) / (z.max(2) + 25), (0, 0), 1.5); H, W = g.shape; t = np.linspace(0, 2 * np.pi, 120, endpoint=False); sn, cs = np.sin(t), np.cos(t)
+    def vong(A, x, y, r): return A[(y + r * cs).round().astype(int).clip(0, H - 1), (x + r * sn).round().astype(int).clip(0, W - 1)]
+    # lòng ống: vòng tối, viền ngay ngoài sáng và ấm màu tre ở mọi phía
+    tot = (0, None)
+    c0 = cv2.HoughCircles(g.clip(0, 255).astype(np.uint8), cv2.HOUGH_GRADIENT, 1.5, 12, param1=90, param2=28, minRadius=16, maxRadius=260)
+    for x, y, r in ([] if c0 is None else c0[0][:200]):
+        for q in np.geomspace(16, max(r * 1.1, 17), 30):   # mỗi tâm thử mọi bán kính
+            ngoai, trong = vong(g, x, y, q * 1.13), vong(g, x, y, q * .82)
+            d = np.percentile(ngoai - trong, 15); w = np.percentile(vong(am, x, y, q * 1.15), 15)
+            if w > .16 and np.median(trong) < 75 and d * np.sqrt(q) > tot[0]: tot = (d * np.sqrt(q), (x, y, q))
+    if not tot[1]: return ''
+    def tinh(x, y, r, lo, hi, buoc, dau):   # chỉnh tâm, bán kính để viền nét nhất
+        best = (-1e9, None)
+        for R in np.arange(lo, hi, buoc):
+            for ox in np.arange(-.12, .121, .03) * r:
+                for oy in np.arange(-.12, .121, .03) * r:
+                    d = np.abs(np.stack([vong(z[..., c], x + ox, y + oy, R * 1.03) - vong(z[..., c], x + ox, y + oy, R * .97) for c in range(3)])).sum(0) if not dau else vong(g, x + ox, y + oy, R * 1.05) - vong(g, x + ox, y + oy, R * .95)
+                    v = np.percentile(d, 35)
+                    if v > best[0]: best = (v, (x + ox, y + oy, R))
+        return best
+    x, y, r = tot[1]; _, (x, y, r) = tinh(x, y, r, r * .9, r * 1.12, max(1, r * .02), True); v, (X, Y, R) = tinh(x, y, r, r * 1.4, r * 3.7, max(1, r * .03), False)
+    return ','.join([f, *(f'{q / k:.0f}' for q in (X, Y, R, x, y, r)), '90']) if v > 25 and X - R > 0 and Y - R > 0 and X + R < W and Y + R < H else ''
+for t_ in ('mieng', 'goc'):
+    v_ = getattr(a, t_)
+    if v_ and not re.search(r',[\d.]+,(\?|-?[\d.]+)$', v_): v_ = tim_vong(v_); print('vòng tìm được ở', t_, v_.split(',')[1:] or '(không rõ, bỏ qua)'); setattr(a, t_, v_)
+D = os.path.dirname(os.path.abspath(__file__)); tam = tempfile.mkdtemp(prefix='tieu-')
 def chay(ten, *v): print('==', ten, flush=True); subprocess.run([sys.executable, '-W', 'ignore', os.path.join(D, ten), *v], check=True)
 them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]
 try:

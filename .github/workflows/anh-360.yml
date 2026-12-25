@@ -1,0 +1,51 @@
+# Tự động dựng ảnh xoay 360° và mô hình Phòng 3D từ 12 ảnh trên Google Drive.
+# Bảng tính ghi cây đủ ảnh vào trang HangCho360 (tools/anh360-apps-script.gs); việc này 15 phút xem một lần.
+# Chạy tay: tab Actions → "Dựng ảnh 360" → Run workflow.
+name: Dựng ảnh 360
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anh-360
+  cancel-in-progress: false
+
+jobs:
+  dung:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - id: cho
+        name: Có cây nào đang chờ không
+        run: echo "ds=$(python3 tools/xoay360/tu-dong.py liet-ke)" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.cho.outputs.ds != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: steps.cho.outputs.ds != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.u2net
+          key: birefnet-general-lite
+      - if: steps.cho.outputs.ds != ''
+        name: Cài công cụ
+        run: pip install -q rembg onnxruntime pillow pillow-heif numpy opencv-python-headless
+      - if: steps.cho.outputs.ds != ''
+        name: Dựng
+        run: python3 tools/xoay360/tu-dong.py dung
+      - if: steps.cho.outputs.ds != ''
+        name: Đưa lên website
+        run: |
+          git add -A assets/360
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Dựng ảnh 360 tự động từ Drive"
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done; exit 1
