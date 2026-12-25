@@ -16,7 +16,7 @@ Chỉ lưu hình tách nền vào --lon, bước sau là sach-bong.py. Dùng lam
 Góc tính từ ngọn tiêu: cây hơi nghiêng nên khi bàn xoay đều, ngọn đi theo hình sin.
 Cây dựng thẳng tuyệt đối thì không đo được cách này, script sẽ dừng và báo.
 """
-import argparse, glob, hashlib, os, subprocess, tempfile
+import argparse, glob, hashlib, os, subprocess, sys, tempfile
 import cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageFilter
@@ -85,13 +85,17 @@ if not ANH:
     u36 = sorted(set(idx)); big = dict(zip(u36, lay('+'.join(f'eq(n,{i})' for i in u36), 'b')))
 
 # 2. Tách nền
+# Mỗi ảnh tách trong một tiến trình riêng: chạy nhiều ảnh trong cùng tiến trình thì bộ nhớ dồn lên hơn 12 GB, máy GitHub (16 GB) bị tắt giữa chừng
+TACH = """import sys, onnxruntime as ort
+from PIL import Image
 from rembg import new_session, remove
-import onnxruntime as ort
-o = ort.SessionOptions(); o.enable_cpu_mem_arena = False   # đỡ tốn bộ nhớ
-ses = new_session('birefnet-general-lite', sess_options=o)
+o = ort.SessionOptions(); o.enable_cpu_mem_arena = False
+remove(Image.open(sys.argv[1]), session=new_session('birefnet-general-lite', sess_options=o)).save(sys.argv[2])"""
 def cut(im):   # nhớ kết quả trong thư mục tạm, để chạy lại phần chỉnh màu không phải tách nền lại
     f = os.path.join(tempfile.gettempdir(), 'xoay360-' + hashlib.sha1(im.tobytes()).hexdigest() + '.png')
-    if not os.path.exists(f): remove(im, session=ses).save(f)
+    if not os.path.exists(f):
+        im.save(f + '.vao.png', compress_level=1); subprocess.run([sys.executable, '-W', 'ignore', '-c', TACH, f + '.vao.png', f + '.ra.png'], check=True)
+        os.remove(f + '.vao.png'); os.replace(f + '.ra.png', f)
     return Image.open(f).convert('RGBA')
 def min_vien(im):   # ảnh lớn: viền tách nền bị thô, bám lại theo mép thật của ảnh (guided filter)
     z = np.array(im); g = z_goc[id(im)]; g = np.asarray(g.convert('L'), np.float32) / 255; m = z[..., 3].astype(np.float32) / 255; k = max(3, z.shape[0] // 350) * 2 + 1
