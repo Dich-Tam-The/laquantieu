@@ -15,13 +15,15 @@ Cây dựng thẳng tuyệt đối thì không đo được cách này, script s
 """
 import argparse, glob, hashlib, os, subprocess, tempfile
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 N = 36
 ap = argparse.ArgumentParser()
 ap.add_argument('video'); ap.add_argument('so', type=int)
 for k in ('khung', 'ngon', 'vong'): ap.add_argument('--' + k, required=True)
 ap.add_argument('--anh', default=''); ap.add_argument('--khunganh', default=''); ap.add_argument('--giu', default='', help='số thứ tự ảnh chụp cần lưu làm ảnh rời, vd 3,7')
+ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
+ap.add_argument('--nguong', type=float, default=.38, help='độ ấm (đỏ trừ xanh, chia độ sáng) tối thiểu của tiêu khi bỏ đế')
 ap.add_argument('--ra', default='assets/360')
 a = ap.parse_args()
 ints = lambda s: [int(x) for x in s.split(',') if x]
@@ -50,10 +52,10 @@ u = np.arccos(np.clip((x - c) / amp, -1, 1))          # 0 ở phía phải, pi �
 hi, lo = t[x.argmax()], t[x.argmin()]
 if hi < lo: ph = np.where(t <= hi, -u, np.where(t <= lo, u, 2 * np.pi - u))
 else: ph = np.where(t <= lo, u, np.where(t <= hi, 2 * np.pi - u, 2 * np.pi + u))
-fit = np.polynomial.Polynomial.fit(t, ph, 8, w=np.abs(np.sin(ph)) + .03)
-g = np.linspace(t[0], t[-1], 20 * len(t)); q = np.maximum.accumulate(fit(g))
-print(f'vòng đo được: {np.degrees(fit(f1) - fit(f0)):.0f}° (cần gần 360)')
-idx = [int(round(np.interp(fit(f0) + 2 * np.pi * k / N, q, g))) for k in range(N)]
+goc = np.polynomial.Polynomial.fit(t, ph, 8, w=np.abs(np.sin(ph)) + .03)
+g = np.linspace(t[0], t[-1], 20 * len(t)); q = np.maximum.accumulate(goc(g))
+print(f'vòng đo được: {np.degrees(goc(f1) - goc(f0)):.0f}° (cần gần 360)')
+idx = [int(round(np.interp(goc(f0) + 2 * np.pi * k / N, q, g))) for k in range(N)]
 print('khung hình:', idx)
 
 # 2. Tách nền
@@ -116,7 +118,48 @@ spin = [upright(im, K[i], F, C.mean() - C[i]) for i, im in enumerate(spin)]
 print('còn nghiêng nhiều nhất', max(abs(np.degrees(np.arctan(axis(im)[0]))) for im in spin).round(2), 'độ')
 still = [upright(im, *axis(im)[::2]) for im in still]
 
-# 5. Cắt sát, cùng một khung cho mọi góc
+# 5. Bỏ đế: ở chỗ gốc tiêu cắm lên đế, tiêu màu ấm còn đế màu xám
+def fit(t, v, deg):   # khớp đa thức, bỏ dần điểm lệch
+    ok = np.ones(len(t), bool)
+    for _ in range(6):
+        p = np.polyfit(t[ok], v[ok], deg); d = np.abs(np.polyval(p, t) - v); ok = d <= max(1.5, 2 * np.median(d))
+    return p
+def no_base(im):
+    foot = int(axis(im)[2]); z = np.array(im); h, w = z.shape[:2]; al = z[..., 3]
+    rgb = np.asarray(im.convert('RGB').filter(ImageFilter.GaussianBlur(h / 700))).astype(float)
+    m = (rgb[..., 0] - rgb[..., 2]) / (rgb.max(2) + 25) * (al / 255.)   # độ ấm, chia độ sáng nên đèn mạnh yếu đều như nhau
+    e = max(3, h // 280)
+    def step(v):   # chênh lệch trung bình e điểm trước và e điểm sau
+        c = np.cumsum(np.r_[0, v]); i = np.arange(e, len(v) - e); o = np.zeros(len(v)); o[i] = (c[i] - c[i - e] - c[i + e] + c[i]) / e; return o
+    r = np.where(al[foot - h // 50] > 128)[0]; l0, r0 = r[0], r[-1]; mid, half = (l0 + r0) // 2, (r0 - l0) // 2
+    # đáy: ở mỗi cột, chỗ độ ấm tụt mạnh nhất; đoán trước bằng các cột giữa
+    lo, hi = foot, min(h, foot + h // 14)
+    core = np.array([lo + np.where(m[lo:hi, c] > a.nguong)[0].max(initial=0) for c in range(mid - half // 3, mid + half // 3)])
+    yb = int(np.median(core)); g = h // 60; cols = np.arange(mid - int(half * .85), mid + int(half * .85))
+    bot = np.array([yb - g + step(m[yb - g - e:yb + g + e, c])[e:-e].argmax() for c in cols]); P = fit(cols, bot, 2)
+    if P[0] > 0: P = np.array([0, 0, np.median(bot)])
+    # hai cạnh: ở mỗi hàng, chỗ độ ấm đổi mạnh nhất quanh bề ngang ngay trên đế
+    rows = np.arange(foot - h // 50, yb - e); g = h // 80
+    left = np.array([l0 - g + step(-m[y, max(0, l0 - g - e):l0 + g + e])[e:-e].argmax() for y in rows])
+    right = np.array([r0 - g + step(m[y, r0 - g - e:r0 + g + e])[e:-e].argmax() for y in rows])
+    LP, RP = fit(rows, left, 1), fit(rows, right, 1)
+    Y, X = np.mgrid[0:h, 0:w].astype(float)
+    xl, xr = np.polyval(LP, Y), np.polyval(RP, Y)
+    rr = half * .22; c = np.clip(np.maximum(xl + rr - X, X - xr + rr), 0, rr)   # bo tròn hai góc đáy
+    inside = np.minimum(np.minimum(X - xl, xr - X), np.polyval(P, X) - (rr - np.sqrt(rr**2 - c**2)) * .7 - Y)
+    # gọt nốt vệt đế ở hai góc: ngưỡng riêng từng cột, giữa màu mắt tre và màu đế ngay bên dưới; rồi lấp khe tối
+    bead = np.median(m[foot:yb - e, mid - half // 2:mid + half // 2]); under = np.median(m[yb + g // 2:yb + 2 * g], 0)
+    under = np.convolve(np.pad(under, 7, 'edge'), np.ones(15) / 15, 'valid')
+    warm = m > np.minimum(under + .45 * (bead - under), bead * .9)
+    n = 2 * (h // 130) + 1
+    W = Image.fromarray((warm * 255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(n)).filter(ImageFilter.MinFilter(n))
+    W = np.asarray(W.filter(ImageFilter.GaussianBlur(h / 500))) / 255.
+    core_in = np.minimum(np.minimum(X - xl, xr - X) - half * .3, np.polyval(P, X) - Y)   # phần lõi luôn giữ
+    y0 = foot - h // 50; k = np.clip(inside + .5, 0, 1) * np.maximum(np.clip(W * 2 - .5, 0, 1), np.clip(core_in, 0, 1)); k[:y0] = 1
+    z[..., 3] = (al * k).round(); return Image.fromarray(z)
+if a.bo_de: spin, still = [no_base(im) for im in spin], [no_base(im) for im in still]
+
+# 6. Cắt sát, cùng một khung cho mọi góc
 bb = np.array([im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox() for im in spin])
 b = (max(0, bb[:, 0].min() - 8), max(0, bb[:, 1].min() - 8), min(spin[0].width, bb[:, 2].max() + 8), min(spin[0].height, bb[:, 3].max() + 8))
 k = min(1.5, 1600 / (b[3] - b[1]))
