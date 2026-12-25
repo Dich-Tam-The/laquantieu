@@ -135,28 +135,56 @@ def upright(im, k, foot, dx=0):
 from multiprocessing import get_context
 def chia(f, *v):   # chia việc cho các nhân máy
     with ProcessPoolExecutor(min(4, os.cpu_count()), mp_context=get_context('fork')) as p: return list(p.map(f, *v))
-def khe(im):
+def khe(im, vung=None):
     """Đường bóng tối ở chỗ gốc tiêu đặt lên đế: cung hơi võng xuống, có thể nghiêng, tối hơn cả phía trên lẫn phía dưới. im đã dựng thẳng.
-    Trả về độ rõ, hàng ở giữa, độ võng, độ nghiêng, tâm, nửa bề ngang."""
+    vung: chỉ tìm giữa hai hàng này. Trả về độ rõ, hàng ở giữa, độ võng, độ nghiêng, tâm, nửa bề ngang."""
     z = np.asarray(im).astype(np.float32); h = len(z); al = z[..., 3] > 128; n = al.sum(1); L = cv2.GaussianBlur(z[..., :3].mean(2), (0, 0), h / 1500)
     r = np.where(n)[0]; y0 = int(r[0] + len(r) * .4); w = np.where(n[y0:] > 1.6 * np.median(n[r[0]:y0]))[0]
     if not w.size: return 0, 0, 0, 0, 0, 0
     foot = y0 + int(w[0]); c = np.where(al[foot - h // 40:foot - h // 80].mean(0) > .5)[0]
     if c.size < 20: return 0, 0, 0, 0, 0, 0
     mid, half = (c[0] + c[-1]) / 2, (c[-1] - c[0]) / 2; e = h // 160; D = np.log(L + 8); v = np.full_like(L, -99); v[e:-e] = np.minimum(D[:-2 * e], D[2 * e:]) - D[e:-e]
-    xs = np.arange(int(mid - half * .85), int(mid + half * .85), 2); t = (xs - mid) / half; best = (-9, 0, 0, 0); ys = np.arange(foot - h // 80, min(h, foot + h // 16))[:, None]
+    xs = np.arange(int(mid - half * .85), int(mid + half * .85), 2); t = (xs - mid) / half; best = (-9, 0, 0, 0); ys = np.arange(*(vung or (foot - h // 80, min(h, foot + h // 16))))[:, None]
     for ngh in np.linspace(-.24, .24, 9):
         for vong in np.linspace(.05, .5, 7):
             o = vong * half * (1 - np.sqrt(1 - t ** 2)) - ngh * half * t
             q = np.percentile(v[np.clip((ys - o[None]).round().astype(int), 0, h - 1), xs[None]], 25, axis=1); b_ = int(q.argmax())
             if q[b_] > best[0]: best = (float(q[b_]), int(ys[b_, 0]), vong, ngh)
     return (*best, mid, half)
-def cat_khe(im, y, vong, ngh, mid, half):   # bỏ mọi thứ dưới đường bóng; hai bên nối thẳng từ chỗ thân còn thoáng xuống mép gốc
-    z = np.array(im); h, w = z.shape[:2]; y1 = int(y - (vong + abs(ngh)) * half - h / 25); c = np.where(np.median(z[y1 - h // 100:y1, :, 3], 0) > 128)[0]; l, r = c[0], c[-1]
-    X = np.arange(w, dtype=float); t = np.clip((X - mid) / half, -1, 1); Y = np.arange(h, dtype=float)[:, None]
-    day = y - h / 900 - vong * half * (1 - np.sqrt(1 - t ** 2)) + ngh * half * t
-    f = np.clip((Y - y1) / (h / 50), 0, 1); xl = l + f * (min(l, mid - .9 * half) - l); xr = r + f * (max(r, mid + .9 * half) - r)   # gốc loe thì mép loe theo
-    k = np.clip(day[None] - Y + .5, 0, 1); k[y1:] *= np.clip(np.minimum(X[None] - xl, xr - X[None]) + 1, 0, 1)[y1:]; z[..., 3] = (z[..., 3] * k).round(); return Image.fromarray(z)
+def lech_may():   # máy xê dịch lên xuống bao nhiêu so với ảnh đầu, đo trên phông nền ở phía trên
+    g = []
+    for f in ds:
+        i = mo(f).convert('L'); g.append(np.asarray(i.resize((i.width // 4, i.height // 4))).astype(np.float32)[:i.height * 35 // 400])
+    w = cv2.createHanningWindow(g[0].shape[::-1], cv2.CV_32F); return np.array([cv2.phaseCorrelate(g[0], q, w)[0][1] * 4 for q in g])
+def theo_vong(y, d, h):
+    """Bàn xoay đều nên gốc tiêu đi theo đường tròn: hàng = a + b.cos + c.sin + độ xê dịch của máy. Trả về hàng dự đoán và ảnh nào dò đúng."""
+    t = np.arange(N) * 2 * np.pi / N; M = np.stack([np.ones(N), np.cos(t), np.sin(t)], 1); z = np.array(y) - d; tot = (0, 0, None)
+    from itertools import combinations
+    for c in combinations(range(N), 3):
+        A_ = M[list(c)]
+        if abs(np.linalg.det(A_)) < .5: continue
+        q = np.linalg.solve(A_, z[list(c)])
+        if np.hypot(q[1], q[2]) > h / 40: continue
+        r_ = np.abs(M @ q - z); ok = r_ < h / 150
+        if (ok.sum(), -r_[ok].sum()) > tot[:2]: tot = (ok.sum(), -r_[ok].sum(), ok)
+    if tot[2] is None: return None, np.zeros(N, bool)
+    ok = tot[2]; return M @ np.linalg.lstsq(M[ok], z[ok], rcond=None)[0] + d, ok
+def cat_khe(im, y, vong, ngh, mid, half):   # bỏ mọi thứ dưới đường bóng; hai bên theo viền thật, tới chỗ đế lộ ra (bề ngang tăng vọt) thì kéo thẳng xuống
+    z = np.array(im); h, w = z.shape[:2]; m = z[..., 3] > 128; y1 = int(y - (vong + abs(ngh)) * half - h / 25); X = np.arange(w, dtype=float); Y = np.arange(h, dtype=float)[:, None]
+    be = lambda q: (int(m[q].argmax()), int(w - 1 - m[q, ::-1].argmax())); l, r = be(y1); xl, xr = np.zeros(h), np.full(h, w - 1.); r0 = r - l
+    for q in range(y1, min(h, y + h // 40)):
+        a_, b_ = be(q)
+        if m[q].any() and b_ - a_ < 1.15 * r0 and a_ > l - h / 500 and b_ < r + h / 500: l, r = min(a_, l + h // 900), max(b_, r - h // 900)
+        xl[q], xr[q] = l, r
+    k0, g0 = ngh * half, (l + r) / 2; b0 = (r - l) / 2; t = np.clip((X - g0) / b0, -1, 1)
+    day = y - h / 900 + k0 * (g0 - mid) / half - vong * half * (1 - np.sqrt(1 - t ** 2)) + ngh * b0 * t
+    k = np.clip(day[None] - Y + .5, 0, 1); k[y1:] *= np.clip(np.minimum(X[None] - xl[y1:, None], xr[y1:, None] - X[None]) + 1, 0, 1); z[..., 3] = (z[..., 3] * k).round(); return Image.fromarray(z)
+def la_de(ims, ks):   # dưới đường bóng có đúng là đế không: đế rộng gần gấp đôi gốc tiêu. Củ rễ phình ra thì không rộng tới vậy
+    h = ims[0].height; v = []
+    for im, k in zip(ims, ks):
+        n = (np.asarray(im.getchannel('A'))[k[1] + h // 60:k[1] + h // 25] > 128).sum(1)
+        if n.min() > k[5]: v.append(np.median(n) / (2 * k[5]))
+    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > 1.7
 KHE = None
 if ANH:
     if not box:   # tự tìm: vật cao và hẹp nhất trong ảnh, tính cả đế
@@ -170,13 +198,17 @@ if ANH:
     spin = [cut(g) for g in goc_]; z_goc = {id(q): g for q, g in zip(spin, goc_)}; spin = [min_vien(q) for q in spin]
     tho, spin = spin, va_thung(spin, goc_)
     if a.bo_de:   # máy hơi xê dịch giữa các lần bấm: đường bóng dưới gốc cho biết phải dời mỗi ảnh lên xuống bao nhiêu
-        ax = [axis(im) for im in spin]; KHE = chia(khe, chia(upright, spin, [v[0] for v in ax], [v[2] for v in ax])); ro = min(v[0] for v in KHE); print('đường gốc: rõ', round(ro, 2), 'hàng', [v[1] for v in KHE])
-        if ro < .3 or np.median([v[0] for v in KHE]) < .5 or np.ptp([v[1] for v in KHE]) > goc_[0].height / 20: KHE = None
+        ax = [axis(im) for im in spin]; thang = chia(upright, spin, [v[0] for v in ax], [v[2] for v in ax]); KHE = chia(khe, thang); h_ = goc_[0].height
+        print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech_may() * k_, h_)
+        if ok.sum() >= max(6, N // 2):
+            KHE = [v if o else khe(im, (int(p - h_ / 150), int(p + h_ / 150))) for v, o, im, p in zip(KHE, ok, thang, doan)]
+            print('theo vòng xoay: đúng', int(ok.sum()), 'ảnh, dò lại', [i + 1 for i in range(N) if not ok[i]], '->', [v[1] for v in KHE])
+        if ok.sum() < max(6, N // 2) or np.median([v[0] for v in KHE]) < .4: KHE = None
         else:
             Y_ = int(np.median([v[1] for v in KHE]))
             def doi(im, d):
                 z = np.array(im); o_ = np.empty_like(z); o_[:] = z[np.clip(np.arange(len(z)) - d, 0, len(z) - 1)]; return Image.fromarray(o_)
-            dd = [Y_ - v[1] for v in KHE]; goc_ = [doi(g, d) for g, d in zip(goc_, dd)]; spin = va_thung([doi(q, d) for q, d in zip(tho, dd)], goc_); KHE = True
+            dd = [Y_ - v[1] for v in KHE]; goc_ = [doi(g, d) for g, d in zip(goc_, dd)]; spin = va_thung([doi(q, d) for q, d in zip(tho, dd)], goc_); KHE = (Y_ - h_ // 200, Y_ + h_ // 200)
 else: spin = [cut(Image.open(big[i]).convert('RGB').crop(box)) for i in idx]
 abox = ints(a.khunganh)
 def kin(im):   # ảnh chụp: tách nền đôi khi thủng ở đốt tre sẫm màu, lấp mọi chỗ nằm giữa hai mép thân
@@ -261,8 +293,9 @@ def no_base(im, foot=0):
     if chi_mat_na: return k.astype(np.float32)
     z[..., 3] = (al * k).round(); return Image.fromarray(z)
 if a.bo_de:
-    if KHE:
-        ks = chia(khe, spin); print('đường gốc sau khi căn', [v[1] for v in ks]); vg = float(np.median([v[2] for v in ks]))
+    ks = chia(khe, spin, [KHE] * N) if KHE else []
+    if KHE and la_de(spin, ks):
+        print('đường gốc sau khi căn', [v[1] for v in ks]); vg = float(np.median([v[2] for v in ks]))
         spin = [cat_khe(im, v[1], vg, *v[3:]) for im, v in zip(spin, ks)]
     elif ANH:   # máy và đế đứng yên nên chỗ cắt đáy giống nhau ở mọi góc: lấy ý kiến chung, một góc đoán sai (gốc sẫm như đế) không hỏng hình
         ft = int(np.median([axis(im)[2] for im in spin])); z_ = [np.array(im) for im in spin]; h = len(z_[0]); d_ = []
