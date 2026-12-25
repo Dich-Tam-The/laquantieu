@@ -66,13 +66,14 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 
 **Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục hay dòng nào, và không sửa link ảnh đã điền tay.
 
-**Tự điền link ảnh:** thả ảnh xoay vào thư mục của cây, script điền vào Ảnh 1 … Ảnh 36 theo thứ tự tên tệp.
-- Tên tệp phải kết thúc bằng số và không có khoảng trắng: `01.jpg`, `IMG_5648.jpg`. Riêng kiểu `Xoay 01.jpg` cũng được nhận. Ảnh chi tiết thì thêm chữ mô tả (`IMG_5661 – đầu gốc.jpg`), script sẽ bỏ qua.
+**Tự điền link ảnh:** thả ảnh xoay vào thư mục của cây, script điền vào Ảnh 1 … Ảnh 36 theo thứ tự chụp.
+- **Không cần đặt tên ảnh.** Thứ tự lấy theo số máy ảnh tự đặt (`IMG_5648`, `IMG_5649`…); tên lộn xộn thì theo thứ tự tải lên. Mỗi cây chỉ thả đúng một vòng ảnh, chụp lần lượt theo một chiều.
+- Đã có từ 8 ảnh dựng sẵn (`01.jpg`, `Xoay 01.jpg`…) thì script chỉ dùng các ảnh đó.
 - Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
 - **Thư mục có video:** thả video quay trọn một vòng bàn xoay vào cùng thư mục. Cột AP ghi “Có video”, cột D ghi “có video chờ dựng” cho tới khi đủ 36 ảnh. Script không tự cắt video: ảnh xoay phải được dựng riêng, đặt tên toàn số (`01.webp` … `36.webp`) hoặc `Xoay 01.jpg` … `Xoay 36.jpg`. Khi có video, ảnh máy ảnh như `IMG_5648.jpg` được coi là ảnh tham chiếu và không điền vào dãy xoay.
-- **Ảnh hai đầu tiêu:** chụp thẳng vào hai đầu, thả vào cùng thư mục, tên có chữ `đầu thổi` và `đầu gốc` (ví dụ `IMG_5660 – đầu thổi.jpg`). Script thêm link vào cuối cột J của Sheet1 để hồ sơ hiện ảnh, và cột AQ ghi “Đủ hai đầu” hoặc còn thiếu đầu nào. Cột J đang trống thì ảnh xoay đầu tiên được đặt làm ảnh chính; chưa có ảnh xoay thì script chờ. Xoá link khỏi cột J thì script không thêm lại ảnh đó.
+- **Ảnh hai đầu tiêu:** thả vào thư mục con **Hai đầu** trong thư mục của cây (script tự tạo), không cần đặt tên. Script thêm link vào cuối cột J của Sheet1 để hồ sơ hiện ảnh, và cột AQ ghi “Đủ hai đầu” hoặc “Thiếu một đầu”. Cột J đang trống thì ảnh xoay đầu tiên được đặt làm ảnh chính; chưa có ảnh xoay thì script chờ. Xoá link khỏi cột J thì script không thêm lại ảnh đó.
 - Dòng đã có link điền tay thì script để yên. Muốn script điền lại thì xoá trắng các ô ảnh của dòng đó.
-- Script xem 25 thư mục mỗi 10 phút, nên có thể mất hơn một giờ mới tới lượt. Muốn có ngay: menu **Ảnh 360 → Đồng bộ… ngay**.
+- Script xem 25 thư mục mỗi 10 phút, nên có thể mất hơn một giờ mới tới lượt. Muốn có ngay: menu **Ảnh 360 → Đồng bộ… ngay** (lần đầu có thể phải chọn hai lần vì script còn tạo thư mục con).
 
 **Đang dùng bản script cũ:** dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 
