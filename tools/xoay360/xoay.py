@@ -109,10 +109,13 @@ def va_thung(ims, goc):
     l = np.where(co, M.argmax(2), 0); r = np.where(co, w - M[:, :, ::-1].argmax(2), 0); W = np.where(co, r - l, 0)
     rong = np.percentile(W, 65, axis=0); than = np.median(rong[rong > 0]); y0 = int(np.where(co.all(0))[0][0]) + h // 100
     de = np.where(rong[h // 2:] > 1.6 * than)[0]; y1 = h // 2 + int(de[0]) + 4 if de.size else int(np.where(rong > 0)[0][-1]) - h // 100
-    cuoi = int(np.where(rong > 0)[0][-1]); ra = []
+    cuoi = int(np.where(rong > 0)[0][-1]); ra = []; bao = cv2.dilate(rong.astype(np.float32)[:, None], np.ones((h // 25 * 2 + 1, 1)))[:, 0]   # bề ngang lớn nhất quanh đó
     for i, im in enumerate(ims):
-        ys = np.arange(y0, y1); tot = W[i, ys] > .9 * rong[ys]; n = 0; g = (l[i, ys] + r[i, ys]) / 2
+        ys = np.arange(y0, y1); to = W[i, ys] > 1.1 * bao[ys]; tot = (W[i, ys] > .9 * rong[ys]) & ~to; n = 0; g = (l[i, ys] + r[i, ys]) / 2
         tam = np.interp(ys, ys[tot], np.convolve(np.pad(g[tot], 7, 'edge'), np.ones(15) / 15, 'valid'))   # trục thân, chỗ hỏng thì nối từ hai phía
+        for y in ys[to]:   # rộng hẳn ra so với các góc khác: dính mảnh nền (bàn tay, vải), cắt bỏ
+            t_ = tam[y - y0]; b_ = bao[y] * .55; A[i, y, (X < t_ - b_) | (X > t_ + b_)] = 0; M[i, y] = A[i, y] > 128; l[i, y], r[i, y] = int(t_ - b_), int(t_ + b_) + 1
+        if to.sum() > h // 200: print('đã cắt mảnh nền dính ở hình', i + 1, int(to.sum()), 'hàng')
         for y in range(y0, cuoi):
             a0, a1 = (l[i, y], r[i, y]) if y >= y1 or tot[y - y0] else (min(tam[y - y0] - rong[y] / 2, l[i, y] or w), max(tam[y - y0] + rong[y] / 2, r[i, y]))
             v = (X >= a0 + 1) & (X < a1 - 1) & (A[i, y] < 250) & (~M[i, y] | ((X >= a0 + 4) & (X < a1 - 4))); A[i, y, v] = 255; n += v.sum()
@@ -185,18 +188,21 @@ def la_de(ims, ks, ro):   # dưới đường bóng có đúng là đế không:
     for im, k in zip(ims, ks):
         n = (np.asarray(im.getchannel('A'))[k[1] + h // 60:k[1] + h // 25] > 128).sum(1)
         if n.min() > k[5]: v.append(np.median(n) / (2 * k[5]))
-    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.4 if ro > 1 else 1.7)
+    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.15 if ro > 1 else 1.7)
 KHE = None
 if ANH:
     if not box:   # tự tìm: vật cao và hẹp nhất, tính cả đế. Xem 4 ảnh quanh vòng vì cây nghiêng thì ngọn đảo qua lại
         v4 = []
         for q in range(4):
             t = mo(ds[q * N // 4]); f = 1600 / t.height; m = np.asarray(cut(t.resize((round(t.width * f), 1600))).getchannel('A')) > 128
-            _, _, st, _ = cv2.connectedComponentsWithStats(m.astype('uint8')); st = [v for v in st[1:] if v[3] > 480 and v[2] < v[3] * .45]
-            if st: x, y, w, h = max(st, key=lambda v: v[3])[:4]; v4.append((x, y, x + w, y + h))
-        print('khung ở 4 ảnh', [tuple(int(c) for c in v) for v in v4])
+            _, lb, st, _ = cv2.connectedComponentsWithStats(m.astype('uint8')); co = []
+            for i, (x, y, w, h, _) in enumerate(st):   # chỉ đo bề ngang phần trên, vì hình tách có khi dính cả mặt bàn xoay
+                if i and h > 480: c = np.where((lb[y:y + h * 3 // 4] == i).any(0))[0]; co.append((h, int(c[0]), int(y), int(c[-1]) + 1, int(y + h)))
+            co = [v for v in co if v[3] - v[1] < v[0] * .3]
+            if co: v4.append(max(co)[1:])
+        print('khung ở 4 ảnh', v4)
         if len(v4) < 2: raise SystemExit('Không tự tìm được cây tiêu trong ảnh: ảnh quá tối hoặc cây lẫn vào nền. Hãy chụp lại sáng hơn, trước phông đen.')
-        v4 = np.array(v4); x0, y0 = v4[:, :2].min(0); x1, y1 = v4[:, 2:].max(0); h = y1 - y0; mx, my = h * .05, h * .035   # chừa chỗ cho góc nằm giữa và máy xê dịch
+        v4 = np.array(v4); x0, y0 = v4[:, :2].min(0); x1, y1 = v4[:, 2:].max(0); h = y1 - y0; mx, my = h * .08, h * .035   # chừa chỗ cho góc nằm giữa và máy xê dịch
         box = [int(max(0, x0 - mx) / f), int(max(0, y0 - my) / f), int(min(t.width, (x1 + mx) / f)), int(min(t.height, (y1 + my) / f))]; print('khung tự tìm', box)
     goc_ = [mo(f).crop(box) for f in ds]; k_ = min(1, 4600 / goc_[0].height)
     if k_ < 1: goc_ = [g.resize((round(g.width * k_), round(g.height * k_)), Image.LANCZOS) for g in goc_]
