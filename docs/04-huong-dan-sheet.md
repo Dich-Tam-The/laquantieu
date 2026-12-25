@@ -115,6 +115,8 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 
 Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng trưng bày tròn: pháp khí số 0 ở trung tâm, mỗi gian 50 cây tiêu là một vòng. Pháp khí chưa có mô hình hiện bằng một trụ đứng đánh dấu vị trí.
 
+**Khử bóng đèn:** chạy `xoay.py` với `--lon <thư mục>`, rồi [`tools/xoay360/sach-bong.py`](../tools/xoay360/sach-bong.py) để xoá vết bóng và làm nét 36 góc (`--mau` lấy màu theo ảnh chụp không bóng).
+
 **Mô hình dựng từ video:** sau khi có 36 góc xoay, chạy [`tools/xoay360/mo-hinh.py`](../tools/xoay360/mo-hinh.py) để tạo `assets/360/<số>/mo-hinh.glb`, rồi dán link tệp đó vào cột L. Có ảnh chụp thẳng miệng ống và gốc tiêu thì thêm `--mieng`, `--goc` để hai đầu là mặt cắt thật.
 
 Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình `.glb` hoặc `.gltf`, mô hình đó tự thay cho trụ, được dựng đứng và co theo cùng chiều cao. Lưu ý:

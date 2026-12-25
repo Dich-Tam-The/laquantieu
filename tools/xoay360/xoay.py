@@ -26,6 +26,7 @@ ap.add_argument('--nguoc', action='store_true', help='dùng khi nét chữ, lỗ
 ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
 ap.add_argument('--nguong', type=float, default=.38, help='độ ấm (đỏ trừ xanh, chia độ sáng) tối thiểu của tiêu khi bỏ đế')
 ap.add_argument('--ra', default='assets/360')
+ap.add_argument('--lon', default='', help='thư mục lưu thêm 36 hình cỡ gốc, không nén, cho sach-bong.py')
 a = ap.parse_args()
 ints = lambda s: [int(x) for x in s.split(',') if x]
 box, (ty0, ty1), (f0, f1) = ints(a.khung), ints(a.ngon), ints(a.vong)
@@ -77,7 +78,10 @@ def cut(im):   # nhớ kết quả trong thư mục tạm, để chạy lại ph
     return Image.open(f).convert('RGBA')
 spin = [cut(Image.open(big[i]).convert('RGB').crop(box)) for i in idx]
 abox = ints(a.khunganh)
-still = [cut(Image.open(p).convert('RGB').crop(abox or None)) for p in a.anh.split(',') if p]
+def kin(im):   # ảnh chụp: tách nền đôi khi thủng ở đốt tre sẫm màu, lấp mọi chỗ nằm giữa hai mép thân
+    z = np.array(cut(im)); m = z[..., 3] > 128; X = np.arange(m.shape[1]); l = np.where(m.any(1), m.argmax(1), 0); r = np.where(m.any(1), m.shape[1] - m[:, ::-1].argmax(1), 0)
+    f = (X[None] >= l[:, None]) & (X[None] < r[:, None]) & ~m; z[f, :3] = np.asarray(im)[f]; z[f, 3] = 255; return Image.fromarray(z)
+still = [kin(Image.open(p).convert('RGB').crop(abox or None)) for p in a.anh.split(',') if p]
 
 # Đế gần như đứng yên khi xoay: viền đế lấy trung vị 5 hình liền kề, để một hình tách lỗi không làm mất đế
 A = np.stack([np.asarray(im.getchannel('A')) for im in spin])
@@ -172,6 +176,9 @@ if a.bo_de: spin, still = [no_base(im) for im in spin], [no_base(im) for im in s
 bb = np.array([im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox() for im in spin])
 b = (max(0, bb[:, 0].min() - 8), max(0, bb[:, 1].min() - 8), min(spin[0].width, bb[:, 2].max() + 8), min(spin[0].height, bb[:, 3].max() + 8))
 k = min(1.5, 1600 / (b[3] - b[1]))
+if a.lon:
+    os.makedirs(a.lon, exist_ok=True)
+    for i, im in enumerate(spin, 1): im.crop([int(v) for v in b]).save(f'{a.lon}/{i:02d}.png')
 for i, im in enumerate(spin, 1):
     im = im.crop([int(v) for v in b]); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     im.save(f'{out}/{i:02d}.webp', quality=86, method=6)

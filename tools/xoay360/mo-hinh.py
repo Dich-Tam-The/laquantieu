@@ -128,7 +128,7 @@ for p, n, ix, m, u in prims:
     pr.append(dict(attributes=at, indices=ac(ix, '<u2', 'SCALAR', 34963), material=m))
 img = [them(b.getvalue())]
 if co: b = io.BytesIO(); Image.fromarray(MC).save(b, 'JPEG', quality=88); img.append(them(b.getvalue()))
-mat = lambda **k: dict(pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.62, **k))
+mat = lambda **k: dict(pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, **k))
 js = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0)], meshes=[dict(primitives=pr)],
           materials=[mat(baseColorTexture=dict(index=0)), mat(baseColorFactor=[*map(float, rim), 1]), mat(baseColorFactor=[.012, .008, .005, 1])] + [mat(baseColorTexture=dict(index=1))] * co,
           textures=[dict(source=i, sampler=0) for i in range(len(img))], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=33071)],
