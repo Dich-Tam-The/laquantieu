@@ -441,6 +441,27 @@ export function mount(root, items, opts = {}) {
   }
 
   // Mô hình thật (.glb/.gltf ở cột L): dựng đứng theo chiều dài nhất, co bằng chiều cao trụ, mọc lên khi tải xong
+  // Mặt mờ, không phản chiếu đèn. Đèn phòng rọi từ trên xuống nên thân đứng rất tối: mặt càng dựng đứng càng bắt sáng
+  // nhiều hơn (LIFT lần), mặt nằm ngang giữ nguyên. Pháp khí chỉ sáng nhờ đèn của phòng, không tự phát sáng.
+  // Lọc vân dị hướng ở mức cao nhất của máy: thân tròn nhìn nghiêng vẫn nét.
+  const ANISO = renderer.capabilities.getMaxAnisotropy(), LIFT = 3;
+  function matte(root3) {
+    root3.traverse(o => {
+      if (!o.isMesh) return; o.userData.phapKhi = true;
+      const nor = o.geometry.attributes.normal, old = o.geometry.attributes.color; let lit = false;
+      for (const m of [].concat(o.material)) {
+        if (m.map) m.map.anisotropy = ANISO;
+        if (m.isMeshStandardMaterial) { m.roughness = 1; m.metalness = 0; m.metalnessMap = m.roughnessMap = null; if (nor) m.vertexColors = lit = true; }
+      }
+      if (!lit) return;
+      const c = new Float32Array(nor.count * 3);
+      for (let i = 0; i < nor.count; i++) {
+        const k = 1 + (LIFT - 1) * (1 - Math.min(1, Math.abs(nor.getY(i))));
+        c[i * 3] = k * (old ? old.getX(i) : 1); c[i * 3 + 1] = k * (old ? old.getY(i) : 1); c[i * 3 + 2] = k * (old ? old.getZ(i) : 1);
+      }
+      o.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    });
+  }
   const loader = new GLTFLoader(), loading = new Set();
   function loadModels() {
     list.forEach((d, i) => {
@@ -450,6 +471,7 @@ export function mount(root, items, opts = {}) {
         loading.delete(d.n + url);
         const idx = list.findIndex(x => x.n === d.n);
         if (idx < 0 || list[idx].model !== url || models.has(d.n)) return;
+        matte(g.scene);
         const obj = g.scene, box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
         if (size.x >= size.y && size.x >= size.z) obj.rotation.z = Math.PI / 2;
         else if (size.z >= size.y && size.z >= size.x) obj.rotation.x = Math.PI / 2;

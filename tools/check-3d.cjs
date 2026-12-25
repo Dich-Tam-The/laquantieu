@@ -59,9 +59,14 @@ async function xoay(browser) {
     const t = `xoay[${vp.name}, ${motion}]: `, page = await open(browser, vp, { reducedMotion: motion });
     await page.route(/docs\.google\.com/, r => r.abort());
     await page.route(/fake-img/, r => r.fulfill({ contentType: 'image/png', body: PNG }));
-    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SPIN=${JSON.stringify(spin)};` }));
+    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
     await page.goto(BASE + '?test3d#khong-gian-3d');
     await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
+    if (motion === 'no-preference') {
+      const vl = () => page.evaluate(() => { const r = []; window.__g3d.scene.traverse(o => { const m = o.material; if (o.userData.phapKhi) r.push([m.roughness, m.metalness, m.map.anisotropy]); }); return { r, max: window.__g3d.renderer.capabilities.getMaxAnisotropy() }; });
+      let v = await vl(); for (let k = 0; k < 40 && !v.r.length; k++) { await page.waitForTimeout(500); v = await vl(); }
+      ok(t + 'mô hình thật: một mảnh, mặt mờ, lọc vân cao nhất', v.r.length === 1 && v.r.every(([a, b, c]) => a === 1 && b === 0 && c === v.max), JSON.stringify(v));
+    }
     const focus = async n => { await page.evaluate(n => window.__g3d.api.focus(n), n); await settle(page); };
     await focus(46);
     ok(t + 'dưới 8 ảnh: không có nút xoay', !(await page.$('.g3d-card [data-spin]')) && /đang được thực hiện/.test(await page.textContent('.g3d-state')), '');

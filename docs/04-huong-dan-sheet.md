@@ -96,6 +96,7 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 - Cần **ít nhất 8 ảnh** (mỗi lần xoay 45°); nên chụp **36 ảnh** (mỗi lần 10°) với máy ảnh cố định trên chân, hiện vật đặt trên bàn xoay, ánh sáng và khung hình không đổi.
 - **Thư mục ảnh** nằm trong Drive dùng chung của công ty: [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3) (không tính vào dung lượng Drive cá nhân). Mỗi cây có một thư mục con “Số hiệu – Tên”, do script tự tạo; tên ở cột B trang Anh360 dẫn tới đúng thư mục của cây đó. Thư mục cũ “La Quán Tiêu – Ảnh 360” trên Drive cá nhân không còn dùng.
 - Nên thu nhỏ ảnh còn cạnh dài khoảng 1600 px.
+- **Cách nhanh hơn, từ video:** quay một vòng bàn xoay rồi chạy [`tools/xoay360/xoay.py`](../tools/xoay360/xoay.py). Script lấy 36 góc cách đều, tách nền, chỉnh màu theo ảnh chụp cùng cây và lưu vào `assets/360/<số hiệu 3 chữ số>/`. Sau khi ảnh đã lên website mới dán link (`https://dich-tam-the.github.io/laquantieu/assets/360/066/01.webp` …) vào trang Anh360.
 - Khi đủ ảnh, hồ sơ pháp khí hiện ô **360°** đầu tiên: ảnh tự xoay chậm một vòng, người xem kéo ngang hoặc bấm phím ← → để xoay. Pháp khí đó cũng được tính vào bộ lọc **360°**.
 
 ## Nghe tiêu (trang “NgheTieu”)
@@ -126,6 +127,8 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng trưng bày tròn: pháp khí số 0 ở trung tâm, mỗi gian 50 cây tiêu là một vòng. Pháp khí chưa có mô hình hiện bằng một trụ đứng đánh dấu vị trí.
 
 Pháp khí có từ 8 ảnh xoay trong trang `Anh360` thì bảng hồ sơ trong phòng có nút **Xoay 360°**, bấm vào xem ngay tại chỗ. Ảnh xoay không tự thành mô hình: trụ chỉ được thay khi có tệp `.glb`.
+
+**Mô hình dựng từ video:** sau khi có 36 góc xoay, chạy [`tools/xoay360/mo-hinh.py`](../tools/xoay360/mo-hinh.py) để tạo `assets/360/<số>/mo-hinh.glb`, rồi dán link tệp đó vào cột L. Có ảnh chụp thẳng miệng ống và gốc tiêu thì thêm `--mieng`, `--goc` để hai đầu là mặt cắt thật. Công cụ tự khử vệt đèn trên thân; mô hình cũ chỉ cần thay vân thì thêm `--chi-van`.
 
 Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình `.glb` hoặc `.gltf`, mô hình đó tự thay cho trụ, được dựng đứng và co theo cùng chiều cao. Lưu ý:
 - Link phải tải thẳng được tệp, và máy chủ phải cho phép website khác đọc tệp (CORS). Nên lưu mô hình ngay trong kho mã này (ví dụ thư mục `models/`), hoặc trên dịch vụ hỗ trợ CORS. Link Google Drive thường không dùng được.

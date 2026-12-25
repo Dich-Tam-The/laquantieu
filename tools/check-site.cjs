@@ -301,7 +301,9 @@ async function filters(browser) {
   await go(page, '#danh-muc', 700);
   const exists = async k => !!(await page.$(SEL.chip(k)));
   ok(t + 'có chip Tất cả, Kệ, Thể tánh, Video (có dữ liệu)', (await exists('all')) && (await exists('ke')) && (await exists('the')) && (await exists('video')), '');
-  ok(t + 'không có chip Ảnh, 360° (chưa có dữ liệu)', !(await exists('anh')) && !(await exists('x360')), '');
+  const co = await page.evaluate(() => ({ anh: window.TIEU_SNAPSHOT.some(r => /https?:/.test(r[7] || '')),
+    x360: window.TIEU_SNAPSHOT.some(r => /https?:/.test(r[9] || '')) || Object.values(window.TIEU_SPIN || {}).some(s => s.f.length >= 8) }));
+  ok(t + 'chip Ảnh, 360° chỉ hiện khi có dữ liệu', (await exists('anh')) === co.anh && (await exists('x360')) === co.x360, JSON.stringify(co));
   const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[11] || '').trim()));   // cột O của bảng tính
   ok(t + 'ô chọn Bộ chỉ hiện khi có dữ liệu', (await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo)) === !hasBo, 'có dữ liệu: ' + hasBo);
   const n = async () => (await page.$$(SEL.results)).length;
