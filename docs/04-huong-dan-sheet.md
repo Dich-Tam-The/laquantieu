@@ -127,7 +127,7 @@ Lưu ý: GitHub tự tắt lịch chạy nếu kho mã không có hoạt động
 
 ## Sổ tay in (khổ A6)
 
-`so-tay/so-tay-la-quan-tieu.pdf` để xem và chia sẻ, `so-tay/so-tay-la-quan-tieu-in.pdf` (thêm 3 mm tràn lề) để gửi nhà in. Sổ lấy từ bản lưu, không tự đổi theo Sheet. Trước khi in, chạy `node tools/update-snapshot.mjs` rồi `node tools/build-so-tay.cjs`.
+(Mẫu cũ, đã được thay bằng bản InDesign bên dưới; không gửi nhà in.) `so-tay/so-tay-la-quan-tieu.pdf` để xem và chia sẻ, `so-tay/so-tay-la-quan-tieu-in.pdf` (thêm 3 mm tràn lề) để gửi nhà in. Sổ lấy từ bản lưu, không tự đổi theo Sheet. Trước khi in, chạy `node tools/update-snapshot.mjs` rồi `node tools/build-so-tay.cjs`.
 
 ### Sổ tay bản InDesign (mẫu Tối giản, bản đang dùng)
 
