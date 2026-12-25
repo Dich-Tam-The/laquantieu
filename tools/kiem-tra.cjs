@@ -323,8 +323,11 @@ async function checkBrowser(data) {
       await page.evaluate(() => { location.hash = '#nghe-tieu'; }); await page.waitForTimeout(500);
       const shown = await page.$$eval('#v-nghe .track', a => a.map(t => [t.querySelector('[data-play]')?.dataset.play, !!t.querySelector('.track-tieu')]));
       if (shown.length !== data.music.length) loi(G, 'Trang Nghe tiêu thiếu bản nhạc', `hiện ${shown.length}, bảng tính có ${data.music.length}`, 'Kiểm tra renderMusic() trong assets/app.js.');
-      const linked = new Map(shown), lone = data.music.filter(r => r[5] && linked.get(r[2]) === false).map(r => `${r[1] || '(chưa có tên bài)'}: “${r[5]}”`);
-      if (lone.length) canhBao('Nội dung bảng tính', 'Bản nhạc ghi tên cây tiêu không có trong bộ sưu tập', lone, 'Ở trang NgheTieu, cột F: ghi đúng danh xưng như Sheet1 (kể cả dấu) hoặc ghi số hiệu, để bài nhạc có link tới hồ sơ.');
+      // Cây ngoài bộ sưu tập thì không cần link, không nhắc. Chỉ nhắc khi tên trùng một cây trong bộ mà lệch dấu, hoa thường: nhiều khả năng gõ nhầm
+      const tron = t => String(t || '').replace(/\(.*?\)/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\btieu\b/g, '').replace(/[^a-z0-9]/g, '');
+      const ten = new Map(data.rows.map(x => [tron(x[1]), x]).filter(x => x[0]));
+      const linked = new Map(shown), lone = data.music.filter(r => r[5] && linked.get(r[2]) === false && ten.has(tron(r[5]))).map(r => `${r[1] || '(chưa có tên bài)'}: “${r[5]}”, có phải số ${pad(ten.get(tron(r[5]))[12])} ${ten.get(tron(r[5]))[1]}?`);
+      if (lone.length) canhBao('Nội dung bảng tính', 'Bản nhạc ghi tên cây tiêu lệch với tên trong bộ sưu tập', lone, 'Ở trang NgheTieu, cột F: ghi đúng danh xưng như Sheet1 (kể cả dấu) hoặc ghi số hiệu, để bài nhạc có link tới hồ sơ. Cây ngoài bộ sưu tập thì để nguyên.');
     }
     const q = data.rows.find(x => +x[12] > 0), ma = String(q[13] || q[0]);
     await page.goto(BASE + 'c/' + ma); await page.waitForTimeout(1200);
