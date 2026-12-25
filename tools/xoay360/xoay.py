@@ -188,7 +188,7 @@ def la_de(ims, ks, ro):   # dưới đường bóng có đúng là đế không:
     for im, k in zip(ims, ks):
         n = (np.asarray(im.getchannel('A'))[k[1] + h // 60:k[1] + h // 25] > 128).sum(1)
         if n.min() > k[5]: v.append(np.median(n) / (2 * k[5]))
-    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.15 if ro > 1 else 1.7)
+    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.15 if ro > .85 else 1.7)
 KHE = None
 if ANH:
     if not box:   # tự tìm: vật cao và hẹp nhất, tính cả đế. Xem 4 ảnh quanh vòng vì cây nghiêng thì ngọn đảo qua lại
