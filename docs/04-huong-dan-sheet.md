@@ -128,3 +128,15 @@ Lưu ý: GitHub tự tắt lịch chạy nếu kho mã không có hoạt động
 ## Sổ tay in (khổ A6)
 
 `so-tay/so-tay-la-quan-tieu.pdf` để xem và chia sẻ, `so-tay/so-tay-la-quan-tieu-in.pdf` (thêm 3 mm tràn lề) để gửi nhà in. Sổ lấy từ bản lưu, không tự đổi theo Sheet. Trước khi in, chạy `node tools/update-snapshot.mjs` rồi `node tools/build-so-tay.cjs`.
+
+### Sổ tay bản InDesign (mẫu Tối giản, bản đang dùng)
+
+Thư mục `so-tay/indesign/` có tệp InDesign cho ruột 96 trang và bìa, kèm phông chữ. Đọc `DOC-TRUOC.txt` trước khi mở.
+
+Khi Sheet thay đổi và cần dựng lại từ đầu: cập nhật `data/snapshot.js`, rồi chạy
+
+```bash
+npm i --no-save qrcode opentype.js jszip && node tools/build-indesign.cjs
+```
+
+Lưu ý: chạy lại sẽ ghi đè hai tệp `.idml`. Các chỉnh sửa tay trong InDesign nằm ở tệp `.indd`, nên không mất nhưng cũng không tự có trong bản dựng mới.

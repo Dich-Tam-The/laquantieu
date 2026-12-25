@@ -1,0 +1,19 @@
+SỔ TAY LA QUÁN TIÊU - TỆP INDESIGN
+
+1. Mở tệp
+   - Giải nén, giữ nguyên thư mục "Document fonts" cạnh hai tệp .idml.
+   - Nếu InDesign báo thiếu phông: cài hai tệp .ttf trong "Document fonts" (EB Garamond, miễn phí).
+   - InDesign > File > Open > chọn so-tay-ruot.idml, rồi so-tay-bia.idml. Lưu lại thành .indd.
+
+2. Ruột (so-tay-ruot.idml): 96 trang A6 (105 x 148 mm), trang đối nhau, tràn lề 3 mm.
+   - Hai màu mực: đen và màu pha "Vàng trầm". Nếu in 4 màu, đổi màu này sang CMYK trong bảng Swatches.
+   - Nền ngà trên màn hình chỉ mô phỏng giấy (màu Paper), không in ra mực. Nên in trên giấy ngà không tráng phủ.
+   - Sửa cỡ chữ hàng loạt: bảng Paragraph Styles (Tên sách, Bài kệ, Danh sách tên...).
+   - Mã QR là hình véc tơ. Không thu nhỏ dưới 15 mm và không đổi sang màu nhạt.
+
+3. Bìa (so-tay-bia.idml): bìa sau + gáy + bìa trước, 220 x 148 mm.
+   - Gáy đang để 10 mm, là số tạm. Hỏi nhà in bề dày thật theo giấy, rồi chỉnh lại.
+   - Lớp "Vải (mô phỏng, không in)" chỉ để xem. Nhà in chỉ cần lớp nhũ, màu pha "Nhũ vàng".
+   - Bìa cứng bọc vải cần thêm phần gấp mép: xin khuôn của nhà in.
+
+4. Trước khi in: in thử vài trang đúng cỡ 100% và quét thử mã QR bằng điện thoại.
