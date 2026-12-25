@@ -19,15 +19,16 @@ import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
-// Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A, đá và tường ngả ô liu, ánh sáng là vàng trầm --accent #C7A447.
+// Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A; đá, tường và ánh sáng là vàng hổ phách đậm, không ngả xanh (25/12/2026).
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
 // Hai bảng màu, đổi bằng công tắc "Đỏ rượu": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu, bản đầu tiên của phòng).
 // C là bảng đang dùng; vật liệu và đèn mang nhãn userData.k để đổi màu êm khi người xem chọn bảng khác (setTint).
 const TINTS = {
+  // Vàng hổ phách đậm (sắc 37–41°). Đừng kéo về sắc 44–50° như --accent: vàng chanh khi tối đi hoặc cộng sáng lên nền đen sẽ ngả xanh ô liu
   vang: {
-    bg: '#0D0E0A', bronze: '#6B5733', gold: '#C7A447', rod: '#B3A57F', rodDim: '#403C2C', hover: '#D8C792', pick: '#E6D6A6',
-    groove: '#080905', plinth: '#332D1B', label: '#8F8458', floor: '#35352A', wall: '#8C7C58', wash: '#CFAA66',
-    sky: '#E6DFC8', ground: '#0C0D08', key: '#EBDFC2', center: '#EBCF8E', spot: '#E3C987', pool: '#E2BC76'
+    bg: '#0D0E0A', bronze: '#74521F', gold: '#D3972A', rod: '#C2984A', rodDim: '#463619', hover: '#DDB768', pick: '#EACD90',
+    groove: '#0A0804', plinth: '#3D2B12', label: '#A68443', floor: '#392E22', wall: '#9A7340', wash: '#D09A48',
+    sky: '#EBDDC0', ground: '#0F0B06', key: '#F0DEBA', center: '#EDC578', spot: '#E3B65C', pool: '#E2A844'
   },
   // Sàn và tường của bản đỏ rượu đã nhân bù phần ngả màu của vân đá, vân gỗ (vân vẽ theo bản vang)
   ruou: {

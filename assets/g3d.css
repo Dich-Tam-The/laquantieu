@@ -192,6 +192,8 @@
 .g3d-tint i::after{content:"";position:absolute;left:2px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--accent);transition:transform .4s var(--ease),background-color .4s}
 .g3d-tint[aria-checked=true] i::after{transform:translateX(12px);background:#B4554A}
 .g3d{transition:background-color 1.6s ease}
+/* Quầng sáng con trỏ trong phòng (bản vàng): cùng sắc vàng hổ phách với cảnh, không ngả ô liu */
+html[data-view=v-3d]:not([data-tint=ruou]) .cur{background:radial-gradient(closest-side,rgba(196,136,44,.18),rgba(196,136,44,.09) 40%,rgba(196,136,44,.027) 72%,transparent)}
 html[data-tint=ruou] #v-3d{--bg:#120A09;--accent:#CDA35F;--line:rgba(230,213,185,.13);--line-2:rgba(230,213,185,.25)}
 @media(max-width:820px){.g3d-row{gap:var(--s2)}.g3d-tint{margin-right:-10px}.g3d-row .g3d-find{flex:1 1 auto;order:-1}}
 
