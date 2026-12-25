@@ -155,7 +155,7 @@ def cat_khe(im, y, vong, ngh, mid, half):   # bỏ mọi thứ dưới đường
     z = np.array(im); h, w = z.shape[:2]; y1 = int(y - (vong + abs(ngh)) * half - h / 25); c = np.where(np.median(z[y1 - h // 100:y1, :, 3], 0) > 128)[0]; l, r = c[0], c[-1]
     X = np.arange(w, dtype=float); t = np.clip((X - mid) / half, -1, 1); Y = np.arange(h, dtype=float)[:, None]
     day = y - h / 900 - vong * half * (1 - np.sqrt(1 - t ** 2)) + ngh * half * t
-    f = np.clip((Y - y1) / (h / 50), 0, 1); xl = l + f * (min(l, mid - half) - l); xr = r + f * (max(r, mid + half) - r)   # gốc loe thì mép loe theo
+    f = np.clip((Y - y1) / (h / 50), 0, 1); xl = l + f * (min(l, mid - .9 * half) - l); xr = r + f * (max(r, mid + .9 * half) - r)   # gốc loe thì mép loe theo
     k = np.clip(day[None] - Y + .5, 0, 1); k[y1:] *= np.clip(np.minimum(X[None] - xl, xr - X[None]) + 1, 0, 1)[y1:]; z[..., 3] = (z[..., 3] * k).round(); return Image.fromarray(z)
 KHE = None
 if ANH:
@@ -269,8 +269,9 @@ if a.bo_de:
         for z in z_:   # gốc hơi cong nên đảo qua lại khi xoay: xếp các góc trùng tâm trước khi so
             m = z[ft - h // 30:ft - h // 100, :, 3] > 128; d_.append(np.median(m.argmax(1) + m.shape[1] - m[:, ::-1].argmax(1)) / 2)
         d_ = np.round(np.array(d_) - np.mean(d_)).astype(int)
-        if np.mean([(lambda m: np.median(m[ft + h // 30:ft + h // 14]) > a.nguong)((lambda q: ((q[..., 0] - q[..., 2]) / (q[..., :3].max(2) + 25))[:, int(axis(im)[1]) - 40:int(axis(im)[1]) + 40])(np.asarray(im).astype(float))) for im in spin]) > .5: raise SystemExit('Không tách được gốc tiêu khỏi đế: hai thứ quá giống màu. Đổi đế màu khác rồi chụp lại.')
         ks = chia(no_base, spin, [ft] * N)
+        day_ = np.median([np.where((q > .5).any(1))[0][-1] for q in ks]); print('đáy', int(day_), 'giới hạn', ft + h // 14)
+        if day_ > ft + h // 14 - h // 200: raise SystemExit('Không tách được gốc tiêu khỏi đế: hai thứ quá giống màu. Đổi đế màu khác rồi chụp lại.')   # dò tới hết vùng tìm mà vẫn chưa thấy đế
         kc = np.median([np.roll(q, -d, 1) for q, d in zip(ks, d_)], 0); print('gốc đảo', d_.tolist())
         for z, d in zip(z_, d_): z[..., 3] = (z[..., 3] * np.roll(kc, d, 1)).round()
         spin = [Image.fromarray(z) for z in z_]
