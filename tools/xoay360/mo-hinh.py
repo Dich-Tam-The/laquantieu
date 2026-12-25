@@ -12,7 +12,10 @@ from PIL import Image
 ap = argparse.ArgumentParser(); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--sang', type=float, default=2.4, help='nâng sáng vân (phòng rất tối)')
 ap.add_argument('--mat', type=float, default=0, help='chỗ của hàng lỗ bấm trên vân trải (0–1, xem ảnh VAN=...): mặt này quay ra phía người xem')
-ap.add_argument('--huong', type=float, help='hướng nhìn ra của chỗ đứng, độ; bỏ trống thì tính theo số hiệu (1–150)'); a = ap.parse_args()
+ap.add_argument('--huong', type=float, help='hướng nhìn ra của chỗ đứng, độ; bỏ trống thì tính theo số hiệu (1–150)'); 
+MT = 'ẢNH,cx,cy,R,ix,iy,r,độ: tâm và bán kính vòng ngoài, tâm và bán kính lòng ống (điểm ảnh), hướng trên ảnh (0 = phải, 90 = trên) nằm thẳng hàng lỗ bấm'
+ap.add_argument('--mieng', help='ảnh chụp thẳng miệng ống. ' + MT); ap.add_argument('--goc', help='ảnh chụp thẳng gốc tiêu, như --mieng; độ = ? thì tự dò theo viền')
+a = ap.parse_args()
 d = os.path.join(a.ra, f'{a.so:03d}')
 N, TW, TH, SEG, ROW = 36, 1024, 2048, 48, 160
 Z = np.stack([np.asarray(Image.open(f'{d}/{i:02d}.webp').convert('RGBA')) for i in range(1, N + 1)]).astype(np.float32)
@@ -84,8 +87,29 @@ def vanh(i, ri, ro, y, up, y2=None):   # vành phẳng từ bán kính ri tới 
     p = np.concatenate([np.stack([cx[i] + q * sn, np.full(SEG + 1, yy), cz[i] + q * cs], 1) for q, yy in ((ri, y if y2 is None else y2), (ro, y))])
     return p, np.tile([0, up, 0], (len(p), 1)), luoi(2, SEG + 1, dao=up < 0)
 prims = [(pos.reshape(-1, 3), nor.reshape(-1, 3), luoi(ROW, SEG + 1), 0, uv.reshape(-1, 2))]
-for i, y, up in ((0, Y[0], 1), (ROW - 1, Y[-1], -1)):
-    prims += [(*vanh(i, r[i] * .72, r[i], y, up), 1, None), (*vanh(i, 1e-5, r[i] * .72, y, up, y - up * .02), 2, None)]
+# Hai mặt cắt: ảnh thật nếu có, nằm cạnh nhau trong một ảnh vân 1024x512
+MC = np.zeros((512, 1024, 3), np.uint8); co = False
+for i, y, up, arg in ((0, Y[0], 1, a.mieng), (ROW - 1, Y[-1], -1, a.goc)):
+    tl, u, m = .6 if up > 0 else .34, None, 1
+    if arg:
+        f, *v, goc = arg.split(','); X0, Y0, Ro, X1, Y1, Ri = map(float, v); tl = Ri / Ro; Ro *= .965; h = Ro * 1.06; co = True; m = 3
+        anh = Image.open(f).convert('RGB'); o = 0 if up > 0 else 512
+        q = (np.asarray(anh.crop([round(z) for z in (X0 - h, Y0 - h, X0 + h, Y0 + h)]).resize((512, 512), Image.LANCZOS)) / 255.) ** 2.2
+        MC[:, o:o + 512] = ((q * a.sang / (1 + q * (a.sang - 1))) ** (1 / 2.2) * 255).round()
+        # nhìn từ trên: góc t trên thân -> (sin t, cos t) trên ảnh; nhìn từ dưới thì lật dọc
+        if goc == '?':
+            sang = np.asarray(anh.convert('L')).astype(float); t = np.arange(360) * TAU / 360
+            pv = np.mean([sang[(Y0 + up * Ro * k * np.cos(t)).astype(int), (X0 + Ro * k * np.sin(t)).astype(int)] for k in np.linspace(.9, 1, 8)], 0)
+            tv = T[int(TH * .975):].mean((0, 2)); tv = np.interp(np.arange(360) / 360 * TW, np.arange(TW), tv)
+            ch = lambda z: (lambda w: w / w.std())(np.convolve(np.r_[z, z, z], np.ones(5) / 5, 'same')[360:720] - z.mean())
+            sc_ = np.array([(ch(tv) * np.roll(ch(pv), k)).mean() for k in range(360)]); k = int(sc_.argmax()); xa = np.abs((np.arange(360) - k + 180) % 360 - 180) > 15
+            print('dò hướng gốc: lệch', k, 'độ, tương quan', sc_[k].round(2), ', ứng viên kế', sc_[xa].max().round(2)); t0 = -k * TAU / 360
+        else:
+            g0 = np.radians(float(goc)); t0 = np.arctan2(np.cos(g0), -np.sin(g0) * up) - a.mat * TAU
+        s_, c_ = np.sin(th + t0), np.cos(th + t0) * up
+        px = np.concatenate([np.stack([cx_ + R_ * s_, cy_ + R_ * c_], 1) for cx_, cy_, R_ in ((X1, Y1, Ri * 1.02), (X0, Y0, Ro))])
+        u = (px - [X0 - h, Y0 - h]) / (2 * h); u[:, 0] = (u[:, 0] * 512 + o) / 1024
+    prims += [(*vanh(i, r[i] * tl, r[i], y, up), m, u), (*vanh(i, 1e-5, r[i] * tl, y, up, y - up * .06), 2, None)]
 
 rim = (np.median(T[4:20], (0, 1)) / 255) ** 2.2
 buf, views, acs, pr = b'', [], [], []
@@ -102,12 +126,13 @@ for p, n, ix, m, u in prims:
     at = dict(POSITION=ac(p, '<f4', 'VEC3', 34962), NORMAL=ac(n, '<f4', 'VEC3', 34962))
     if u is not None: at['TEXCOORD_0'] = ac(u, '<f4', 'VEC2', 34962)
     pr.append(dict(attributes=at, indices=ac(ix, '<u2', 'SCALAR', 34963), material=m))
-img = them(b.getvalue())
+img = [them(b.getvalue())]
+if co: b = io.BytesIO(); Image.fromarray(MC).save(b, 'JPEG', quality=88); img.append(them(b.getvalue()))
 mat = lambda **k: dict(pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.62, **k))
 js = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0)], meshes=[dict(primitives=pr)],
-          materials=[mat(baseColorTexture=dict(index=0)), mat(baseColorFactor=[*map(float, rim), 1]), mat(baseColorFactor=[.012, .008, .005, 1])],
-          textures=[dict(source=0, sampler=0)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=33071)],
-          images=[dict(bufferView=img, mimeType='image/jpeg')], accessors=acs, bufferViews=views, buffers=[dict(byteLength=len(buf))])
+          materials=[mat(baseColorTexture=dict(index=0)), mat(baseColorFactor=[*map(float, rim), 1]), mat(baseColorFactor=[.012, .008, .005, 1])] + [mat(baseColorTexture=dict(index=1))] * co,
+          textures=[dict(source=i, sampler=0) for i in range(len(img))], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=33071)],
+          images=[dict(bufferView=i, mimeType='image/jpeg') for i in img], accessors=acs, bufferViews=views, buffers=[dict(byteLength=len(buf))])
 buf += b'\0' * (-len(buf) % 4); js['buffers'][0]['byteLength'] = len(buf); j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
 with open(f'{d}/mo-hinh.glb', 'wb') as f:
     f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(buf)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
