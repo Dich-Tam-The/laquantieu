@@ -10,6 +10,8 @@
  *   3. Tự điền link ảnh xoay: thả ảnh vào thư mục của cây, đặt tên theo thứ tự chụp (01.jpg, 02.jpg… hoặc giữ
  *      tên máy ảnh IMG_5648.jpg…). Chỉ lấy tệp có tên kết thúc bằng số và không có khoảng trắng, nên ảnh chi tiết như
  *      "IMG_5661 – đầu gốc.jpg" không bị lẫn vào. Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
+ *      Thư mục có video một vòng xoay: ảnh xoay sẽ dựng từ video, nên ảnh máy ảnh (IMG_5648.jpg) chỉ là ảnh tham chiếu,
+ *      không được điền; chỉ lấy ảnh đã dựng, tên toàn số (01.webp … 36.webp). Cột AP ghi "Có video".
  *      Mỗi 10 phút script xem một phần các thư mục; muốn có ngay thì dùng menu "Ảnh 360".
  *   Script không xoá thư mục, không xoá dòng, không sửa link ảnh đã điền tay (chỉ cập nhật link do chính nó điền).
  *
@@ -31,6 +33,7 @@ var ANH360 = {
   PHOTOS: 36,      // Ảnh 1 … Ảnh 36 ở cột F … AO
   FIRST_PHOTO: 6,
   MIN_PHOTOS: 8,
+  COL_VIDEO: 42,   // AP: "Có video" (script tự ghi, không phải link nên website bỏ qua)
   COL_MODEL: 12,   // Sheet1 cột L: link mô hình .glb/.gltf
   FOLDERS_PER_RUN: 25   // số thư mục xem mỗi 10 phút, để không vượt hạn mức chạy mỗi ngày của Google
 };
@@ -155,7 +158,7 @@ function anh360TrangAnh360_(ss, flutes, folderByNumber) {
     var formulas = sh.getRange(2, 3, last - 1, 2).getFormulas();
     ab.forEach(function (r, i) {
       if (r[0] !== '' && r[0] !== null && existing[+r[0]] === undefined)
-        existing[+r[0]] = { row: i + 2, name: String(r[1]), link: anh360LinkCuaO_(bForm[i][0], rich[i][0]), formula: formulas[i][0] && /mô hình/.test(formulas[i][1]) };
+        existing[+r[0]] = { row: i + 2, name: String(r[1]), link: anh360LinkCuaO_(bForm[i][0], rich[i][0]), formula: formulas[i][0] && /có video/.test(formulas[i][1]) };
       if (r[0] !== '' || r[1] !== '') lastUsed = i + 2;
     });
   }
@@ -191,12 +194,13 @@ function anh360LinkCuaO_(formula, rich) {
 
 function anh360DatCongThuc_(sh, r) {
   var lf = anh360Cot_(ANH360.FIRST_PHOTO), ll = anh360Cot_(ANH360.FIRST_PHOTO + ANH360.PHOTOS - 1), min = ANH360.MIN_PHOTOS;
+  var vid = anh360Cot_(ANH360.COL_VIDEO);
   var cot = function (c) { return ANH360.MAIN_SHEET + '!' + anh360Cot_(c) + ':' + anh360Cot_(c); };
   // Phòng 3D chỉ dựng được tệp .glb/.gltf; link Sketchfab, Polycam… không tính là mô hình
   var model = 'IFERROR(REGEXMATCH(TO_TEXT(INDEX(' + cot(ANH360.COL_MODEL) + ',MATCH(A' + r + ',' + cot(ANH360.COL_NUMBER) + ',0))),"(?i)\\.(glb|gltf)(\\?|#|\\s|$)"),FALSE)';
   sh.getRange(r, 3, 1, 2).setFormulas([[
     '=COUNTA(' + lf + r + ':' + ll + r + ')',
-    '=IF(B' + r + '="","",IF(C' + r + '=0,"Chưa có ảnh",IF(C' + r + '<' + min + ',"Cần thêm "&(' + min + '-C' + r + ')&" ảnh","Xoay được 360°"))&IF(' + model + ',", có mô hình 3D",", chưa có mô hình 3D"))'
+    '=IF(B' + r + '="","",IF(C' + r + '=0,"Chưa có ảnh",IF(C' + r + '<' + min + ',"Cần thêm "&(' + min + '-C' + r + ')&" ảnh","Xoay được 360°"))&IF(AND(' + vid + r + '<>"",C' + r + '<' + ANH360.PHOTOS + '),", có video chờ dựng","")&IF(' + model + ',", có mô hình 3D",", chưa có mô hình 3D"))'
   ]]);
 }
 
@@ -240,29 +244,34 @@ function anh360SoTen_(a, b) {
 
 // Ảnh xoay trong một thư mục, theo thứ tự tên; quá số cột thì lấy các ảnh cách đều quanh vòng.
 function anh360AnhTrongThuMuc_(folder) {
-  var it = folder.getFiles(), xs = [];
+  var it = folder.getFiles(), xs = [], video = false;
   while (it.hasNext()) {
-    var f = it.next(), name = f.getName().replace(/\.[a-z0-9]{2,5}$/i, '');
-    if (/^image\//.test(f.getMimeType()) && /^\S*\d$/.test(name)) xs.push({ name: name, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' });
+    var f = it.next(), name = f.getName().replace(/\.[a-z0-9]{2,5}$/i, ''), mime = f.getMimeType();
+    if (/^video\//.test(mime)) video = true;
+    if (/^image\//.test(mime) && /^\S*\d$/.test(name)) xs.push({ name: name, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' });
   }
+  if (video) xs = xs.filter(function (x) { return /^\d+$/.test(x.name); });
   xs.sort(function (a, b) { return anh360SoTen_(a.name, b.name); });
   var n = xs.length, max = ANH360.PHOTOS;
   if (n > max) xs = Array.from({ length: max }, function (_, i) { return xs[Math.floor(i * n / max)]; });
-  return xs.map(function (x) { return x.url; });
+  return { links: xs.map(function (x) { return x.url; }), video: video };
 }
 
 // Chỉ ghi vào dòng còn trống, hoặc dòng vẫn đúng như lần script điền trước đó. Dòng có người sửa tay thì để yên.
 function anh360DienAnh_(ss, folderByNumber, limit) {
   var sh = ss.getSheetByName(ANH360.TAB), last = sh.getLastRow(), props = PropertiesService.getDocumentProperties();
   if (last < 2) return 0;
+  if (sh.getMaxColumns() < ANH360.COL_VIDEO) sh.insertColumnsAfter(sh.getMaxColumns(), ANH360.COL_VIDEO - sh.getMaxColumns());
+  if (sh.getRange(1, ANH360.COL_VIDEO).getValue() !== 'Video') sh.getRange(1, ANH360.COL_VIDEO).setValue('Video');
   var total = last - 1, start = limit < total ? (+props.getProperty('anh360_viTri') || 0) % total : 0;
-  var values = sh.getRange(2, 1, total, ANH360.FIRST_PHOTO + ANH360.PHOTOS - 1).getValues(), filled = 0;
+  var values = sh.getRange(2, 1, total, ANH360.COL_VIDEO).getValues(), filled = 0;
   for (var k = 0; k < Math.min(limit, total); k++) {
     var i = (start + k) % total, v = values[i], folder = v[0] === '' ? null : folderByNumber[+v[0]];
     if (!folder) continue;
-    var key = 'anh360_anh_' + (+v[0]), now = v.slice(ANH360.FIRST_PHOTO - 1).map(String), sig = anh360Dau_(now);
+    var key = 'anh360_anh_' + (+v[0]), now = v.slice(ANH360.FIRST_PHOTO - 1, ANH360.FIRST_PHOTO + ANH360.PHOTOS - 1).map(String), sig = anh360Dau_(now);
+    var tm = anh360AnhTrongThuMuc_(folder), want = tm.links, co = tm.video ? 'Có video' : '';
+    if (String(v[ANH360.COL_VIDEO - 1]) !== co) sh.getRange(i + 2, ANH360.COL_VIDEO).setValue(co);
     if (now.join('') && sig !== props.getProperty(key)) continue;
-    var want = anh360AnhTrongThuMuc_(folder);
     if (!want.length) continue;   // thư mục trống: không xoá gì
     while (want.length < ANH360.PHOTOS) want.push('');
     if (want.join('\n') === now.join('\n')) continue;
