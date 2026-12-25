@@ -19,15 +19,16 @@ import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
-// Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A, đá và tường ngả ô liu, ánh sáng là vàng trầm --accent #C7A447.
+// Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A; đá, tường và ánh sáng là vàng hổ phách đậm, không ngả xanh (25/12/2026).
 // Trụ sáng nhất (đang chọn) chỉ tới màu ngà, không vượt quá: pháp khí không bao giờ "phát sáng".
 // Hai bảng màu, đổi bằng công tắc "Đỏ rượu": vang (mặc định, cùng màu với toàn web) và ruou (đỏ rượu, bản đầu tiên của phòng).
 // C là bảng đang dùng; vật liệu và đèn mang nhãn userData.k để đổi màu êm khi người xem chọn bảng khác (setTint).
 const TINTS = {
+  // Vàng hổ phách đậm (sắc 37–41°). Đừng kéo về sắc 44–50° như --accent: vàng chanh khi tối đi hoặc cộng sáng lên nền đen sẽ ngả xanh ô liu
   vang: {
-    bg: '#0D0E0A', bronze: '#6B5733', gold: '#C7A447', rod: '#B3A57F', rodDim: '#403C2C', hover: '#D8C792', pick: '#E6D6A6',
-    groove: '#080905', plinth: '#332D1B', label: '#8F8458', floor: '#35352A', wall: '#8C7C58', wash: '#CFAA66',
-    sky: '#E6DFC8', ground: '#0C0D08', key: '#EBDFC2', center: '#EBCF8E', spot: '#E3C987', pool: '#E2BC76'
+    bg: '#0D0E0A', bronze: '#74521F', gold: '#D3972A', rod: '#C2984A', rodDim: '#463619', hover: '#DDB768', pick: '#EACD90',
+    groove: '#0A0804', plinth: '#3D2B12', label: '#A68443', floor: '#392E22', wall: '#9A7340', wash: '#D09A48',
+    sky: '#EBDDC0', ground: '#0F0B06', key: '#F0DEBA', center: '#EDC578', spot: '#E3B65C', pool: '#E2A844'
   },
   // Sàn và tường của bản đỏ rượu đã nhân bù phần ngả màu của vân đá, vân gỗ (vân vẽ theo bản vang)
   ruou: {
@@ -468,9 +469,31 @@ export function mount(root, items, opts = {}) {
     });
   }
   const loader = new GLTFLoader(), loading = new Set();
+  // Mỗi mô hình khoảng 1 MB và tốn nhiều bộ nhớ hình: chỉ giữ những cây gần chỗ đang xem, cây khác hiện trụ. Có ít mô hình thì tải hết.
+  const GIU = matchMedia('(pointer: coarse)').matches ? 6 : 12;
+  function ganNhat(k) {   // số hiệu k cây có mô hình gần điểm nhìn nhất; cây đang chọn luôn đứng đầu
+    const co = list.map((d, i) => i).filter(i => isModel(list[i].model));
+    if (co.length <= k) return new Set(co.map(i => list[i].n));
+    const t = (restPose || controls).target, xa = i => i === sel ? -1 : Math.hypot(pos[i].x - t.x, pos[i].z - t.z);
+    return new Set(co.map(i => [xa(i), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, k).map(x => list[x[1]].n));
+  }
+  let modelAt = 0;
+  function stepModels() {
+    if (simT - modelAt < 0.4) return; modelAt = simT;
+    const giu = ganNhat(GIU + 2);   // dư hai cây để không tải rồi bỏ liên tục khi đứng giữa hai vùng
+    for (const [n, m] of models) {
+      if (giu.has(n)) continue;
+      world.remove(m.wrap); models.delete(n); dirty = true;
+      m.wrap.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const q of [].concat(o.material)) { if (q.map) { q.map.dispose(); if (q.map.image && q.map.image.close) q.map.image.close(); } q.dispose(); } } });
+      const i = list.findIndex(d => d.n === n); if (i >= 0) { applyOne(i); rods.instanceMatrix.needsUpdate = true; }
+    }
+    loadModels();
+  }
+  const hong = new Set();   // link hỏng: không thử lại mãi
   function loadModels() {
+    const can = ganNhat(GIU);
     list.forEach((d, i) => {
-      if (!isModel(d.model) || models.has(d.n) || loading.has(d.n + d.model)) return;
+      if (!can.has(d.n) || hong.has(d.model) || loading.size >= 4 || models.has(d.n) || loading.has(d.n + d.model)) return;
       const url = d.model; loading.add(d.n + url);
       loader.load(url, g => {
         loading.delete(d.n + url);
@@ -487,7 +510,7 @@ export function mount(root, items, opts = {}) {
         // Trụ thu xuống, mô hình mọc lên thay chỗ
         if (!reduce) { cur[idx].h = 0; tgt[idx].h = 0; schedule(idx, { h: 1 }, 0.15); }
         applyOne(idx); rods.instanceMatrix.needsUpdate = true; dirty = true;
-      }, undefined, e => loading.delete(d.n + url) && console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e));
+      }, undefined, e => { loading.delete(d.n + url); hong.add(url); console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e); });
     });
   }
 
@@ -1055,6 +1078,7 @@ export function mount(root, items, opts = {}) {
     stepTint(dt);
     stepZoom(dt);
     stepView(dt);
+    stepModels();
     // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng bắt đầu xoay, tăng tốc dần trong vài giây
     const want = !reduce && !anim && mode === 'overview' && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
     spin += (want - spin) * (1 - Math.exp(-dt * 0.7));
@@ -1074,6 +1098,7 @@ export function mount(root, items, opts = {}) {
   // Móc kiểm tra: chỉ bật khi địa chỉ có ?test3d (tools/check-3d.cjs đọc cảnh và máy quay qua đây)
   if (/[?&]test3d\b/.test(location.search)) window.__g3d = {
     THREE, scene, renderer, camera, controls,
+    modelNs: () => [...models.keys()],
     state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim, simT, tint, mixing: !!mix, viewing: Math.abs(viewTo.x - view.x) + Math.abs(viewTo.y - view.y) > 0.5,
       back: back.length, walk: walk && { k: walk.k, s: walk.s, t: walk.t, n: walk.k * PER_RING + walkSlot() + 1 } }),
     // Toạ độ màn hình (−1…1) của điểm giữa pháp khí số n theo máy quay hiện tại; z > 1 là ở sau lưng máy quay
