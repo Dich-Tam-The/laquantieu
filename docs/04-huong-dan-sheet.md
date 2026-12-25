@@ -128,6 +128,10 @@ Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng t
 
 Pháp khí có từ 8 ảnh xoay trong trang `Anh360` thì bảng hồ sơ trong phòng có nút **Xoay 360°**, bấm vào xem ngay tại chỗ. Ảnh xoay không tự thành mô hình: trụ chỉ được thay khi có tệp `.glb`.
 
+**Làm từ 12 ảnh (nên dùng, nét hơn video):** chạy [`tools/xoay360/lam-anh.py`](../tools/xoay360/lam-anh.py) với thư mục 12 ảnh và số hiệu; ra đủ 36 góc xoay, ảnh chính diện và mô hình Phòng 3D. Cách chụp ghi ở đầu tệp.
+
+**Khử bóng đèn:** chạy `xoay.py` với `--lon <thư mục>`, rồi [`tools/xoay360/sach-bong.py`](../tools/xoay360/sach-bong.py) để xoá vết bóng và làm nét 36 góc (`--mau` lấy màu theo ảnh chụp không bóng).
+
 **Mô hình dựng từ video:** sau khi có 36 góc xoay, chạy [`tools/xoay360/mo-hinh.py`](../tools/xoay360/mo-hinh.py) để tạo `assets/360/<số>/mo-hinh.glb`, rồi dán link tệp đó vào cột L. Có ảnh chụp thẳng miệng ống và gốc tiêu thì thêm `--mieng`, `--goc` để hai đầu là mặt cắt thật. Công cụ tự khử vệt đèn trên thân; mô hình cũ chỉ cần thay vân thì thêm `--chi-van`.
 
 Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình `.glb` hoặc `.gltf`, mô hình đó tự thay cho trụ, được dựng đứng và co theo cùng chiều cao. Lưu ý:
