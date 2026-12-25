@@ -64,7 +64,15 @@ Ngoài link 360° ở cột L, mỗi pháp khí có thể có **góc nhìn xoay 
 
 Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 157 dòng (nay script tự thêm khi có cây mới), tên ở cột B dẫn tới thư mục ảnh của từng cây.
 
-**Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục, dòng hay link ảnh nào.
+**Tự động tạo trang và thư mục (cài một lần, trên máy tính):** script [`tools/anh360-apps-script.gs`](../tools/anh360-apps-script.gs) gắn vào bảng tính “Tiêu Sách”. Khi Sheet1 có tiêu mới (có tên ở cột C), script tự tạo thư mục “Số hiệu – Tên” trên Drive và thêm một dòng vào trang `Anh360`, tên ở cột B dẫn tới thư mục đó. Chưa có trang `Anh360` thì script tự tạo. Đổi tên tiêu ở Sheet1 thì tên thư mục và tên trong trang `Anh360` đổi theo. Script không xoá thư mục hay dòng nào, và không sửa link ảnh đã điền tay.
+
+**Tự điền link ảnh:** thả ảnh xoay vào thư mục của cây, script điền vào Ảnh 1 … Ảnh 36 theo thứ tự tên tệp.
+- Tên tệp phải kết thúc bằng số và không có khoảng trắng: `01.jpg`, `IMG_5648.jpg`. Ảnh chi tiết thì thêm chữ mô tả (`IMG_5661 – đầu gốc.jpg`), script sẽ bỏ qua.
+- Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
+- Dòng đã có link điền tay thì script để yên. Muốn script điền lại thì xoá trắng các ô ảnh của dòng đó.
+- Script xem 25 thư mục mỗi 10 phút, nên có thể mất hơn một giờ mới tới lượt. Muốn có ngay: menu **Ảnh 360 → Đồng bộ… ngay**.
+
+**Đang dùng bản script cũ:** dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
 2. Bấm **+** cạnh “Tệp” → **Tập lệnh**, đặt tên `Anh360`, xoá nội dung mẫu, dán toàn bộ tệp script, bấm **Lưu**.
@@ -78,9 +86,9 @@ Sau đó script chạy mỗi khi bảng tính thay đổi và 10 phút một l�
 | A | Số hiệu trên website (Tú Ban Tiêu = 0), theo cột P của Sheet1 | Script tự thêm dòng mới |
 | B | Tên pháp khí (chỉ để dễ nhìn) | Người quản trị |
 | C | Số ảnh | **Tự động** |
-| D | Trạng thái: chưa có ảnh / cần thêm ảnh / xoay được 360° | **Tự động** |
+| D | Trạng thái: chưa có ảnh / cần thêm ảnh / xoay được 360°, kèm có hay chưa có mô hình 3D | **Tự động** |
 | E | Chiều xoay: trống hoặc “Phải” = chụp theo chiều kim đồng hồ nhìn từ trên xuống; “Trái” = ngược lại | Người quản trị |
-| F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Người quản trị |
+| F → AO | Ảnh 1 … Ảnh 36, đúng thứ tự chụp, không để trống ô giữa dãy. Một ô có thể chứa nhiều link cách nhau bằng dấu cách | Script tự điền từ thư mục, hoặc người quản trị |
 
 - Cần **ít nhất 8 ảnh** (mỗi lần xoay 45°); nên chụp **36 ảnh** (mỗi lần 10°) với máy ảnh cố định trên chân, hiện vật đặt trên bàn xoay, ánh sáng và khung hình không đổi.
 - **Thư mục ảnh** nằm trong Drive dùng chung của công ty: [Ảnh 360](https://drive.google.com/drive/folders/1G2JaQ-_G3LjcSGqs3K32gmksesgmyIF3) (không tính vào dung lượng Drive cá nhân). Mỗi cây có một thư mục con “Số hiệu – Tên”, do script tự tạo; tên ở cột B trang Anh360 dẫn tới đúng thư mục của cây đó. Thư mục cũ “La Quán Tiêu – Ảnh 360” trên Drive cá nhân không còn dùng.
@@ -113,6 +121,8 @@ Trang **Nghe tiêu** (`…/laquantieu/#nghe-tieu`) đọc từ một trang riên
 ## Không gian 3D
 
 Trang **Không gian 3D** (`…/laquantieu/#khong-gian-3d`) dựng một phòng trưng bày tròn: pháp khí số 0 ở trung tâm, mỗi gian 50 cây tiêu là một vòng. Pháp khí chưa có mô hình hiện bằng một trụ đứng đánh dấu vị trí.
+
+Pháp khí có từ 8 ảnh xoay trong trang `Anh360` thì bảng hồ sơ trong phòng có nút **Xoay 360°**, bấm vào xem ngay tại chỗ. Ảnh xoay không tự thành mô hình: trụ chỉ được thay khi có tệp `.glb`.
 
 Khi cột L của một pháp khí là link trực tiếp tới tệp mô hình `.glb` hoặc `.gltf`, mô hình đó tự thay cho trụ, được dựng đứng và co theo cùng chiều cao. Lưu ý:
 - Link phải tải thẳng được tệp, và máy chủ phải cho phép website khác đọc tệp (CORS). Nên lưu mô hình ngay trong kho mã này (ví dụ thư mục `models/`), hoặc trên dịch vụ hỗ trợ CORS. Link Google Drive thường không dùng được.

@@ -756,7 +756,7 @@ function renderArchive(){
 /* ---------- Không gian trưng bày 3D ----------
    Thư viện 3D chỉ được tải khi người xem mở trang này (assets/gallery3d.js). */
 let g3d=null,g3dLoading=false;
-const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||'',giai:d.giai,ung:d.ung,ke:d.ke}));
+const items3d=()=>DATA.map(d=>({n:d.n,name:dname(d),the:d.the,href:'#'+hid(d.n),model:links(d.v360)[0]||'',spin:d.spin,giai:d.giai,ung:d.ung,ke:d.ke}));
 /* Phòng 3D tự lắng: vào phòng vài giây thì tiêu đề và các nút mờ đi (html.calm, kiểu ở g3d.css), chỉ còn không gian.
    Hiện lại khi chuột động đậy gần nút (vừa bấm “Phòng 3D” thì chuột nằm sẵn ở góc trên: đứng yên 5 giây vẫn mờ), khi chạm vùng nút, khi dùng bàn phím; kéo xoay phòng thì mờ ngay. */
 let lastHash='#';
@@ -777,6 +777,21 @@ function calm3d(){
   addEventListener('pointerdown',e=>{if(!on())return;if(e.target.tagName==='CANVAS')hide();else if(near(e))wake()},{passive:true,capture:true});
   addEventListener('keydown',e=>{if(!on())return;calmKey=performance.now();if(e.key==='Tab'||e.target.tagName==='INPUT')wake()});
   document.addEventListener('focusin',e=>{if(on()&&e.target.closest('.g3d-head,.g3d-tools')&&e.target.matches(':focus-visible'))wake()});
+}
+// Ảnh xoay 360° xem ngay trong phòng 3D: hộp nổi, chỉ tải ảnh khi mở, dọn khi đóng
+function spinOpen(n){
+  const d=byN(n),host=$('v-3d').querySelector('.g3d');if(!d||!d.spin.length)return;
+  let dlg=host.querySelector('.g3d-360');
+  if(!dlg){
+    dlg=document.createElement('dialog');dlg.className='g3d-360';dlg.setAttribute('aria-labelledby','g3d-360-t');host.append(dlg);
+    let stop=null;
+    dlg.play=d=>{dlg.innerHTML=`<div class="g3d-360-h"><h2 id="g3d-360-t">${esc(dname(d))}</h2><button type="button" class="g3d-close" data-close aria-label="Đóng ảnh xoay">×</button></div><div class="vit"></div><p>Kéo ngang hoặc bấm ← → để xoay</p>`;
+      stop=spinView(dlg.querySelector('.vit'),d.spin,`${dname(d)}: Xoay 360°`);dlg.showModal();dlg.querySelector('.spin').focus({preventScroll:true})};
+    dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()});
+    dlg.addEventListener('close',()=>{if(stop)stop();stop=null;dlg.innerHTML='';host.querySelector('.g3d-card [data-spin]')?.focus({preventScroll:true})});
+    addEventListener('hashchange',()=>{if(dlg.open)dlg.close()});
+  }
+  if(!dlg.open)dlg.play(d);
 }
 function renderGallery(){
   const el=$('v-3d');
@@ -809,7 +824,7 @@ function renderGallery(){
   if(g3dLoading)return;g3dLoading=true;
   // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
   const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
-  Promise.all([import('./gallery3d.js?v=20261224y'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d());if(current==='v-3d')g3d.show()})
+  Promise.all([import('./gallery3d.js?v=20261225b'),font]).then(([m])=>{g3d=m.mount(el.querySelector('.g3d'),items3d(),{onSpin:spinOpen});if(current==='v-3d')g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 
@@ -1173,7 +1188,7 @@ async function live(){
     await sp;
     if(rows.length){DATA=attachSpin(number(rows.map(toItem)));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
   }catch(e){document.documentElement.dataset.source='snapshot';
-    if(await sp){attachSpin(DATA);renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y)}}
+    if(await sp){attachSpin(DATA);renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);if(g3d)g3d.update(items3d())}}
   resolvePending();
 }
 

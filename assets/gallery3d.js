@@ -136,6 +136,7 @@ export function mount(root, items, opts = {}) {
   /* ---------- Bố cục ---------- */
   let list = [], pos = [], world = new THREE.Group(); scene.add(world);
   let rods, proxies, bases, pools, hall = -1, hover = -1, sel = -1;
+  const hasSpin = d => !!(opts.onSpin && d.spin && d.spin.length);   // có chuỗi ảnh xoay (trang Anh360)
   let models = new Map();                   // số hiệu → { wrap, scale, i }
   const known = new Set();                  // số hiệu đã có mặt (để chỉ pháp khí MỚI mới mọc lên khi cập nhật)
   // Trạng thái từng trụ: hiện tại (cur) và đích (tgt); lịch thay đổi (plan) để tạo nhịp
@@ -666,13 +667,14 @@ export function mount(root, items, opts = {}) {
   function showCard(i) {
     const d = list[i], open = recOpen ?? SIDE.matches;
     const body = sec('g3d-giai', 'Giải nghĩa', d.giai) + sec('g3d-ung', 'Ứng dụng', d.ung) + sec('g3d-ke', 'Kệ', d.ke)
-      + `<p class="g3d-state">${isModel(d.model) ? 'Mô hình 3D' : 'Mô hình 3D đang được thực hiện'}</p>`;
+      + `<p class="g3d-state">${isModel(d.model) ? 'Mô hình 3D' : hasSpin(d) ? 'Có ảnh xoay 360°' : 'Mô hình 3D đang được thực hiện'}</p>`;
     ui.card.hidden = false;
     ui.card.classList.toggle('open', open);
     ui.card.innerHTML = `<div class="g3d-rhead"><p class="g3d-no">${d.n === 0 ? 'Pháp khí số 0 · Shaku Hachi' : 'Pháp khí số ' + pad(d.n)}</p>
       <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span><button type="button" class="g3d-close" data-close aria-label="Đóng hồ sơ" title="Đóng hồ sơ">×</button></div>
       <h2>${esc(d.name)}</h2>${d.the ? `<p class="g3d-the">${esc(d.the)}</p>` : ''}
       <div class="g3d-body">${body}</div>
+      ${hasSpin(d) ? '<button type="button" class="g3d-spin" data-spin aria-haspopup="dialog">Xoay 360°</button>' : ''}
       <div class="g3d-act"><button type="button" class="g3d-more" data-expand aria-expanded="${open}">${open ? 'Thu gọn' : 'Đọc hồ sơ'}</button><a class="go" href="${esc(d.href)}">Xem hồ sơ đầy đủ</a></div>`;
     ui.card.classList.remove('in'); void ui.card.offsetWidth; ui.card.classList.add('in');
     layoutCard();
@@ -899,6 +901,7 @@ export function mount(root, items, opts = {}) {
     const b = e.target.closest('[data-step]');
     if (b) { const st = b.dataset.step; wake(); goDetail((sel + +st + list.length) % list.length); if (had) ui.card.querySelector(`[data-step="${st}"]`)?.focus({ preventScroll: true }); return; }
     if (e.target.closest('[data-close]')) { wake(); goBack(); if (had) canvas.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-spin]')) { wake(); opts.onSpin(list[sel].n); return; }
     const x = e.target.closest('[data-expand]');
     if (x) { const o = recOpen = ui.card.classList.toggle('open'); x.setAttribute('aria-expanded', o); x.textContent = o ? 'Thu gọn' : 'Đọc hồ sơ'; layoutCard(); }
   });
@@ -995,7 +998,7 @@ export function mount(root, items, opts = {}) {
       // Chỉ thu khung khi đứng ở tầm mắt (khám phá: pháp khí gần và cao) hoặc khi bảng mở trọn; nhìn cận từ trên cao thì dời lên là đủ
       else if (r.top - c.top > h * 0.2) { const free = Math.max(h * 0.3, r.top - c.top - 12); viewTo.y = (h - free) / 2; if (walk || ui.card.classList.contains('open')) viewTo.z = free / h; }
     }
-    if (snap || reduce) Object.assign(view, viewTo);
+    if (snap || reduce) { Object.assign(view, viewTo); applyView(); }   // tắt chuyển động: dời khung ngay, không thì bảng che pháp khí
     dirty = true;
   }
   function applyView() {
@@ -1117,7 +1120,7 @@ export function mount(root, items, opts = {}) {
     hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; setSound(false); },
     // Dữ liệu mới từ Google Sheets: pháp khí mới mọc lên, mô hình mới được tải, phần còn lại giữ nguyên
     update(data) {
-      const sig = a => a.map(d => [d.n, d.name, d.the, d.model, d.giai, d.ung, d.ke].join('|')).sort().join('\n');
+      const sig = a => a.map(d => [d.n, d.name, d.the, d.model, d.giai, d.ung, d.ke, hasSpin(d)].join('|')).sort().join('\n');
       if (sig(data) === sig(list)) { list = list.map(d => data.find(x => x.n === d.n) || d); return; }
       const keepN = sel >= 0 && list[sel] ? list[sel].n : null; sel = -1; hover = -1;
       build(data, false);

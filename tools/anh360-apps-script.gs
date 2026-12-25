@@ -7,7 +7,11 @@
  *      thì đổi tên thư mục theo. Ảnh đã có trong thư mục không bị đụng tới.
  *   2. Bảo đảm trang "Anh360" (bảng ảnh xoay 360° mà website đọc) có một dòng cho cây tiêu đó,
  *      tên ở cột B là đường dẫn tới thư mục của nó. Chưa có trang "Anh360" thì tự tạo.
- *   Script không xoá thư mục, không xoá dòng, không sửa link ảnh đã điền.
+ *   3. Tự điền link ảnh xoay: thả ảnh vào thư mục của cây, đặt tên theo thứ tự chụp (01.jpg, 02.jpg… hoặc giữ
+ *      tên máy ảnh IMG_5648.jpg…). Chỉ lấy tệp có tên kết thúc bằng số và không có khoảng trắng, nên ảnh chi tiết như
+ *      "IMG_5661 – đầu gốc.jpg" không bị lẫn vào. Nhiều hơn 36 ảnh thì lấy 36 ảnh cách đều.
+ *      Mỗi 10 phút script xem một phần các thư mục; muốn có ngay thì dùng menu "Ảnh 360".
+ *   Script không xoá thư mục, không xoá dòng, không sửa link ảnh đã điền tay (chỉ cập nhật link do chính nó điền).
  *
  * Cài đặt (một lần, trên máy tính):
  *   1. Mở bảng tính "Tiêu Sách" → Tiện ích mở rộng → Apps Script.
@@ -26,7 +30,9 @@ var ANH360 = {
   COL_NUMBER: 16,  // P: số hiệu (Shaku Hachi = 0)
   PHOTOS: 36,      // Ảnh 1 … Ảnh 36 ở cột F … AO
   FIRST_PHOTO: 6,
-  MIN_PHOTOS: 8
+  MIN_PHOTOS: 8,
+  COL_MODEL: 12,   // Sheet1 cột L: link mô hình .glb/.gltf
+  FOLDERS_PER_RUN: 25   // số thư mục xem mỗi 10 phút, để không vượt hạn mức chạy mỗi ngày của Google
 };
 
 /** Chạy một lần: tạo các trình kích hoạt rồi đồng bộ lần đầu. */
@@ -40,8 +46,8 @@ function anh360CaiDat() {
   });
   ScriptApp.newTrigger('anh360KhiThayDoi').forSpreadsheet(ss).onChange().create();
   ScriptApp.newTrigger('anh360KhiMo').forSpreadsheet(ss).onOpen().create();
-  ScriptApp.newTrigger('anh360DongBo').timeBased().everyMinutes(10).create();
-  var kq = anh360DongBo();
+  ScriptApp.newTrigger('anh360TheoGio').timeBased().everyMinutes(10).create();
+  var kq = anh360DongBo(ANH360.FOLDERS_PER_RUN);
   Logger.log('Đã cài đặt. ' + kq);
   anh360ThongBao_('Đã cài đặt. ' + kq);
 }
@@ -60,7 +66,8 @@ function anh360KhiThayDoi(e) {
   anh360DongBo();
 }
 
-function anh360DongBoTay() { anh360ThongBao_(anh360DongBo()); }
+function anh360TheoGio() { anh360DongBo(ANH360.FOLDERS_PER_RUN); }
+function anh360DongBoTay() { anh360ThongBao_(anh360DongBo(Infinity)); }
 
 function anh360MoThuMuc() {
   var url = 'https://drive.google.com/drive/folders/' + ANH360.ROOT_FOLDER_ID;
@@ -68,8 +75,8 @@ function anh360MoThuMuc() {
   SpreadsheetApp.getUi().showModelessDialog(html, 'Thư mục ảnh 360');
 }
 
-/** Đồng bộ thư mục Drive và trang Anh360 với Sheet1. Trả về một câu tóm tắt. */
-function anh360DongBo() {
+/** Đồng bộ thư mục Drive và trang Anh360 với Sheet1. soThuMuc: số thư mục cần xem ảnh trong lần này. Trả về một câu tóm tắt. */
+function anh360DongBo(soThuMuc) {
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(20000)) return 'Đang có một lần đồng bộ khác chạy.';
   try {
@@ -77,8 +84,9 @@ function anh360DongBo() {
     var flutes = anh360DocSheet1_(ss);
     var folders = anh360ThuMuc_(flutes);
     var rows = anh360TrangAnh360_(ss, flutes, folders.byNumber);
+    var photos = soThuMuc > 0 ? anh360DienAnh_(ss, folders.byNumber, soThuMuc) : 0;
     return 'Thư mục: tạo mới ' + folders.created + ', đổi tên ' + folders.renamed +
-           '. Trang Anh360: thêm ' + rows.added + ' dòng, cập nhật ' + rows.updated + ' tên.';
+           '. Trang Anh360: thêm ' + rows.added + ' dòng, cập nhật ' + rows.updated + ' tên. Điền ảnh xoay cho ' + photos + ' cây.';
   } finally {
     lock.releaseLock();
   }
@@ -144,10 +152,10 @@ function anh360TrangAnh360_(ss, flutes, folderByNumber) {
     var ab = sh.getRange(2, 1, last - 1, 2).getValues();
     var rich = sh.getRange(2, 2, last - 1, 1).getRichTextValues();
     var bForm = sh.getRange(2, 2, last - 1, 1).getFormulas();
-    var formulas = sh.getRange(2, 3, last - 1, 1).getFormulas();
+    var formulas = sh.getRange(2, 3, last - 1, 2).getFormulas();
     ab.forEach(function (r, i) {
       if (r[0] !== '' && r[0] !== null && existing[+r[0]] === undefined)
-        existing[+r[0]] = { row: i + 2, name: String(r[1]), link: anh360LinkCuaO_(bForm[i][0], rich[i][0]), formula: formulas[i][0] };
+        existing[+r[0]] = { row: i + 2, name: String(r[1]), link: anh360LinkCuaO_(bForm[i][0], rich[i][0]), formula: formulas[i][0] && /mô hình/.test(formulas[i][1]) };
       if (r[0] !== '' || r[1] !== '') lastUsed = i + 2;
     });
   }
@@ -183,9 +191,12 @@ function anh360LinkCuaO_(formula, rich) {
 
 function anh360DatCongThuc_(sh, r) {
   var lf = anh360Cot_(ANH360.FIRST_PHOTO), ll = anh360Cot_(ANH360.FIRST_PHOTO + ANH360.PHOTOS - 1), min = ANH360.MIN_PHOTOS;
+  var cot = function (c) { return ANH360.MAIN_SHEET + '!' + anh360Cot_(c) + ':' + anh360Cot_(c); };
+  // Phòng 3D chỉ dựng được tệp .glb/.gltf; link Sketchfab, Polycam… không tính là mô hình
+  var model = 'IFERROR(REGEXMATCH(TO_TEXT(INDEX(' + cot(ANH360.COL_MODEL) + ',MATCH(A' + r + ',' + cot(ANH360.COL_NUMBER) + ',0))),"(?i)\\.(glb|gltf)(\\?|#|\\s|$)"),FALSE)';
   sh.getRange(r, 3, 1, 2).setFormulas([[
     '=COUNTA(' + lf + r + ':' + ll + r + ')',
-    '=IF(B' + r + '="","",IF(C' + r + '=0,"Chưa có ảnh",IF(C' + r + '<' + min + ',"Cần thêm "&(' + min + '-C' + r + ')&" ảnh","Xoay được 360°")))'
+    '=IF(B' + r + '="","",IF(C' + r + '=0,"Chưa có ảnh",IF(C' + r + '<' + min + ',"Cần thêm "&(' + min + '-C' + r + ')&" ảnh","Xoay được 360°"))&IF(' + model + ',", có mô hình 3D",", chưa có mô hình 3D"))'
   ]]);
 }
 
@@ -202,7 +213,7 @@ function anh360TaoTrang_(ss) {
     .setBackground('#3b2f26').setHorizontalAlignment('center');
   sh.setFrozenRows(1);
   sh.setFrozenColumns(5);
-  sh.setColumnWidth(1, 70); sh.setColumnWidth(2, 240); sh.setColumnWidth(3, 60); sh.setColumnWidth(4, 130); sh.setColumnWidth(5, 85);
+  sh.setColumnWidth(1, 70); sh.setColumnWidth(2, 240); sh.setColumnWidth(3, 60); sh.setColumnWidth(4, 230); sh.setColumnWidth(5, 85);
   sh.setColumnWidths(ANH360.FIRST_PHOTO, ANH360.PHOTOS, 120);
   var rows = sh.getMaxRows() - 1;
   sh.getRange(2, 3, rows, 2).setBackground('#edeae4');
@@ -212,6 +223,60 @@ function anh360TaoTrang_(ss) {
     .setHelpText('Phải (mặc định): ảnh chụp theo chiều kim đồng hồ nhìn từ trên xuống. Trái: ngược lại.').build());
   sh.getRange(1, 3, 1, 2).setNote('Tự tính, không gõ vào.');
   return sh;
+}
+
+/* ---------- Điền link ảnh xoay từ thư mục Drive ---------- */
+
+// So tên tệp theo số trong tên: 2.jpg đứng trước 10.jpg
+function anh360SoTen_(a, b) {
+  var x = a.match(/\d+|\D+/g) || [], y = b.match(/\d+|\D+/g) || [];
+  for (var i = 0; i < Math.min(x.length, y.length); i++) {
+    if (x[i] === y[i]) continue;
+    if (/^\d/.test(x[i]) && /^\d/.test(y[i]) && +x[i] !== +y[i]) return x[i] - y[i];
+    return x[i] < y[i] ? -1 : 1;
+  }
+  return x.length - y.length;
+}
+
+// Ảnh xoay trong một thư mục, theo thứ tự tên; quá số cột thì lấy các ảnh cách đều quanh vòng.
+function anh360AnhTrongThuMuc_(folder) {
+  var it = folder.getFiles(), xs = [];
+  while (it.hasNext()) {
+    var f = it.next(), name = f.getName().replace(/\.[a-z0-9]{2,5}$/i, '');
+    if (/^image\//.test(f.getMimeType()) && /^\S*\d$/.test(name)) xs.push({ name: name, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' });
+  }
+  xs.sort(function (a, b) { return anh360SoTen_(a.name, b.name); });
+  var n = xs.length, max = ANH360.PHOTOS;
+  if (n > max) xs = Array.from({ length: max }, function (_, i) { return xs[Math.floor(i * n / max)]; });
+  return xs.map(function (x) { return x.url; });
+}
+
+// Chỉ ghi vào dòng còn trống, hoặc dòng vẫn đúng như lần script điền trước đó. Dòng có người sửa tay thì để yên.
+function anh360DienAnh_(ss, folderByNumber, limit) {
+  var sh = ss.getSheetByName(ANH360.TAB), last = sh.getLastRow(), props = PropertiesService.getDocumentProperties();
+  if (last < 2) return 0;
+  var total = last - 1, start = limit < total ? (+props.getProperty('anh360_viTri') || 0) % total : 0;
+  var values = sh.getRange(2, 1, total, ANH360.FIRST_PHOTO + ANH360.PHOTOS - 1).getValues(), filled = 0;
+  for (var k = 0; k < Math.min(limit, total); k++) {
+    var i = (start + k) % total, v = values[i], folder = v[0] === '' ? null : folderByNumber[+v[0]];
+    if (!folder) continue;
+    var key = 'anh360_anh_' + (+v[0]), now = v.slice(ANH360.FIRST_PHOTO - 1).map(String), sig = anh360Dau_(now);
+    if (now.join('') && sig !== props.getProperty(key)) continue;
+    var want = anh360AnhTrongThuMuc_(folder);
+    if (!want.length) continue;   // thư mục trống: không xoá gì
+    while (want.length < ANH360.PHOTOS) want.push('');
+    if (want.join('\n') === now.join('\n')) continue;
+    sh.getRange(i + 2, ANH360.FIRST_PHOTO, 1, ANH360.PHOTOS).setValues([want]);
+    props.setProperty(key, anh360Dau_(want));
+    filled++;
+  }
+  props.setProperty('anh360_viTri', String(limit < total ? (start + limit) % total : 0));
+  return filled;
+}
+
+// Dấu nhận dạng ngắn của một dãy link (thuộc tính tài liệu có giới hạn dung lượng)
+function anh360Dau_(links) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, links.join('\n')));
 }
 
 function anh360ThongBao_(msg) {
