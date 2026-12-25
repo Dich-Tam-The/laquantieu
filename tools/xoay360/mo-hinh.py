@@ -7,7 +7,9 @@ của thân đo theo từng hàng từ viền của cả 36 góc. Kết quả: a
 """
 import argparse, io, json, os, struct
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
+try: import pillow_heif; pillow_heif.register_heif_opener()   # ảnh iPhone
+except ImportError: pass
 
 ap = argparse.ArgumentParser(); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--sang', type=float, default=2.4, help='nâng sáng vân (phòng rất tối)')
@@ -203,7 +205,7 @@ for i, y, up, arg in ((0, Y[0], 1, a.mieng), (ROW - 1, Y[-1], -1, a.goc)):
     tl, u, m = .6 if up > 0 else .34, None, 1
     if arg:
         f, *v, goc = arg.split(','); X0, Y0, Ro, X1, Y1, Ri = map(float, v); tl = Ri / Ro; Ro *= .965; h = Ro * 1.06; co = True; m = 3
-        anh = Image.open(f).convert('RGB'); o = 0 if up > 0 else 512
+        anh = ImageOps.exif_transpose(Image.open(f)).convert('RGB'); o = 0 if up > 0 else 512
         q = (np.asarray(anh.crop([round(z) for z in (X0 - h, Y0 - h, X0 + h, Y0 + h)]).resize((512, 512), Image.LANCZOS)) / 255.) ** 2.2
         MC[:, o:o + 512] = ((q * a.sang / (1 + q * (a.sang - 1))) ** (1 / 2.2) * 255).round()
         # nhìn từ trên: góc t trên thân -> (sin t, cos t) trên ảnh; nhìn từ dưới thì lật dọc
