@@ -230,11 +230,17 @@ def vien(k):
     ho = cv2.remap(AL[k], X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) < .5; v = np.where(ho.any(0), len(r0) - ho[::-1].argmax(0), 0).astype(float); v[:3] = v[3:6].min(); v[-3:] = v[-6:-3].min()
     return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v, 3, 'edge'), 7), 1)
 MIENG = moi(vien)
+def ra_ngoai(y, k): return np.interp(y, HA, YA[k]) + np.minimum(y, 0) + np.maximum(y - (H - 1), 0)   # hàng thân -> hàng ảnh, quá mép ảnh thì đi tiếp ra ngoài, không lặp lại hàng cuối
+def vien_day(k):   # đường viền đáy, cũng theo u: hàng thân cuối cùng còn tiêu
+    r0 = np.arange(int(H - 3 * G[v1]), int(H + G[v1])); yk = ra_ngoai(r0, k); X = np.interp(yk, HA, C[k])[:, None] + UM[None] * np.interp(yk, HA, GK[k])[:, None]; Y = np.repeat(yk[:, None], 81, 1)
+    co_ = cv2.remap(AL[k], X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) > .5; v = np.where(co_.any(0), r0[0] + len(r0) - co_[::-1].argmax(0), r0[0]).astype(float); v[:3] = v[3:6].min(); v[-3:] = v[-6:-3].min()
+    return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v, 3, 'edge'), 7), 1)
+DAY = moi(vien_day)
 YO_, GK_ = (np.stack([np.interp(rows, HA, v) for v in q]) for q in (YO, GK))
 def dung(n):
     j = int(np.searchsorted(phi, goc_ra[n] + 1e-6, 'right') - 1); j2 = (j + 1) % N; kc = (phi[j2] - phi[j]) % 360 or 360; w = (goc_ra[n] - phi[j]) / kc; cap = [(j, 1 - w)] + ([(j2, w)] if w > 1e-3 else [])
     tron = lambda A: sum(A[k] * v for k, v in cap); Gy = tron(GK_)[:, None]; yo = tron(YO_)[:, None]; 
-    ha = {k: np.interp(yo[:, 0], HA, YA[k]) if len(cap) > 1 else rows for k, v in cap}; noi = lambda A: sum(np.interp(ha[k], HA, A[k]) * v for k, v in cap)[:, None]; Ck = noi(C)
+    ha = {k: ra_ngoai(yo[:, 0], k) if len(cap) > 1 else rows for k, v in cap}; noi = lambda A: sum(np.interp(ha[k], HA, A[k]) * v for k, v in cap)[:, None]; Ck = noi(C)
     u = ((xx - Ck) / Gy).clip(-.995, .995); t = np.degrees(np.arcsin(u)); YY = np.repeat(yo, w2, 1)   # hàng thân ứng với mỗi điểm của hình ra: vòng ngang quanh thân hiện thành cung, đúng như mắt nhìn
     for _ in range(3): YY = np.interp(yy - np.interp(YY, HA, VA) * (np.sqrt(1 - u ** 2) - 1) - np.interp(YY, HA, VB) * u, rows, yo[:, 0])
     cy = (YY * UP).astype(np.float32)
@@ -242,18 +248,19 @@ def dung(n):
     im = cv2.remap(TW, bx.astype(np.float32), (cy - f[..., 1]).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     im = im * (.80 + .20 * np.sqrt(1 - u ** 2))[..., None]          # sáng đều, mép hơi trầm cho ra khối tròn
     # miệng ống và viền đáy không nằm trên thân: lấy từ hình chụp gần nhất, xoay về đúng góc, chỉnh sáng cho khớp với thân ngay cạnh
-    src, al = 0, 0
+    src, al, ws = 0, 0, 0
     for k, v in cap:
         lech = np.radians(((goc_ra[n] - phi[k] + 180) % 360) - 180); un = np.where(np.abs(lech) < 1e-4, (xx - Ck) / Gy, np.sin((np.arcsin(u) + lech).clip(-1.5, 1.5)))
         yk = ha[k]; X = (np.interp(yk, HA, C[k])[:, None] + un * np.interp(yk, HA, GK[k])[:, None]).astype(np.float32); Y = np.repeat(yk[:, None], w2, 1).astype(np.float32)
-        src = src + v * cv2.remap(I[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0, 1); al = al + v * cv2.remap(AL[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT).clip(0, 1)
-    src = src ** (1 / 2.2); g_ = np.abs(u) < .8
+        a_ = cv2.remap(AL[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT).clip(0, 1); wa = (v * (a_ ** 2 + 1e-4))[..., None]; al = al + v * a_   # màu chỉ lấy từ hình có tiêu ở chỗ đó
+        src = src + wa * cv2.remap(I[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0, 1); ws = ws + wa
+    src = (src / ws) ** (1 / 2.2); g_ = np.abs(u) < .8
     def hs(h0, h1): n_ = (YY > h0) & (YY < h1) & g_; return np.median(im[n_]) / np.median(src[n_])
     old = np.where(yy[..., None] < H / 2, src * hs(y0 + 3 * q_, y0 + 20 * q_), src * hs(y1 - 25 * q_, y1 - 3 * q_)); old = np.where(old > .75, .75 + (old - .75) * .4, old)
     m = np.clip(np.minimum(YY - y0, y1 - YY) / (3 * q_), 0, 1)[..., None]; im = im * m + old * (1 - m)
     al = ((al - .5) * (1.5 if len(cap) == 1 else 6) + .45).clip(0, 1)   # góc trung gian: cắt dứt khoát, không để bóng mờ của hai hình chồng nhau
     if N != RA:   # góc trung gian: viền thân tính từ mép đo được, cho sắc
-        l, r_ = noi(EL), noi(ER); th_ = (np.minimum(xx - l, r_ - xx) * k_ + .5).clip(0, 1); al = np.where((YY - y0 > Gy) & (y1 - YY > Gy), th_, np.where(YY < H / 2, np.minimum(th_, ((YY - sum(np.interp(u, UM, MIENG[k]) * v for k, v in cap)) * k_ + .5).clip(0, 1)), np.minimum(al, th_)))
+        l, r_ = noi(EL), noi(ER); th_ = (np.minimum(xx - l, r_ - xx) * k_ + .5).clip(0, 1); al = np.where((YY - y0 > Gy) & (y1 - YY > Gy), th_, np.where(YY < H / 2, np.minimum(th_, ((YY - sum(np.interp(u, UM, MIENG[k]) * v for k, v in cap)) * k_ + .5).clip(0, 1)), np.minimum(th_, ((sum(np.interp(u, UM, DAY[k]) * v for k, v in cap) - yo) * k_ + .5).clip(0, 1))))
     cv2.imwrite(f'{out}/{n + 1:02d}.webp', (np.dstack([im.clip(0, 1), al]) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
 list(pool.map(dung, range(RA)))
 if a.thu: cv2.imwrite(a.thu, (TT[::2] * 255).clip(0, 255).astype(np.uint8))
