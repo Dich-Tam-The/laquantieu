@@ -110,7 +110,7 @@ const markLoaded=()=>document.querySelectorAll('img:not(.ld)').forEach(i=>{if(i.
 function driveId(u){if(!/google/.test(u))return null;const m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);return m?m[1]:null}
 const imgSrc=(u,w=1600)=>{const d=driveId(u);return d?'https://lh3.googleusercontent.com/d/'+d+'=w'+w:u};
 const imgSet=(u,ws)=>driveId(u)?ws.map(w=>imgSrc(u,w)+' '+w+'w').join(', '):'';
-const ytId=u=>(u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
+const ytId=u=>/youtu\.?be/i.test(u)&&(u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1]||'';   // chỉ link YouTube: ảnh của máy dựng có ?v=<mã 11 ký tự>
 let mvLoaded=false;
 function loadMV(){if(mvLoaded)return;mvLoaded=true;const s=document.createElement('script');s.type='module';s.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';document.head.appendChild(s)}
 function mediaHTML(u,kind,title){

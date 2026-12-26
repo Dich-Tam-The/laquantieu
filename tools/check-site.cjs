@@ -397,6 +397,7 @@ async function media(browser) {
   row(6)[9] = 'https://vimeo.com/123456';
   row(7)[9] = 'https://example.org/tieu.glb';
   row(8)[9] = 'https://example.org/tu-lieu';
+  row(10)[7] = `http://127.0.0.1:${port}/fake-img-2.webp?v=bcef349e6a6`; row(10)[9] = 'https://example.org/mo-hinh.glb?v=bcef349e6a6';
   Object.assign(row(9), { 1: 'BẢN nguyệt tiêu', 2: 'linh vọng HỘI NGUỒN', 3: 'này ai ở Ta Bà\ntiếng trăng', 4: '(cung thỉnh các bậc Thánh Tôn)' });
   Object.assign(row(50), { 2: '', 3: '', 4: '', 5: 'Dâng hiến về nguồn\ncô Thử Nghiệm dâng', 6: 'Người dâng: Ai Đó', 8: '' });
   Object.assign(row(51), { 2: '', 3: '', 4: '', 5: '', 6: '', 8: '' });
@@ -405,6 +406,9 @@ async function media(browser) {
   const spin = { 1: { f: Array.from({ length: 8 }, (_, i) => `http://127.0.0.1:${port}/fake-img-s${i}.png`), l: false }, 3: { f: ['http://127.0.0.1:' + port + '/fake-img-x.png'], l: false } };
   await page.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(rows)};window.TIEU_SPIN=${JSON.stringify(spin)};` }));
   const muc = () => page.$$eval('#v-detail dt', x => x.map(e => e.textContent).join('|'));
+  await go(page, '#phap-khi-010', 900);
+  const anh10 = await page.$eval('#stage', e => (e.querySelector('iframe') ? 'iframe ' : '') + (e.querySelector('img') ? 'ảnh' : '')); await page.click('.thumbs .t360'); const mh10 = await page.$eval('#stage', e => e.firstElementChild.tagName);
+  ok(t + 'link ảnh, mô hình có ?v=<mã 11 ký tự> không bị nhầm là YouTube', anh10 === 'ảnh' && mh10 === 'MODEL-VIEWER', anh10 + ' / ' + mh10);
   await go(page, '#phap-khi-050', 900);
   ok(t + 'chỉ hiện phần có thông tin; không hiện ai dâng tiêu', (await muc()) === 'Ứng dụng' && !/Thử Nghiệm|Ai Đó|chưa có/i.test(await page.textContent('#v-detail')) && (await page.textContent('#v-detail dd')) === 'Dâng hiến về nguồn' && !(await page.$('#v-detail .verse-room')), await muc());
   await go(page, '#phap-khi-051', 900);

@@ -167,7 +167,7 @@ function checkStatic() {
 }
 
 /* ---------- Video và ảnh ngoài ---------- */
-const ytId = u => (String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/) || [])[1];
+const ytId = u => /youtu\.?be/i.test(u) && (String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/) || [])[1];
 const driveId = u => /google/.test(u) ? (u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/) || [])[1] : null;
 async function checkMedia({ rows, music, spin }) {
   if (!NET) return skip('Video và ảnh ngoài', 'chạy với --khong-mang');
