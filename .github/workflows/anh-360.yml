@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # lượt phải xếp hàng thì lấy bản mới nhất lúc bắt đầu, không dựng lại cây lượt trước vừa xong
       - id: cho
         name: Có cây nào đang chờ không
         run: echo "ds=$(python3 tools/xoay360/tu-dong.py liet-ke)" | tee -a "$GITHUB_OUTPUT"
