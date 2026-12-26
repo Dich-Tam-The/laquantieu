@@ -83,6 +83,12 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 - Khi dựng, máy tự làm: căn độ cao từng ảnh (thân cong nên cùng một chữ nằm cao thấp khác nhau), lấy nét chữ từ ảnh rõ nhất thay vì trộn nhiều ảnh, tránh chỗ dính bóng, giữ đúng màu và độ sáng của tiêu sẫm. Mô hình Phòng 3D dùng chung bản vân này.
 - Trước khi đưa một cách dựng mới lên website: so chữ tên với ảnh chụp gốc ở vài góc, chữ phải đọc được như trong ảnh gốc.
 
+**Vân và đốt phải đúng như cây thật:** áp dụng cho mọi cây.
+
+- Khi chụp: máy đặt ngang tầm giữa thân tiêu, giữ nguyên máy suốt 12 ảnh.
+- Khi dựng, máy tự làm: tính góc nhìn chếch ở đỉnh và gốc (vòng đốt trong ảnh hơi võng) để vòng đốt liền, không gãy khúc; chỉ làm nét nhẹ để vân không bị xoăn.
+- Trước khi đưa một cách dựng mới lên website: đặt cạnh ảnh chụp cùng góc, so vòng đốt và vân ở gần miệng, giữa thân và gần gốc.
+
 **Đang dùng bản script cũ:** thay cả tệp `appsscript.json` (thêm quyền `script.external_request`), dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
