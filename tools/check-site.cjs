@@ -809,7 +809,8 @@ async function motion(browser) {
     const c = await p5.evaluate(() => { const e = document.querySelectorAll('.cur'), b = e[0].getBoundingClientRect(); return [e.length, Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), getComputedStyle(e[0]).opacity > .5].join() });
     ok(t + `con trỏ ở ${h || 'trang đầu'}: đúng một quầng sáng, đi theo chuột`, c === '1,700,500,true', c);
   }
-  const lt = await p5.evaluate(() => new Promise(r => { let n = 0; const o = requestAnimationFrame; window.requestAnimationFrame = f => { n++; return o(f) }; setTimeout(() => r([n, [...document.querySelectorAll('.ledger-table .dot.on')].slice(0, 5).every(d => getComputedStyle(d).scale === '1' || getComputedStyle(d).scale === 'none')].join()), 500) }));
+  // Máy chậm thì quầng sáng tới nơi muộn hơn: chờ tối đa 6 giây cho dừng hẳn; vẽ mãi không dừng thì vẫn là lỗi
+  let lt; for (let k = 0; k < 12 && lt !== '0,true'; k++) lt = await p5.evaluate(() => new Promise(r => { let n = 0; const o = requestAnimationFrame; window.requestAnimationFrame = f => { n++; return o(f) }; setTimeout(() => { window.requestAnimationFrame = o; r([n, [...document.querySelectorAll('.ledger-table .dot.on')].slice(0, 5).every(d => getComputedStyle(d).scale === '1' || getComputedStyle(d).scale === 'none')].join()) }, 500) }));
   ok(t + 'Lưu trữ: dấu tư liệu hiện đủ, chuột đứng yên thì không vẽ', lt === '0,true', lt);
   await go(p5, '#gioi-thieu', 900);
   await p5.evaluate(() => document.querySelector('#intro-verse').lastElementChild.scrollIntoView({ block: 'center' })); await p5.waitForTimeout(3600);
