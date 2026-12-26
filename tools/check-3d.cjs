@@ -63,9 +63,9 @@ async function xoay(browser) {
     await page.goto(BASE + '?test3d#khong-gian-3d');
     await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
     if (motion === 'no-preference') {
-      const vl = () => page.evaluate(() => { const r = []; window.__g3d.scene.traverse(o => { const m = o.material; if (o.userData.phapKhi) r.push([m.roughness, m.metalness, m.map.anisotropy]); }); return { r, max: window.__g3d.renderer.capabilities.getMaxAnisotropy() }; });
+      const vl = () => page.evaluate(() => { const r = []; window.__g3d.scene.traverse(o => { const m = o.material; if (o.userData.phapKhi) r.push([m.roughness, m.metalness, m.map.anisotropy, JSON.stringify(o.userData.phapKhi) + o.getWorldPosition(o.position.clone()).toArray().map(x => x.toFixed(2))]); }); return { r, max: window.__g3d.renderer.capabilities.getMaxAnisotropy() }; });
       let v = await vl(); for (let k = 0; k < 40 && !v.r.length; k++) { await page.waitForTimeout(500); v = await vl(); }
-      ok(t + 'mô hình thật: một mảnh, mặt mờ, lọc vân cao nhất', v.r.length === 1 && v.r.every(([a, b, c]) => a === 1 && b === 0 && c === v.max), JSON.stringify(v));
+      ok(t + 'mô hình thật: mỗi cây một mảnh, mặt mờ, lọc vân cao nhất', v.r.length >= 1 && new Set(v.r.map(x => x[3])).size === v.r.length && v.r.every(([a, b, c]) => a === 1 && b === 0 && c === v.max), JSON.stringify(v));
     }
     const focus = async n => { await page.evaluate(n => window.__g3d.api.focus(n), n); await settle(page); };
     await focus(46);

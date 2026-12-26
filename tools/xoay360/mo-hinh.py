@@ -18,7 +18,7 @@ ap.add_argument('--huong', type=float, help='hướng nhìn ra của chỗ đứ
 ap.add_argument('--chi-van', action='store_true', help='chỉ thay vân thân trong mo-hinh.glb có sẵn, giữ nguyên hình khối và hai mặt cắt')
 MT = 'ẢNH,cx,cy,R,ix,iy,r,độ: tâm và bán kính vòng ngoài, tâm và bán kính lòng ống (điểm ảnh), hướng trên ảnh (0 = phải, 90 = trên) nằm thẳng hàng lỗ bấm'
 ap.add_argument('--mieng', help='ảnh chụp thẳng miệng ống. ' + MT); ap.add_argument('--goc', help='ảnh chụp thẳng gốc tiêu, như --mieng; độ = ? thì tự dò theo viền')
-a = ap.parse_args()
+ap.add_argument('--van', default='', help='tệp .npz do sach-bong.py --van ghi ra'); a = ap.parse_args()
 d = os.path.join(a.ra, f'{a.so:03d}')
 N, TW, TH, SEG, ROW = 36, 1024, 2048, 48, 160
 def ghi_glb(f, manh, anh):
@@ -59,112 +59,121 @@ def doc_glb(f):
         t, m = p['attributes'], js['materials'][p['material']]['pbrMetallicRoughness']
         manh.append((ac(t['POSITION']), ac(t['NORMAL']), ac(p['indices']), ac(t['TEXCOORD_0']) if 'TEXCOORD_0' in t else None, m['baseColorTexture']['index'] if 'baseColorTexture' in m else m['baseColorFactor']))
     return manh, anh
-Z = np.stack([np.asarray(Image.open(f'{d}/{i:02d}.webp').convert('RGBA')) for i in range(1, N + 1)]).astype(np.float32)
-A = Z[..., 3] > 128; H, W = A.shape[1:]; TAU = 2 * np.pi
-
-# 1. Viền từng hàng: tâm thân và bán kính
-L = np.where(A.any(2), A.argmax(2), -1).astype(float); R = np.where(A.any(2), W - 1 - A[:, :, ::-1].argmax(2), -1).astype(float)
-C, G = (L + R) / 2, (R - L + 1) / 2
-mid = W // 2; col = A[:, :, mid - 3:mid + 4].all(2)
-y0 = int(max(np.where(c)[0][0] for c in col)) + 2; y1 = int(min(np.where(c)[0][-1] for c in col)) - 2
-rad = np.median(G, 0)
+TAU = 2 * np.pi
 def muot(v, k): return np.convolve(np.pad(v, k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid')
-# đáy bị bo tròn khi bỏ đế: kéo dài bán kính từ đoạn ngay phía trên
-wide = y0 + int(np.argmax(rad[y0:y1 + 1])); g = np.arange(y0, y1 + 1)
-rad[wide:] = rad[wide]; rad = muot(rad, 1)
+if a.van:   # vân sạch và hình học đo từ ảnh gốc (sach-bong.py --van): không ghép lại lần nữa từ 36 góc, khỏi nhòe chữ
+    v_ = np.load(a.van); y0, y1, phi, G = int(v_['y0']), int(v_['y1']), v_['phi'], v_['G']; rad = muot(G, 1)
+    M = np.c_[np.cos(phi), -np.sin(phi), np.ones(len(phi))]; bx, bz = (muot(v, 12) for v in np.linalg.lstsq(M, v_['C'][:, y0:y1 + 1], rcond=None)[0][:2])
+    t_ = v_['T']; n_ = t_.shape[1]; k_ = t_.shape[0] / len(G)
+    t_ = np.concatenate([t_[:, -8:], t_, t_[:, :8]], 1)[round(y0 * k_):round((y1 + 1) * k_)]; q_ = TW / n_
+    lin = np.asarray(Image.fromarray(t_).resize((round(t_.shape[1] * q_), TH), Image.LANCZOS, box=(0, 0, t_.shape[1], t_.shape[0])))[:, round(8 * q_):round(8 * q_) + TW]; lin = (lin / 255.) ** 2.2
+    print('dùng vân sạch', t_.shape, 'thân cong tối đa', np.hypot(bx - bx.mean(), bz - bz.mean()).max().round(1), 'bán kính', rad[y0].round(1), '→', rad[y1].round(1))
+else:
+    Z = np.stack([np.asarray(Image.open(f'{d}/{i:02d}.webp').convert('RGBA')) for i in range(1, N + 1)]).astype(np.float32)
+    A = Z[..., 3] > 128; H, W = A.shape[1:]; TAU = 2 * np.pi
 
-# 2. Góc thật giữa hai hình kề nhau: khớp vân của phần chồng lên nhau
-ang = np.arange(-40, 41) * TAU / 360
-def trai(k, th, ys):   # màu tại góc th (so với chính diện) của hình k
-    x = C[k][ys][:, None] + rad[ys][:, None] * np.sin(th)[None]
-    x = np.clip(x, 0, W - 1.001); i = x.astype(int); f = (x - i)[..., None]; q = Z[k][ys]; n = np.arange(len(ys))[:, None]
-    return q[n, i] * (1 - f) + q[n, i + 1] * f
-ys = np.arange(y0 + 5, y1 - 5, 2); P = [trai(k, ang, ys)[..., :3].mean(2) for k in range(N)]
-P = [p - np.apply_along_axis(muot, 1, p, 8) for p in P]
-step = []
-for k in range(N):
-    p, q = P[k], P[(k + 1) % N]; s = []
-    for o in range(2, 22):
-        u, v = p[:, o:], q[:, :p.shape[1] - o]; m = slice(5, -5); u, v = u[:, m], v[:, m]
-        s.append((u * v).sum() / np.sqrt((u * u).sum() * (v * v).sum() + 1e-6))
-    j = int(np.argmax(s)); e = 0
-    if 0 < j < len(s) - 1: e = (s[j - 1] - s[j + 1]) / (2 * (s[j - 1] - 2 * s[j] + s[j + 1]) - 1e-9)
-    step.append(2 + j + np.clip(e, -.5, .5))
-step = np.array(step); print('bước góc đo từ vân', step.round(1).tolist(), 'tổng', step.sum().round(1))
-if not 300 < step.sum() < 420: print('không khớp được vân, dùng bước đều 10°'); step = np.full(N, 10.)
-phi = np.r_[0, np.cumsum(step)[:-1]] * TAU / step.sum()
+    # 1. Viền từng hàng: tâm thân và bán kính
+    L = np.where(A.any(2), A.argmax(2), -1).astype(float); R = np.where(A.any(2), W - 1 - A[:, :, ::-1].argmax(2), -1).astype(float)
+    C, G = (L + R) / 2, (R - L + 1) / 2
+    mid = W // 2; col = A[:, :, mid - 3:mid + 4].all(2)
+    y0 = int(max(np.where(c)[0][0] for c in col)) + 2; y1 = int(min(np.where(c)[0][-1] for c in col)) - 2
+    rad = np.median(G, 0)
+    # đáy bị bo tròn khi bỏ đế: kéo dài bán kính từ đoạn ngay phía trên
+    wide = y0 + int(np.argmax(rad[y0:y1 + 1])); g = np.arange(y0, y1 + 1)
+    rad[wide:] = rad[wide]; rad = muot(rad, 1)
 
-# 3. Đường tâm cong trong không gian
-M = np.c_[np.cos(phi), -np.sin(phi), np.ones(N)]
-bx, bz = np.linalg.lstsq(M, C[:, y0:y1 + 1] , rcond=None)[0][:2]
-cut = wide - y0; bx[cut:] = bx[max(cut - 1, 0)]; bz[cut:] = bz[max(cut - 1, 0)]
-bx, bz = muot(bx, 6), muot(bz, 6); print('thân cong tối đa', np.hypot(bx - bx.mean(), bz - bz.mean()).max().round(1), 'điểm ảnh, bán kính', rad[y0].round(1), '→', rad[y1].round(1))
-
-# 4. Vân trải phẳng, khử vệt đèn. Đèn đứng yên còn cây xoay, nên vệt bóng luôn nằm ở một góc cố định so với máy ảnh,
-# trong khi mỗi góc nhìn đều lần lượt thấy trọn một vòng thân cây. Nhờ vậy, so trung bình và độ tương phản giữa các góc nhìn
-# là tách được phần do đèn (nền sáng cộng thêm, sáng tối) ra khỏi màu thật của tre.
-beta = (np.arange(TW) + .5) / TW * TAU; yt = np.linspace(y0, y1, TH)
-DEG = np.arange(-48, 49, 1.); TA = np.radians(DEG); full = np.arange(H)
-def hop(v, k):   # trung bình trượt theo chiều dọc
-    c = np.cumsum(np.concatenate([np.repeat(v[:1], k + 1, 0), v, np.repeat(v[-1:], k, 0)]), 0); return (c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1)
-# 4a. Máy ảnh nhìn hơi chúc nên các mắt tre nhấp nhô khi cây xoay: đo độ lệch dọc từng góc (ở đúng dải sẽ lấy vân) rồi nắn về một hàng
-moc = np.linspace(y0 + 90, y1 - 90, 9).astype(int); M_ = 28
-def nan_doc(goc0):
-    row = np.stack([np.nan_to_num(trai(k, np.radians(goc0 + np.arange(-9, 10, 2.)), full)[..., :3].mean((1, 2))) for k in range(N)])
-    hp = np.clip([r - np.convolve(np.pad(r, 20, 'edge'), np.ones(41) / 41, 'valid') for r in row], -25, 25); lech = np.zeros((N, H))
-    for _ in range(3):
-        ref = np.median([np.interp(full + lech[k], full, hp[k]) for k in range(N)], 0); do_ = np.full((N, len(moc)), np.nan)
-        for k in range(N):
-            for i, m in enumerate(moc):
-                w = ref[m - 80:m + 80]; x = hp[k][np.clip(np.arange(m - 80, m + 80)[None] + np.arange(-M_, M_ + 1)[:, None], 0, H - 1)]
-                c = x @ w / (np.linalg.norm(x, axis=1) * np.linalg.norm(w) + 1e-6)
-                if c.max() > .5: do_[k, i] = c.argmax() - M_
-        # cây nghiêng cố định trên bàn xoay nên độ lệch đi theo hình sin của góc xoay, đổi đều từ gốc lên ngọn
-        P_, I_ = np.repeat(phi, len(moc)), np.tile(moc / H, N); v = do_.ravel(); g_ = np.isfinite(v)
-        song = lambda p, y: np.stack([u * t for u in (np.ones_like(p), np.cos(p), np.sin(p), np.cos(2 * p), np.sin(2 * p)) for t in (np.ones_like(y), y)], 1)
-        for _ in range(4):
-            q = np.linalg.lstsq(song(P_[g_], I_[g_]), v[g_], rcond=None)[0]; du = np.abs(song(P_, I_) @ q - v); g_ = np.isfinite(v) & (du < 4)
-        lech = np.stack([song(np.full(H, phi[k]), full / H) @ q for k in range(N)]); lech -= lech.mean(0)
-    print(f'nắn dọc ở {goc0:.0f}°: tối đa', np.abs(lech[:, y0:y1]).max().round(1), 'điểm ảnh, còn lệch', np.median(du[g_]).round(1)); return lech
-def mau(k, th, y, lech):   # như trai() nhưng nắn dọc và nội suy cả hai chiều; màu tuyến tính
-    y = np.clip(y + np.interp(y, full, lech[k]), 0, H - 1.001); i = y.astype(int); f = (y - i)[:, None, None]
-    q = trai(k, th, i) * (1 - f) + trai(k, th, np.minimum(i + 1, H - 1)) * f
-    c, al = (np.clip(q[..., :3], 0, 255) / 255) ** 2.2, q[..., 3:] / 255
-    trong_ = ((y > y0 + 12) & (y < y1 - 30))[:, None, None]   # giữa thân mà trong suốt là nhìn xuyên qua lỗ bấm: coi như lòng ống tối
-    return np.where(trong_, c * al + .006 * (1 - al), c), np.where(trong_, 1, al)
-# 4b. Trung bình và tương phản theo góc nhìn; chọn góc ít bóng nhất trong ±26° (xiên quá thì vân bị ép)
-yy = np.arange(y0, y1 + 1.); KB = 12
-def muon(v, k=3): return np.apply_along_axis(lambda z: np.convolve(np.pad(z, k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid'), 1, v)
-def thong_ke(lech):
-    V = np.stack([mau(k, TA, yy, lech)[0] for k in range(N)]).astype(np.float32); tb = hop(V.mean(0), KB)
-    return muon(tb), muon(np.sqrt(np.maximum(hop((V ** 2).mean(0), KB) - tb ** 2, 1e-7)))
-tb = thong_ke(np.zeros((N, H)))[0]; sang_ = tb.mean((0, 2)); print('độ sáng theo góc nhìn', dict(zip(DEG[::8].astype(int).tolist(), (sang_[::8] / sang_.min()).round(2).tolist())))
-do = np.convolve(np.pad(sang_, 9, 'edge'), np.ones(19) / 19, 'valid'); trong = np.abs(DEG) <= 26; g0 = DEG[trong][do[trong].argmin()]; print('lấy vân ở góc', g0)
-RONG = np.radians(9); iy = np.clip(np.round(yt - y0).astype(int), 0, len(yy) - 1)
-def ghep(goc0, khu=True):   # ghép vân từ dải quanh góc goc0 của mọi hình
-    lech = nan_doc(goc0); acc = np.zeros((TH, TW, 3), np.float32); wt = np.zeros((TH, TW, 1), np.float32)
-    if khu:
-        tb, lc = thong_ke(lech); gan = np.abs(DEG - goc0) <= 10; tb0, lc0 = tb[:, gan].mean(1, keepdims=True), lc[:, gan].mean(1, keepdims=True)
+    # 2. Góc thật giữa hai hình kề nhau: khớp vân của phần chồng lên nhau
+    ang = np.arange(-40, 41) * TAU / 360
+    def trai(k, th, ys):   # màu tại góc th (so với chính diện) của hình k
+        x = C[k][ys][:, None] + rad[ys][:, None] * np.sin(th)[None]
+        x = np.clip(x, 0, W - 1.001); i = x.astype(int); f = (x - i)[..., None]; q = Z[k][ys]; n = np.arange(len(ys))[:, None]
+        return q[n, i] * (1 - f) + q[n, i + 1] * f
+    ys = np.arange(y0 + 5, y1 - 5, 2); P = [trai(k, ang, ys)[..., :3].mean(2) for k in range(N)]
+    P = [p - np.apply_along_axis(muot, 1, p, 8) for p in P]
+    step = []
     for k in range(N):
-        th = (beta - phi[k] - np.radians(goc0) + np.pi) % TAU - np.pi; c = np.where(np.abs(th) < RONG)[0]; t = th[c] + np.radians(goc0)
-        q, al = mau(k, t, yt, lech)
+        p, q = P[k], P[(k + 1) % N]; s = []
+        for o in range(2, 22):
+            u, v = p[:, o:], q[:, :p.shape[1] - o]; m = slice(5, -5); u, v = u[:, m], v[:, m]
+            s.append((u * v).sum() / np.sqrt((u * u).sum() * (v * v).sum() + 1e-6))
+        j = int(np.argmax(s)); e = 0
+        if 0 < j < len(s) - 1: e = (s[j - 1] - s[j + 1]) / (2 * (s[j - 1] - 2 * s[j] + s[j + 1]) - 1e-9)
+        step.append(2 + j + np.clip(e, -.5, .5))
+    step = np.array(step); print('bước góc đo từ vân', step.round(1).tolist(), 'tổng', step.sum().round(1))
+    if not 300 < step.sum() < 420: print('không khớp được vân, dùng bước đều 10°'); step = np.full(N, 10.)
+    phi = np.r_[0, np.cumsum(step)[:-1]] * TAU / step.sum()
+
+    # 3. Đường tâm cong trong không gian
+    M = np.c_[np.cos(phi), -np.sin(phi), np.ones(N)]
+    bx, bz = np.linalg.lstsq(M, C[:, y0:y1 + 1] , rcond=None)[0][:2]
+    cut = wide - y0; bx[cut:] = bx[max(cut - 1, 0)]; bz[cut:] = bz[max(cut - 1, 0)]
+    bx, bz = muot(bx, 6), muot(bz, 6); print('thân cong tối đa', np.hypot(bx - bx.mean(), bz - bz.mean()).max().round(1), 'điểm ảnh, bán kính', rad[y0].round(1), '→', rad[y1].round(1))
+
+    # 4. Vân trải phẳng, khử vệt đèn. Đèn đứng yên còn cây xoay, nên vệt bóng luôn nằm ở một góc cố định so với máy ảnh,
+    # trong khi mỗi góc nhìn đều lần lượt thấy trọn một vòng thân cây. Nhờ vậy, so trung bình và độ tương phản giữa các góc nhìn
+    # là tách được phần do đèn (nền sáng cộng thêm, sáng tối) ra khỏi màu thật của tre.
+    beta = (np.arange(TW) + .5) / TW * TAU; yt = np.linspace(y0, y1, TH)
+    DEG = np.arange(-48, 49, 1.); TA = np.radians(DEG); full = np.arange(H)
+    def hop(v, k):   # trung bình trượt theo chiều dọc
+        c = np.cumsum(np.concatenate([np.repeat(v[:1], k + 1, 0), v, np.repeat(v[-1:], k, 0)]), 0); return (c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1)
+    # 4a. Máy ảnh nhìn hơi chúc nên các mắt tre nhấp nhô khi cây xoay: đo độ lệch dọc từng góc (ở đúng dải sẽ lấy vân) rồi nắn về một hàng
+    moc = np.linspace(y0 + 90, y1 - 90, 9).astype(int); M_ = 28
+    def nan_doc(goc0):
+        row = np.stack([np.nan_to_num(trai(k, np.radians(goc0 + np.arange(-9, 10, 2.)), full)[..., :3].mean((1, 2))) for k in range(N)])
+        hp = np.clip([r - np.convolve(np.pad(r, 20, 'edge'), np.ones(41) / 41, 'valid') for r in row], -25, 25); lech = np.zeros((N, H))
+        for _ in range(3):
+            ref = np.median([np.interp(full + lech[k], full, hp[k]) for k in range(N)], 0); do_ = np.full((N, len(moc)), np.nan)
+            for k in range(N):
+                for i, m in enumerate(moc):
+                    w = ref[m - 80:m + 80]; x = hp[k][np.clip(np.arange(m - 80, m + 80)[None] + np.arange(-M_, M_ + 1)[:, None], 0, H - 1)]
+                    c = x @ w / (np.linalg.norm(x, axis=1) * np.linalg.norm(w) + 1e-6)
+                    if c.max() > .5: do_[k, i] = c.argmax() - M_
+            # cây nghiêng cố định trên bàn xoay nên độ lệch đi theo hình sin của góc xoay, đổi đều từ gốc lên ngọn
+            P_, I_ = np.repeat(phi, len(moc)), np.tile(moc / H, N); v = do_.ravel(); g_ = np.isfinite(v)
+            song = lambda p, y: np.stack([u * t for u in (np.ones_like(p), np.cos(p), np.sin(p), np.cos(2 * p), np.sin(2 * p)) for t in (np.ones_like(y), y)], 1)
+            for _ in range(4):
+                q = np.linalg.lstsq(song(P_[g_], I_[g_]), v[g_], rcond=None)[0]; du = np.abs(song(P_, I_) @ q - v); g_ = np.isfinite(v) & (du < 4)
+            lech = np.stack([song(np.full(H, phi[k]), full / H) @ q for k in range(N)]); lech -= lech.mean(0)
+        print(f'nắn dọc ở {goc0:.0f}°: tối đa', np.abs(lech[:, y0:y1]).max().round(1), 'điểm ảnh, còn lệch', np.median(du[g_]).round(1)); return lech
+    def mau(k, th, y, lech):   # như trai() nhưng nắn dọc và nội suy cả hai chiều; màu tuyến tính
+        y = np.clip(y + np.interp(y, full, lech[k]), 0, H - 1.001); i = y.astype(int); f = (y - i)[:, None, None]
+        q = trai(k, th, i) * (1 - f) + trai(k, th, np.minimum(i + 1, H - 1)) * f
+        c, al = (np.clip(q[..., :3], 0, 255) / 255) ** 2.2, q[..., 3:] / 255
+        trong_ = ((y > y0 + 12) & (y < y1 - 30))[:, None, None]   # giữa thân mà trong suốt là nhìn xuyên qua lỗ bấm: coi như lòng ống tối
+        return np.where(trong_, c * al + .006 * (1 - al), c), np.where(trong_, 1, al)
+    # 4b. Trung bình và tương phản theo góc nhìn; chọn góc ít bóng nhất trong ±26° (xiên quá thì vân bị ép)
+    yy = np.arange(y0, y1 + 1.); KB = 12
+    def muon(v, k=3): return np.apply_along_axis(lambda z: np.convolve(np.pad(z, k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid'), 1, v)
+    def thong_ke(lech):
+        V = np.stack([mau(k, TA, yy, lech)[0] for k in range(N)]).astype(np.float32); tb = hop(V.mean(0), KB)
+        return muon(tb), muon(np.sqrt(np.maximum(hop((V ** 2).mean(0), KB) - tb ** 2, 1e-7)))
+    tb = thong_ke(np.zeros((N, H)))[0]; sang_ = tb.mean((0, 2)); print('độ sáng theo góc nhìn', dict(zip(DEG[::8].astype(int).tolist(), (sang_[::8] / sang_.min()).round(2).tolist())))
+    do = np.convolve(np.pad(sang_, 9, 'edge'), np.ones(19) / 19, 'valid'); trong = np.abs(DEG) <= 26; g0 = DEG[trong][do[trong].argmin()]; print('lấy vân ở góc', g0)
+    RONG = np.radians(9); iy = np.clip(np.round(yt - y0).astype(int), 0, len(yy) - 1)
+    def ghep(goc0, khu=True):   # ghép vân từ dải quanh góc goc0 của mọi hình
+        lech = nan_doc(goc0); acc = np.zeros((TH, TW, 3), np.float32); wt = np.zeros((TH, TW, 1), np.float32)
         if khu:
-            it = np.clip(np.round(np.degrees(t) - DEG[0]).astype(int), 0, len(DEG) - 1)
-            q = (q - tb[iy][:, it]) * np.clip(lc0[iy] / lc[iy][:, it], .5, 2) + tb0[iy]
-        w = (np.cos(th[c] / RONG * np.pi / 2) ** 2)[None, :, None] * np.where(al > .97, 1, 1e-4 * al ** 4 + 1e-9)
-        acc[:, c] += q * w; wt[:, c] += w
-    thieu = wt[..., 0] < 1e-2; o = np.clip(acc / np.maximum(wt, 1e-12), 0, 1)
-    for y in range(TH // 2, TH): o[y][thieu[y]] = o[y - 1][thieu[y]]   # mép dưới: chỗ không hình nào thấy thì lấy hàng ngay trên
-    return o
-lin = ghep(g0)
-# Lỗ bấm phải nhìn thẳng mới tròn và tối: chỗ nào ở chính diện đen hẳn (vệt đèn không làm sáng được lỗ) thì lấy từ dải chính diện
-giua = ghep(0, khu=False); den = giua.max(2) < .035; cot = np.stack([den[:, x0:x0 + 16].any(1) for x0 in range(0, TW, 16)], 1).mean(1) > .4; den[cot] = False   # hàng đen gần trọn vòng là mắt tre
-loc = lambda im, *ks: loc(im.filter(ks[0]), *ks[1:]) if ks else im
-MAX, MIN = ImageFilter.MaxFilter, ImageFilter.MinFilter
-mk = loc(Image.fromarray((np.concatenate([den, den, den], 1) * 255).astype('uint8')), MIN(5), MAX(5), *[MAX(9)] * 3, *[MIN(9)] * 3, MAX(9), MAX(5), ImageFilter.GaussianBlur(2.5))
-mk = (np.asarray(mk)[:, TW:2 * TW] / 255.)[..., None]; print('phần lấy từ chính diện (lỗ bấm)', (mk > .5).mean().round(4))
-nen = np.asarray(Image.fromarray((lin * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(24))) / 255.
-lin = lin * (1 - mk) + np.minimum(giua, nen) * mk
+            tb, lc = thong_ke(lech); gan = np.abs(DEG - goc0) <= 10; tb0, lc0 = tb[:, gan].mean(1, keepdims=True), lc[:, gan].mean(1, keepdims=True)
+        for k in range(N):
+            th = (beta - phi[k] - np.radians(goc0) + np.pi) % TAU - np.pi; c = np.where(np.abs(th) < RONG)[0]; t = th[c] + np.radians(goc0)
+            q, al = mau(k, t, yt, lech)
+            if khu:
+                it = np.clip(np.round(np.degrees(t) - DEG[0]).astype(int), 0, len(DEG) - 1)
+                q = (q - tb[iy][:, it]) * np.clip(lc0[iy] / lc[iy][:, it], .5, 2) + tb0[iy]
+            w = (np.cos(th[c] / RONG * np.pi / 2) ** 2)[None, :, None] * np.where(al > .97, 1, 1e-4 * al ** 4 + 1e-9)
+            acc[:, c] += q * w; wt[:, c] += w
+        thieu = wt[..., 0] < 1e-2; o = np.clip(acc / np.maximum(wt, 1e-12), 0, 1)
+        for y in range(TH // 2, TH): o[y][thieu[y]] = o[y - 1][thieu[y]]   # mép dưới: chỗ không hình nào thấy thì lấy hàng ngay trên
+        return o
+    lin = ghep(g0)
+    # Lỗ bấm phải nhìn thẳng mới tròn và tối: chỗ nào ở chính diện đen hẳn (vệt đèn không làm sáng được lỗ) thì lấy từ dải chính diện
+    giua = ghep(0, khu=False); den = giua.max(2) < .035; cot = np.stack([den[:, x0:x0 + 16].any(1) for x0 in range(0, TW, 16)], 1).mean(1) > .4; den[cot] = False   # hàng đen gần trọn vòng là mắt tre
+    loc = lambda im, *ks: loc(im.filter(ks[0]), *ks[1:]) if ks else im
+    MAX, MIN = ImageFilter.MaxFilter, ImageFilter.MinFilter
+    mk = loc(Image.fromarray((np.concatenate([den, den, den], 1) * 255).astype('uint8')), MIN(5), MAX(5), *[MAX(9)] * 3, *[MIN(9)] * 3, MAX(9), MAX(5), ImageFilter.GaussianBlur(2.5))
+    mk = (np.asarray(mk)[:, TW:2 * TW] / 255.)[..., None]; print('phần lấy từ chính diện (lỗ bấm)', (mk > .5).mean().round(4))
+    nen = np.asarray(Image.fromarray((lin * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(24))) / 255.
+    lin = lin * (1 - mk) + np.minimum(giua, nen) * mk
 # Tre không bao giờ ngả xanh: chỗ tối bị lệch màu sau khi khử đèn thì trả về nâu, giữ nguyên độ sáng
 xam = np.clip((lin[..., 2:] / np.maximum(lin[..., :1], 1e-4) - .5) / .3, 0, 1) * np.clip((.12 - lin.mean(2, keepdims=True)) / .06, 0, 1)
 lin = lin * (1 - xam) + lin.mean(2, keepdims=True) * [1.45, .95, .6] * xam

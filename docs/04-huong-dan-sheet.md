@@ -77,6 +77,12 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 
 **Máy tự dựng từ 12 ảnh:** thả đúng **12 ảnh** quanh thân vào thư mục của cây (chụp lần lượt theo vạch bàn xoay, ảnh đầu có hàng lỗ bấm quay thẳng vào máy), và 2 ảnh hai đầu vào thư mục con **Hai đầu** (hàng lỗ bấm hướng lên trên ảnh; hoặc để chung thành ảnh 13, 14). Script ghi cây đó vào trang `HangCho360`; workflow “Dựng ảnh 360” trên GitHub ([`anh-360.yml`](../.github/workflows/anh-360.yml), chỉ chạy trên `main`) tách nền, khử bóng, dựng 36 góc và mô hình Phòng 3D; xong thì script điền link vào trang Anh360 và cột J, L của Sheet1. Link điền tay được giữ nguyên. Cột “Trạng thái” của `HangCho360` cho biết cây đang ở bước nào. Muốn làm lại: thay ảnh trong thư mục.
 
+**Chữ tên trên thân tiêu:** áp dụng cho mọi cây, không cần thư mục ảnh riêng cho phần chữ.
+
+- Khi chụp: trong 12 ảnh có một ảnh chữ tên quay thẳng vào máy, lấy nét vào chữ. Vệt bóng đèn không đè lên chữ; nếu bị đè thì dời đèn sang bên trước khi chụp cả vòng rồi giữ nguyên đèn và máy cho đủ 12 ảnh.
+- Khi dựng, máy tự làm: căn độ cao từng ảnh (thân cong nên cùng một chữ nằm cao thấp khác nhau), lấy nét chữ từ ảnh rõ nhất thay vì trộn nhiều ảnh, tránh chỗ dính bóng, giữ đúng màu và độ sáng của tiêu sẫm. Mô hình Phòng 3D dùng chung bản vân này.
+- Trước khi đưa một cách dựng mới lên website: so chữ tên với ảnh chụp gốc ở vài góc, chữ phải đọc được như trong ảnh gốc.
+
 **Đang dùng bản script cũ:** thay cả tệp `appsscript.json` (thêm quyền `script.external_request`), dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.
