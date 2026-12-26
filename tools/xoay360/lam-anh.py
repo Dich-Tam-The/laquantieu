@@ -60,7 +60,7 @@ def chay(ten, *v): print('==', ten, flush=True); subprocess.run([sys.executable,
 them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]
 try:
     chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']))
-    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, *them(mau=a.mau))
+    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau))
     d = os.path.join(a.ra, f'{a.so:03d}'); shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')
-    chay('mo-hinh.py', str(a.so), '--ra', a.ra, '--mat', a.mat, *them(mieng=a.mieng, goc=a.goc))
+    chay('mo-hinh.py', str(a.so), '--ra', a.ra, '--mat', a.mat, '--van', f'{tam}/van.npz', *them(mieng=a.mieng, goc=a.goc))
 finally: shutil.rmtree(tam, ignore_errors=True)

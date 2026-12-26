@@ -12,7 +12,7 @@ import argparse, glob, os
 from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('vao'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
-ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); a = ap.parse_args()
+ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
 ds = sorted(glob.glob(a.vao + '/[0-9]*.png')); N, TAU = len(ds), 2 * np.pi; RA = 36; cv2.setNumThreads(1); pool = ThreadPoolExecutor(os.cpu_count()); moi = lambda f: list(pool.map(f, range(N)))
 raw = [cv2.imread(f, cv2.IMREAD_UNCHANGED) for f in ds]; assert N >= 8, 'cần ít nhất 8 hình'
 Z = np.stack(raw).astype(np.float32) / 255; AL = Z[..., 3]; I = Z[..., :3] ** 2.2; H, W = AL.shape[1:]
@@ -21,6 +21,12 @@ B = AL > .5; UP = 2 if H < 3000 else 1; q_ = 2 // UP                            
 # Hình học: tâm và bán kính từng hàng, làm mượt theo hàng
 L = np.where(B.any(2), B.argmax(2), np.nan); R = np.where(B.any(2), W - 1 - B[:, :, ::-1].argmax(2), np.nan)
 full = np.isfinite(L).all(0); ya, yb = np.where(full)[0][[0, -1]]
+for k in range(N):   # sát miệng hay dính sợi thừa của bước tách nền: mép ở đó lấy theo đường thẳng của đoạn ngay dưới
+    t_ = int(np.where(np.isfinite(L[k]))[0][0]); g_ = int(np.nanmedian((R - L)[k]) / 2); y_ = np.arange(t_ + g_ // 2, min(H, t_ + 4 * g_)); tr_ = np.arange(t_, t_ + g_ // 2)
+    for e in (L, R):
+        v = e[k][y_]; o = np.isfinite(v)
+        for _ in range(4): q = np.polyfit(y_[o], v[o], 1); d = np.abs(np.polyval(q, y_) - v); o = d <= max(1.5, 2 * np.nanmedian(d))
+        e[k][tr_] = np.polyval(q, tr_)
 C = (L + R) / 2; G = np.nanmedian((R - L + 1) / 2, 0)
 C = np.stack([np.interp(np.arange(H), np.where(np.isfinite(c))[0], c[np.isfinite(c)]) for c in C]).astype(np.float32)
 C = np.stack([cv2.GaussianBlur(c[:, None], (1, 31), 6)[:, 0] for c in C])
@@ -28,14 +34,17 @@ G = np.interp(np.arange(H), np.where(np.isfinite(G))[0], G[np.isfinite(G)]).asty
 
 # Trải từng hình ra theo góc: cột = góc so với chính diện
 TM = 72; PD = 2; nt = 2 * TM * PD + 1; th = np.radians(np.linspace(-TM, TM, nt)); Yt = np.arange(H * UP, dtype=np.float32) / UP
+HA = np.arange(H, dtype=np.float32); DY = np.zeros((N, H), np.float32); GK = np.repeat(G[None], N, 0)   # DY: mỗi ảnh nằm lệch bao nhiêu hàng so với thân thật; GK: bán kính riêng từng ảnh
 def trai(im, k, flow=None, inter=cv2.INTER_CUBIC):
-    X = np.interp(Yt, np.arange(H), C[k])[:, None] + (np.interp(Yt, np.arange(H), G) - .7)[:, None] * np.sin(th)[None]; Y = np.repeat(Yt[:, None], nt, 1)
+    ya_ = Yt + np.interp(Yt, HA, DY[k]); X = np.interp(ya_, HA, C[k])[:, None] + (np.interp(ya_, HA, GK[k]) - .7)[:, None] * np.sin(th)[None]; Y = np.repeat(ya_[:, None], nt, 1).astype(np.float32)
     return cv2.remap(im, X.astype(np.float32), Y.astype(np.float32), inter, borderMode=cv2.BORDER_REPLICATE)
 P = np.stack(moi(lambda k: trai(I[k], k))).clip(0, 1); V = np.stack(moi(lambda k: trai(AL[k], k, inter=cv2.INTER_LINEAR)))
 
 # Bước góc giữa hai hình, đo từ vân
 # (trừ trung bình 36 hình: phần đứng yên chính là bóng đèn, để lại sẽ kéo lệch phép đo)
-lum = np.log(P.mean(3) + .03); lum -= lum.mean(0); hp = lum - np.stack(moi(lambda k: cv2.blur(lum[k], (61, 61)))); step = []
+def van():
+    lum = np.log(P.mean(3) + .03); lum -= lum.mean(0); return lum - np.stack(moi(lambda k: cv2.blur(lum[k], (61, 61))))
+hp = van()
 def do_buoc(thu):   # độ khớp và bước góc giữa các hình liền nhau, theo thứ tự cho trước
     ra, diem = [], []; tb = 360 / N; os_ = range(max(2, round(tb * .45 * PD)), round(min(tb * 1.7, 2 * TM - 50) * PD)); y_ = slice(50 * UP * q_, -150 * UP * q_, 2)
     for k in range(N):
@@ -47,13 +56,68 @@ def do_buoc(thu):   # độ khớp và bước góc giữa các hình liền nha
 xuoi, nguoc = list(range(N)), [0] + list(range(N - 1, 0, -1)); (step, d1), (s2, d2) = do_buoc(xuoi), do_buoc(nguoc)
 print('độ khớp theo thứ tự ảnh', d1.round(2), ', theo thứ tự ngược', d2.round(2))
 if d2 > d1:   # bàn xoay chiều ngược lại: đảo thứ tự hình
-    print('-> đảo thứ tự hình'); step = s2; P, V, AL, I, C, hp = (x[nguoc] for x in (P, V, AL, I, C, hp))
+    print('-> đảo thứ tự hình'); step = s2; P, V, AL, I, C, L, R, hp = (x[nguoc] for x in (P, V, AL, I, C, L, R, hp))
+
+# Thân cong hoặc hơi nghiêng thì mỗi góc xoay một lúc gần, một lúc xa máy: cùng một mắt tre nằm cao thấp khác nhau giữa các ảnh, ghép thẳng
+# hàng ngang thì chữ chồng đôi. Độ lệch ở mỗi độ cao đi theo vòng xoay (a cos + b sin), a và b tìm sao cho vân các ảnh liền nhau trùng nhất
+def goc_do(st): return np.radians(np.r_[0, np.cumsum(st * 360 / st.sum())[:-1]])
+def do_cao(pg):
+    kd = 4; hh = H // kd; dm = 45
+    z = np.stack(moi(lambda k: cv2.resize(np.log(P[k].mean(2) + .03), (nt // 2, hh), interpolation=cv2.INTER_AREA))); vz = np.stack(moi(lambda k: cv2.resize(V[k], (nt // 2, hh), interpolation=cv2.INTER_AREA))) > .9
+    z = np.stack(moi(lambda k: z[k] - cv2.blur(z[k], (1, 41)))).clip(-.5, .5) * vz; o0 = 360 / N                       # 1 cột = 1 độ
+    w = 60; cua = np.arange(w // 2, hh - w // 2, 20); os_ = range(round(o0 * .5), round(o0 * 1.5) + 1, 2); ds_ = np.arange(-dm, dm + 1)
+    def cap(k):   # điểm khớp của ảnh k với ảnh k+1 theo độ cao và độ lệch dọc
+        q = z[(k + 1) % N]; ra = np.full((len(os_), len(cua), len(ds_)), -1, np.float32); tr = lambda x: (lambda c: c[cua + w // 2 - 1] - c[np.maximum(cua - w // 2 - 1, 0)])(np.cumsum(x.sum(1)))
+        for i, o in enumerate(os_):
+            for j, d in enumerate(ds_):   # điểm ở (y + dk, cột t + o) của ảnh k nằm ở (y + dk + d, cột t) của ảnh k+1
+                u = z[k][:, o + 8:-8]; v = np.zeros_like(u); n_ = nt // 2 - o - 16; s_ = q[:, 8:8 + n_]
+                if d >= 0: v[:hh - d] = s_[d:]
+                else: v[-d:] = s_[:d]
+                ra[i, :, j] = tr(u * v) / np.sqrt(tr(u * u) * tr(v * v) + 1e-3)
+        return ra.max(0)
+    S = np.stack(moi(cap)); kn = np.arange(N); dinh = np.array([np.where(np.isfinite(c))[0][0] for c in L]) / kd
+    A = np.c_[np.ones(N), np.cos(pg), np.sin(pg)]; p0 = np.linalg.lstsq(A, dinh, rcond=None)[0]; am = max(12, np.hypot(*p0[1:]) * 1.3); print('đỉnh cao thấp', (dinh * kd).round().astype(int).tolist())
+    # tìm (a, b) từng độ cao, đi từ trên xuống, không cho nhảy bậc (quy hoạch động)
+    b_ = max(1., am / 24); g_ = np.arange(-np.ceil(am / b_), np.ceil(am / b_) + 1) * b_; ab = np.stack(np.meshgrid(g_, g_, indexing='ij'), -1).reshape(-1, 2); dk = ab @ A[:, 1:].T; dd = dk[:, (kn + 1) % N] - dk; ok = np.abs(dd).max(1) < dm - 1
+    diem = np.stack([sum(np.interp(dd[:, k], ds_, S[k, i]) for k in kn) for i in range(len(cua))]) / N; diem[:, ~ok] = -9
+    t_ = (cua / hh)[:, None]; e0 = ((ab - p0[1:]) ** 2).sum(1)[None]; diem = diem - (.002 + .01 * t_ ** 2) * ((ab[None] - p0[None, None, 1:] * ((1 - t_) ** 2)[:, None]) ** 2).sum(2) ** .5 / b_   # ít vân thì theo đường cong dự đoán từ đỉnh, về 0 ở gốc (chân tiêu đã căn trùng)
+    diem[0] -= .02 * e0[0] ** .5 / b_; n = len(g_); buoc = [(i, j) for i in range(-2, 3) for j in range(-2, 3)]; F = diem[0].reshape(n, n); lui = []
+    for i in range(1, len(cua)):
+        Z_ = np.full((len(buoc), n, n), -1e9)
+        for m, (u, v) in enumerate(buoc): Z_[m, max(0, u):n + min(0, u), max(0, v):n + min(0, v)] = F[max(0, -u):n - max(0, u), max(0, -v):n - max(0, v)] - .015 * (u * u + v * v)
+        lui.append(Z_.argmax(0)); F = Z_.max(0) + diem[i].reshape(n, n)
+    i, j = np.unravel_index(F.argmax(), F.shape); duong = [(g_[i], g_[j])]
+    for l in lui[::-1]: u, v = buoc[l[i, j]]; i, j = i - u, j - v; duong.append((g_[i], g_[j]))
+    duong = np.array(duong[::-1]); X_ = duong @ A[:, 1:].T; d_ = dinh - A @ p0; sau_ = lambda: np.mean([[np.interp(X_[i, (k + 1) % N] - X_[i, k], ds_, S[k, i]) for k in kn] for i in range(len(cua))]).round(2)
+    # bàn xoay hay tay đặt không đều: chỉnh thêm từng ảnh một, dựa vào hai ảnh hai bên
+    X_ = X_ + d_[None] * (1 - t_) ** 2; goc_ = X_.copy(); m1 = sau_(); gr = np.arange(-24, 25)
+    for _ in range(4):
+        for k in kn:
+            a_, b2 = X_[:, (k - 1) % N], X_[:, (k + 1) % N]; U = np.stack([np.interp(goc_[i, k] + gr - a_[i], ds_, S[(k - 1) % N, i]) + np.interp(b2[i] - goc_[i, k] - gr, ds_, S[k, i]) for i in range(len(cua))]) - .012 * np.abs(gr) * (1 + t_)
+            F = U[0]; lui = []; pt = -.02 * (gr[:, None] - gr[None]) ** 2
+            for i in range(1, len(cua)): q = F[None] + pt; lui.append(q.argmax(1)); F = q.max(1) + U[i]
+            i = int(F.argmax()); dg = [i]
+            for l in lui[::-1]: i = int(l[i]); dg.append(i)
+            X_[:, k] = goc_[:, k] + gr[np.array(dg[::-1])]
+    print('độ lệch cao thấp (đỉnh -> gốc)', (np.ptp(X_, 1) * kd).round().astype(int)[::4].tolist(), 'độ khớp', np.mean(S[..., dm]).round(2), '->', m1, '->', sau_())
+    return np.stack([cv2.GaussianBlur(np.interp(HA, (cua + .5) * kd, X_[:, k] * kd).astype(np.float32)[:, None], (1, 241), 60)[:, 0] for k in kn])
+pg0 = goc_do(step if abs(step.sum() - 360) < 20 else np.full(N, 360 / N)); DY = do_cao(pg0); pg_ = np.c_[np.ones(N), np.cos(pg0), np.sin(pg0)]
+# gần máy thì thân cũng to hơn: bán kính từng ảnh = bán kính chung x hệ số đi theo vòng xoay
+r_ = (R - L + 1) / 2; dau_, cuoi_ = (np.array([np.where(np.isfinite(c))[0][e] for c in L]) for e in (0, -1))
+rk = np.stack([np.where((HA + DY[k] >= dau_[k]) & (HA + DY[k] <= cuoi_[k]), np.interp(HA + DY[k], np.where(np.isfinite(L[k]))[0], r_[k][np.isfinite(L[k])]), np.nan) for k in range(N)]); co = np.where(np.isfinite(rk).any(0))[0]
+G = np.interp(HA, co, np.nanmedian(rk[:, co], 0)).astype(np.float32); G = cv2.GaussianBlur(cv2.medianBlur(G[:, None], 5), (1, 5), 1)[:, 0]
+v0, v1 = np.where(np.isfinite(rk).all(0))[0][[0, -1]]; v0 += 40 * q_; v1 -= 40 * q_; hs_ = np.stack([cv2.blur(cv2.medianBlur((rk[k, v0:v1] / G[v0:v1]).astype(np.float32)[:, None], 5), (1, 301))[:, 0] for k in range(N)])
+hs_ = (pg_ @ np.linalg.lstsq(pg_, hs_, rcond=None)[0]).clip(.8, 1.25); hs_ = np.stack([np.interp(HA, np.arange(v0, v1), h) for h in hs_])
+YA = HA + DY; YO = np.stack([np.interp(np.arange(-H, 2 * H), np.r_[-H + YA[k, 0], YA[k], H + YA[k, -1]], np.r_[-H, HA, 2 * H - 1])[H:2 * H] for k in range(N)])   # hàng thân -> hàng ảnh, và ngược lại
+GK = np.stack([np.interp(YO[k], HA, G * hs_[k]) for k in range(N)]).astype(np.float32); print('to nhỏ theo góc xoay', hs_.min().round(3), hs_.max().round(3))
+P = np.stack(moi(lambda k: trai(I[k], k))).clip(0, 1); V = np.stack(moi(lambda k: trai(AL[k], k, inter=cv2.INTER_LINEAR))); hp = van(); step, d3 = do_buoc(xuoi); print('độ khớp sau khi căn cao thấp', d3.round(2)); d1, d2 = d3, 0
 if max(d1, d2) < .25: print('CẢNH BÁO: các hình khớp nhau yếu, xem lại ảnh có đủ, đúng thứ tự không')
 print('bước góc', step.round(1).tolist(), 'tổng', step.sum().round(1))
 if not 290 < step.sum() < 430: print('CẢNH BÁO: tổng góc xa 360, có thể thiếu ảnh hoặc xoay không đều'); 
 if N != RA:   # ảnh chụp theo vạch chia đều: thân ít vân thì phép đo có lúc lệch hẳn, khi đó tin vạch bàn xoay
     sai = np.abs(step - 360 / N) > 72 / N
-    if sai.any(): print('đo bước góc không chắc ở hình', (np.where(sai)[0] + 1).tolist(), '-> lấy theo vạch'); step[sai] = 360 / N
+    if abs(step.sum() - 360) < 12 and sai.sum() <= 3 and max(d1, d2) > .3 and step.min() > 180 / N: print('tổng góc khớp một vòng -> tin số đo')
+    elif sai.any(): print('đo bước góc không chắc ở hình', (np.where(sai)[0] + 1).tolist(), '-> lấy theo vạch'); step[sai] = 360 / N
 step *= 360 / step.sum()
 phi = np.r_[0, np.cumsum(step)[:-1]]                                        # độ
 NB = 360 * PD
@@ -87,31 +151,19 @@ Q, WV = lay()
 nho = lambda x: cv2.resize(x, (nt // 2, H * UP // 4), interpolation=cv2.INTER_AREA); to = lambda x: cv2.resize(x, (nt, H * UP), interpolation=cv2.INTER_LINEAR)
 bw = lambda x: cv2.GaussianBlur(x, (0, 0), 1.5, sigmaY=5); QN = moi(lambda k: nho(Q[k])); wn = moi(lambda k: nho(doi(V[k], FL[k], cv2.INTER_LINEAR) ** 8)[..., None])
 thn = np.degrees(np.interp((np.arange(nt // 2) + .5) * 2 - .5, np.arange(nt), th)); mid = np.abs(thn) < 55
-s0 = bw(sum(wn))[..., None]; sy = bw(sum(q * u for q, u in zip(QN, wn))) / s0
-nb, hn = NB // 2, H * UP // 4; cn = [(cot(k)[::2][:nt // 2] // 2) % nb for k in range(N)]; gn = nho(np.repeat(gw[None], H * UP, 0)); WN = [gn * u[..., 0] for u in wn]
-def gopn(q, w):
-    acc = np.zeros((hn, nb, 3), np.float32); t = np.zeros((hn, nb, 1), np.float32)
-    for k in range(N): acc[:, cn[k]] += q[k] * w[k][..., None]; t[:, cn[k]] += w[k][..., None]
-    return acc / np.maximum(t, 1e-6)
+s0 = bw(sum(wn))[..., None] + 1e-4; sy = bw(sum(q * u for q, u in zip(QN, wn))) / s0
 def tin(E, T0, W): return lambda k, c: W[k] * np.exp(-((E[k] - T0[:, c[k]]).mean(2) / (.10 * T0[:, c[k]].mean(2) + .004)).clip(0) ** 2)
-def nenmau(T, tl):   # màu tre quanh mỗi điểm trên vân, trung bình rộng khoảng 60 độ
-    n = T.shape[1]; e = n // 6; g = cv2.blur(np.concatenate([T[:, -e:], T, T[:, :e]], 1), (e | 1, int(max(3, H * tl // 60)) | 1)); return g[:, e:-e]
-def tru(q, Sp, D, nm):   # trừ bóng nhưng không để tối hơn màu tre quanh đó (tiêu bóng loáng: trừ quá tay sẽ thành sọc đen); chỗ vốn tối như chữ, lỗ bấm thì giữ
-    e = (q - Sp) / D; ye, yn = e.mean(-1, keepdims=True), nm.mean(-1, keepdims=True); yq = (q / D).mean(-1, keepdims=True); m = .15 * yn + 1e-5
-    y = np.minimum(yq, SAN * yn); t = ((y - ye) / m + .5).clip(0, 1)            # chuyển dần, không để lại đường viền
-    return (e * (1 - t) + nm * (y / np.maximum(yn, 1e-5)) * t).clip(0, 1)
-SAN = .92
-T = gopn(QN, WN); mau = np.ones(3, np.float32)
-for vong in range(25):
-    M = [T[:, c] for c in cn]; sx = bw(sum(m * u for m, u in zip(M, wn))) / s0
-    vx = bw(sum(m * m * u for m, u in zip(M, wn))) / s0 - sx ** 2; vxy = bw(sum(m * q * u for m, q, u in zip(M, QN, wn))) / s0 - sx * sy
-    D = ((vxy.sum(2) + 1e-3) / (vx.sum(2) + 1e-3)).clip(.4, 1.6)[..., None]; D /= D[:, mid].mean(1)[:, None]      # độ sáng đèn, chung cho ba màu
-    Sp = sy - D * sx; Sp = (Sp - np.percentile(Sp[:, mid], 15, axis=1)[:, None]).clip(0)
-    # bóng là ánh đèn phản chiếu nên cả cây chỉ có một màu bóng
-    big = Sp[60:-120, mid].reshape(-1, 3); big = big[big.mean(1) > np.percentile(big.mean(1), 85)]; mau = big.mean(0) / big.mean(); Sp = (Sp @ mau / (mau @ mau))[..., None] * mau
-    nm = nenmau(T, UP / 4); E = [tru(q, Sp, D, nm[:, c]) for q, c in zip(QN, cn)]; T0 = gopn(E, WN); f = tin(E, T0, WN); T = gopn(E, [f(k, cn) for k in range(N)])
-print('màu bóng (xanh, lục, đỏ)', mau.round(2))
-to_v = lambda x: cv2.resize(x, (NB, H * UP), interpolation=cv2.INTER_LINEAR); cc = [cot(k) for k in range(N)]; TN = T; D, Sp = to(D)[..., None], to(Sp); nm = to_v(nenmau(TN, UP / 4)); E = moi(lambda k: tru(Q[k], Sp, D, nm[:, cc[k]])); T0 = gop(E, WV); f = tin(E, T0, WV); T = gop(E, moi(lambda k: f(k, cc))); mid = np.abs(np.degrees(th)) < 55
+# Vết bóng = chỗ sáng hơn mức thường của mỗi hàng ở mọi góc xoay. Chia cho độ sáng thừa ấy (không trừ, trừ quá tay thành dải sẫm), và chỗ dính
+# bóng thì nhường cho ảnh khác không dính. Lớp sáng dịu phủ khắp thân là màu tự nhiên của nước tre, nước sơn nên giữ nguyên
+muc = cv2.GaussianBlur(np.percentile(sy[:, mid], 40, axis=1).astype(np.float32), (1, 0 + 9), 2)[:, None] + 1e-5; D = (sy / muc).clip(.35, 4).astype(np.float32); D = np.where(D.mean(2, keepdims=True) < 1, D.mean(2, keepdims=True), D)
+to_v = lambda x: cv2.resize(x, (NB, H * UP), interpolation=cv2.INTER_LINEAR); cc = [cot(k) for k in range(N)]; D = to(D); ne = np.maximum(D.mean(2), 1) ** -3; E = moi(lambda k: (Q[k] / D).clip(0, 1)); WV = moi(lambda k: WV[k] * ne); T0 = gop(E, WV); f = tin(E, T0, WV); WF = moi(lambda k: f(k, cc)); T = gop(E, WF)
+
+# Nét chữ, vân nhỏ: mỗi chỗ lấy từ một ảnh rõ nhất (gần chính diện, không dính bóng) thay vì trộn nhiều ảnh; mảng màu lớn vẫn theo bản gộp nên không lộ chỗ nối
+WF = moi(lambda k: cv2.GaussianBlur(WF[k], (0, 0), 5 * PD, sigmaY=20 * UP) * (WV[k] > 1e-6)); nhat = np.full((H * UP, NB), 1e-6, np.float32)
+for k in range(N): nhat[:, cc[k]] = np.maximum(nhat[:, cc[k]], WF[k])
+TR = gop(E, moi(lambda k: (WF[k] / nhat[:, cc[k]]) ** 10)); rong = lambda x: (lambda g: g[:, 60:-60])(cv2.GaussianBlur(np.concatenate([x[:, -60:], x, x[:, :60]], 1), (0, 0), 4 * PD, sigmaY=16 * UP))
+sg = lambda x: x.mean(2, keepdims=True); lg = lambda x: np.log(sg(x) + .004); vua = lambda x: (lambda g: g[:, 60:-60])(cv2.GaussianBlur(np.concatenate([x[:, -60:], x, x[:, :60]], 1), (0, 0), 2 * PD, sigmaY=6 * UP))
+ds_ = (np.exp(lg(TR) + (rong(lg(T)) - rong(lg(TR)))[..., None]) - .004).clip(0); m_ = vua(T); T = (ds_ * m_ / (sg(m_) + 1e-4)).clip(0, 1)   # sắc màu theo bản gộp, độ sáng tối theo ảnh rõ nhất: hết lấm tấm màu
 
 # Màu chung theo ảnh chụp không bóng: độ sáng và độ đậm trung bình
 if a.mau:
@@ -122,7 +174,7 @@ if a.mau:
     def chinh(g): y = g.mean(-1, keepdims=True); return ((y - yt.mean()) * ga + yr.mean() + (g - y) * sat).clip(0, 1)
 else: chinh = lambda g: g
 
-print('bóng lớn nhất / màu tre', np.percentile((Sp.mean(2) / T.mean((1, 2))[:, None])[100 * UP:-200 * UP, mid], [50, 90, 99.5]).round(2))
+print('bóng: sáng hơn mức thường', np.percentile(D.mean(2)[100 * UP:-200 * UP, np.abs(np.degrees(th)) < 55], [50, 90, 99.5]).round(2))
 
 # Làm nét: vân trải có nhiều hình gộp lại nên chịu được
 def net(x, s, k): return x + k * (x - cv2.GaussianBlur(x, (0, 0), s * PD * 180 / np.pi / G.mean(), sigmaY=s * UP))
@@ -133,20 +185,32 @@ g = (g + (y2.clip(lo - .03, hi + .03) - y) * ((y - .12) / .15).clip(0, 1)).clip(
 
 # Dựng lại 36 hình từ vân sạch, giữ nguyên viền và vị trí thật của từng hình
 k_ = a.cao / H; w2, h2 = round(W * k_), a.cao; xx, yy = np.meshgrid((np.arange(w2) + .5) / k_ - .5, (np.arange(h2) + .5) / k_ - .5); out = f'{a.ra}/{a.so:03d}'; os.makedirs(out, exist_ok=True)
-rows = yy[:, 0]; Gy = np.interp(rows, np.arange(H), G)[:, None]; TW = np.concatenate([TT, TT[:, :8]], 1).astype(np.float32)
-y0 = int(np.max([np.where(AL[k][:, int(C[k][ya + 20 * q_]) - int(G[ya + 20 * q_] * .8):int(C[k][ya + 20 * q_]) + int(G[ya + 20 * q_] * .8)].min(1) > .5)[0][0] for k in range(N)])) + 2 * q_
-y1 = int(np.min([np.where(AL[k][:, int(C[k][yb - 30 * q_]) - int(G[yb - 30 * q_] * .8):int(C[k][yb - 30 * q_]) + int(G[yb - 30 * q_] * .8)].min(1) > .5)[0][-1] for k in range(N)])) - 2 * q_
+rows = yy[:, 0]; TW = np.concatenate([TT, TT[:, :8]], 1).astype(np.float32)
+def mep(k, y, d):   # hàng thân đầu tiên (cuối cùng) mà ảnh k phủ kín bề ngang
+    c, g = int(C[k][y]), int(G[y] * .8); q = np.where(AL[k][:, c - g:c + g].min(1) > .5)[0][d]; return YO[k][q]
+y0 = int(np.max([mep(k, min(H - 1, int(np.where(np.isfinite(L[k]))[0][0]) + 20 * q_), 0) for k in range(N)])) + 2 * q_; y1 = int(np.min([mep(k, yb - 30 * q_, -1) for k in range(N)])) - 2 * q_
+if a.van: np.savez(a.van, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, C=np.stack([np.interp(YA[k], HA, C[k]) for k in range(N)]), phi=np.radians(phi), y0=y0, y1=y1)
 print('dùng vân gộp từ hàng', y0, 'đến', y1, 'trên', H)
 # 36 góc ra; góc nằm giữa hai hình chụp thì lấy hình học trung gian của hai hình đó
-goc_ra = phi if N == RA else np.arange(RA) * 360 / RA; E_ = np.stack([np.where(B_.any(1), B_.argmax(1), np.nan) for B_ in AL > .5]), np.stack([np.where(B_.any(1), W - 1 - B_[:, ::-1].argmax(1), np.nan) for B_ in AL > .5])
+goc_ra = phi if N == RA else np.arange(RA) * 360 / RA; E_ = L, R
 def muot(v):   # mép thân trơn, chính xác dưới một điểm ảnh
-    o = np.isfinite(v); v = np.interp(np.arange(H), np.where(o)[0], v[o]).astype(np.float32); return cv2.GaussianBlur(cv2.medianBlur(v[:, None], 5), (1, 0 + 5), 1.2)[:, 0]
+    o = np.isfinite(v); v = np.interp(np.arange(H), np.where(o)[0], v[o]).astype(np.float32); return cv2.GaussianBlur(np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v, KM, 'edge'), 2 * KM + 1), 1).astype(np.float32)[:, None], (1, 0 + 9), 2)[:, 0]   # bỏ răng cưa do tách nền
+KM = H // 160
 EL, ER = (np.stack([muot(v) for v in e]) for e in E_)
+# Đường viền miệng của từng ảnh, theo vị trí ngang u: góc trung gian lấy trung bình hai đường, không chồng hai miệng lên nhau
+UM = np.linspace(-1, 1, 81)
+def vien(k):
+    r0 = np.arange(0, int(YO[k][dau_[k]] + 2.2 * G[v0])); X = np.interp(YA[k][r0], HA, C[k])[:, None] + UM[None] * np.interp(YA[k][r0], HA, GK[k])[:, None]; Y = np.repeat(YA[k][r0][:, None], 81, 1)
+    ho = cv2.remap(AL[k], X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) < .5; v = np.where(ho.any(0), len(r0) - ho[::-1].argmax(0), 0).astype(float); v[:3] = v[3:6].min(); v[-3:] = v[-6:-3].min()
+    return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v, 3, 'edge'), 7), 1)
+MIENG = moi(vien)
+YO_, GK_ = (np.stack([np.interp(rows, HA, v) for v in q]) for q in (YO, GK))
 def dung(n):
     j = int(np.searchsorted(phi, goc_ra[n] + 1e-6, 'right') - 1); j2 = (j + 1) % N; kc = (phi[j2] - phi[j]) % 360 or 360; w = (goc_ra[n] - phi[j]) / kc; cap = [(j, 1 - w)] + ([(j2, w)] if w > 1e-3 else [])
-    tron = lambda A: sum(A[k] * v for k, v in cap); Ck = np.interp(rows, np.arange(H), tron(C))[:, None]
+    tron = lambda A: sum(A[k] * v for k, v in cap); Gy = tron(GK_)[:, None]; yo = tron(YO_)[:, None]; YY = np.repeat(yo, w2, 1)   # hàng thân ứng với mỗi hàng của hình ra
+    ha = {k: np.interp(yo[:, 0], HA, YA[k]) if len(cap) > 1 else rows for k, v in cap}; noi = lambda A: sum(np.interp(ha[k], HA, A[k]) * v for k, v in cap)[:, None]; Ck = noi(C)
     u = ((xx - Ck) / Gy).clip(-.995, .995); t = np.degrees(np.arcsin(u))
-    cx = ((t + TM) * PD).astype(np.float32).clip(0, nt - 1); cy = (yy * UP).astype(np.float32)
+    cx = ((t + TM) * PD).astype(np.float32).clip(0, nt - 1); cy = (YY * UP).astype(np.float32)
     f = sum(cv2.remap(FL[k], cx, cy, cv2.INTER_LINEAR) * v for k, v in cap); bx = ((t + goc_ra[n]) * PD - f[..., 0]) % NB
     im = cv2.remap(TW, bx.astype(np.float32), (cy - f[..., 1]).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     im = im * (.80 + .20 * np.sqrt(1 - u ** 2))[..., None]          # sáng đều, mép hơi trầm cho ra khối tròn
@@ -154,15 +218,15 @@ def dung(n):
     src, al = 0, 0
     for k, v in cap:
         lech = np.radians(((goc_ra[n] - phi[k] + 180) % 360) - 180); un = np.where(np.abs(lech) < 1e-4, (xx - Ck) / Gy, np.sin((np.arcsin(u) + lech).clip(-1.5, 1.5)))
-        X = (np.interp(rows, np.arange(H), C[k])[:, None] + un * Gy).astype(np.float32); Y = yy.astype(np.float32)
+        yk = ha[k]; X = (np.interp(yk, HA, C[k])[:, None] + un * np.interp(yk, HA, GK[k])[:, None]).astype(np.float32); Y = np.repeat(yk[:, None], w2, 1).astype(np.float32)
         src = src + v * cv2.remap(I[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0, 1); al = al + v * cv2.remap(AL[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT).clip(0, 1)
     src = src ** (1 / 2.2); g_ = np.abs(u) < .8
-    def hs(h0, h1): n_ = (yy > h0) & (yy < h1) & g_; return np.median(im[n_]) / np.median(src[n_])
+    def hs(h0, h1): n_ = (YY > h0) & (YY < h1) & g_; return np.median(im[n_]) / np.median(src[n_])
     old = np.where(yy[..., None] < H / 2, src * hs(y0 + 3 * q_, y0 + 20 * q_), src * hs(y1 - 25 * q_, y1 - 3 * q_)); old = np.where(old > .75, .75 + (old - .75) * .4, old)
-    m = np.clip(np.minimum(yy - y0, y1 - yy) / (3 * q_), 0, 1)[..., None]; im = im * m + old * (1 - m)
+    m = np.clip(np.minimum(YY - y0, y1 - YY) / (3 * q_), 0, 1)[..., None]; im = im * m + old * (1 - m)
     al = ((al - .5) * (1.5 if len(cap) == 1 else 6) + .45).clip(0, 1)   # góc trung gian: cắt dứt khoát, không để bóng mờ của hai hình chồng nhau
     if N != RA:   # góc trung gian: viền thân tính từ mép đo được, cho sắc
-        l, r_ = (np.interp(rows, np.arange(H), tron(e))[:, None] for e in (EL, ER)); th_ = (np.minimum(xx - l, r_ - xx) * k_ + .5).clip(0, 1); al = np.where(m[..., 0] >= 1, th_, np.minimum(al, th_))
+        l, r_ = noi(EL), noi(ER); th_ = (np.minimum(xx - l, r_ - xx) * k_ + .5).clip(0, 1); al = np.where((YY - y0 > Gy) & (y1 - YY > Gy), th_, np.where(YY < H / 2, np.minimum(th_, ((YY - sum(np.interp(u, UM, MIENG[k]) * v for k, v in cap)) * k_ + .5).clip(0, 1)), np.minimum(al, th_)))
     cv2.imwrite(f'{out}/{n + 1:02d}.webp', (np.dstack([im.clip(0, 1), al]) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
 list(pool.map(dung, range(RA)))
 if a.thu: cv2.imwrite(a.thu, (TT[::2] * 255).clip(0, 255).astype(np.uint8))
