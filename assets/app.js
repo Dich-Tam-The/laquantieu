@@ -1092,6 +1092,14 @@ window.addEventListener('hashchange',()=>{
 });
 // Cuộn: đầu trang hiện đường kẻ; ở sảnh, chữ trôi lên chậm hơn trang và mờ dần, vệt sáng trôi ngược lại
 const MAST=document.querySelector('.lq-head'),HALL=document.querySelector('.hall');let tick=false;
+// Chỗ của chữ trong sảnh, để vệt sáng dọc lặn đi sau chữ rồi hiện lại (site.css, .halo::before)
+let RAY=null;
+function measureRay(){
+  const w=HALL.querySelector('.wrap'),e=w.querySelector('.eyebrow'),a=w.querySelector('.acts'),c=HALL.querySelector('.cue');if(!HALL.offsetHeight)return;
+  RAY=[w.offsetTop+e.offsetTop,w.offsetTop+a.offsetTop+a.offsetHeight,c.offsetTop+c.firstElementChild.offsetTop,c.offsetTop+c.firstElementChild.offsetTop+c.firstElementChild.offsetHeight];
+  RAY.forEach((v,i)=>HALL.style.setProperty('--b'+(i+1),v+'px'));
+}
+{const o=new ResizeObserver(measureRay);o.observe(HALL);o.observe(HALL.querySelector('.wrap'))}
 function onScroll(){
   tick=false;const y=window.scrollY;MAST.classList.toggle('scrolled',y>8);
   if(REDUCE||current!=='v-home')return;
@@ -1285,7 +1293,7 @@ if(MOTION){
 
   /* Trang đầu: quầng sáng tròn ở giữa, thở chậm; mỗi hơi chỉ một vòng âm mờ đi qua ("quán âm").
      Cố ý một màu, không nét chồng nhau. Chỉ vẽ khi sảnh còn trên màn hình. */
-  const sc=HALL.querySelector('.rings'),sx=sc.getContext('2d'),seal=HALL.querySelector('.seal'),brow=HALL.querySelector('.eyebrow');
+  const sc=HALL.querySelector('.rings'),sx=sc.getContext('2d'),seal=HALL.querySelector('.seal');
   const BREATH=9;let rg=[],rf=0,rl=0,rt=0,next=2.6;
   function drawRings(now){
     rf=0;if(current!=='v-home'||!sc.clientWidth||!sc.clientHeight||scrollY>HALL.offsetHeight)return;
@@ -1295,11 +1303,11 @@ if(MOTION){
     const k=.21*clamp(rt/2.4)*(.86+.14*Math.sin((rt-2.6)/BREATH*Math.PI*2)),R=small?230:340,g=sx.createRadialGradient(X,Y,0,X,Y,R);
     for(const[t,f]of[[0,1],[.2,.82],[.4,.5],[.6,.22],[.8,.06],[1,0]])g.addColorStop(t,`rgba(176,142,58,${(k*f).toFixed(4)})`);
     sx.fillStyle=g;sx.fillRect(X-R,Y-R,R*2,R*2);
-    // Giọt sáng rơi dọc theo vệt sáng, chạm đầu vệt (20px trên dòng chữ đầu, như trong site.css) đúng lúc vòng sáng lan ra
-    const q=1-(next-rt)/1.7;
-    if(q>0&&q<1){const ty=brow.getBoundingClientRect().top-o.top-20,y=ty*q*q,l=46*q+14,a=Math.min(1,q*4),T=sx.createLinearGradient(0,y-l,0,y);
-      T.addColorStop(0,'rgba(255,240,205,0)');T.addColorStop(1,`rgba(255,240,205,${(.9*a).toFixed(3)})`);sx.fillStyle=T;sx.fillRect(X-1.5,y-l,3,l);
-      const B=sx.createRadialGradient(X,y,0,X,y,16);B.addColorStop(0,`rgba(255,240,205,${(.8*a).toFixed(3)})`);B.addColorStop(.25,`rgba(228,200,130,${(.35*a).toFixed(3)})`);B.addColorStop(1,'rgba(199,164,71,0)');sx.fillStyle=B;sx.fillRect(X-16,y-16,32,32)}
+    // Giọt sáng: một đoạn sáng hơn, mảnh như chính vệt sáng, trôi đều từ trên xuống; lặn sau khối chữ, qua chấm vàng đúng lúc vòng sáng lan ra, rồi hiện lại bên dưới
+    if(RAY){const[b1,b2,b3,b4]=RAY,v=h/4.2,p=parseFloat(HALL.style.getPropertyValue('--py'))||0,L=Math.min(120,h*.14);
+      const see=y=>y<b1-10?clamp((b1-10-y)/(b1*.5)):y<b2+p+10?0:y<b3-6?clamp((y-b2-p-10)/Math.max(1,b3-b2-p-20)):y<b4+6?0:clamp((h-y)/Math.max(1,h-b4-10));
+      for(const t of[rt-next,rt-next+BREATH]){const y=Y+t*v;if(y<0||y-L>h)continue;
+        for(let d=0;d<L;d+=2){const a=.8*(1-d/L)**2*see(y-d);if(a>.01){sx.fillStyle=`rgba(255,243,214,${a.toFixed(3)})`;sx.fillRect(Math.round(w/2),y-d,1,2)}}}}
     if(rt>=next){rg.push({x:X,y:Y,r:0,R:Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y)),a:.17});next=rt+BREATH}
     rg=rg.filter(g=>(g.r+=(small?62:104)*dt)<g.R);
     rg.forEach(g=>{const q=g.r/g.R,a=g.a*clamp(g.r/90)*(1-q),b=10+q*46,r0=Math.max(0,g.r-b),r1=g.r+b;if(a<.003)return;
