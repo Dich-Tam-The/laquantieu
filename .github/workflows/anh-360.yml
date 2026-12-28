@@ -1,12 +1,18 @@
 # Tự động dựng ảnh xoay 360° và mô hình Phòng 3D từ 12 ảnh trên Google Drive.
 # Bảng tính ghi cây đủ ảnh vào trang HangCho360 (tools/anh360-apps-script.gs); việc này 15 phút xem một lần.
-# Chạy tay: tab Actions → "Dựng ảnh 360" → Run workflow.
+# Chạy tay: tab Actions → "Dựng ảnh 360" → Run workflow. Ô "lai": số hiệu các cây muốn dựng lại bằng công cụ hiện tại, cách nhau bằng dấu cách
+# (tối đa khoảng 4 cây một lần). Bản mới bị chấm kém hơn thì website giữ bộ cũ.
 name: Dựng ảnh 360
 
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      lai:
+        description: 'Dựng lại các cây (số hiệu, cách nhau bằng dấu cách). Bỏ trống: chạy như thường lệ'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -26,7 +32,11 @@ jobs:
           ref: main   # lượt phải xếp hàng thì lấy bản mới nhất lúc bắt đầu, không dựng lại cây lượt trước vừa xong
       - id: cho
         name: Có cây nào đang chờ không
-        run: echo "ds=$(python3 tools/xoay360/tu-dong.py liet-ke)" | tee -a "$GITHUB_OUTPUT"
+        env:
+          LAI: ${{ inputs.lai }}
+        run: |
+          case "$LAI" in *[!0-9\ ]*) echo "Chỉ ghi số hiệu, cách nhau bằng dấu cách"; exit 1;; esac
+          if [ -n "$LAI" ]; then echo "ds=$LAI" | tee -a "$GITHUB_OUTPUT"; else echo "ds=$(python3 tools/xoay360/tu-dong.py liet-ke)" | tee -a "$GITHUB_OUTPUT"; fi
       - if: steps.cho.outputs.ds != ''
         uses: actions/setup-python@v5
         with:
@@ -41,7 +51,12 @@ jobs:
         run: pip install -q rembg==2.0.98 onnxruntime==1.32.0 pillow==13.0.0 pillow-heif==1.9.0 numpy==2.5.5 opencv-python-headless==5.1.0.95   # đúng bản đã thử
       - if: steps.cho.outputs.ds != ''
         name: Dựng
-        run: python3 tools/xoay360/tu-dong.py dung
+        env:
+          LAI: ${{ inputs.lai }}
+        run: if [ -n "$LAI" ]; then python3 tools/xoay360/tu-dong.py lai $LAI; else python3 tools/xoay360/tu-dong.py dung; fi
+      - if: steps.cho.outputs.ds != ''
+        name: Chấm điểm mọi cây   # chỉ để đọc, không chặn
+        run: python3 tools/xoay360/cham-diem.py | tee -a "$GITHUB_STEP_SUMMARY" || true
       - if: steps.cho.outputs.ds != ''
         name: Đưa lên website
         run: |

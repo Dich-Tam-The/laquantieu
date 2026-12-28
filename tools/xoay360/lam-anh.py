@@ -12,7 +12,7 @@ Cách chụp
 
 Kết quả ở assets/360/<số>/: 01.webp … 36.webp, anh-1.webp (chính diện), mo-hinh.glb.
 """
-import argparse, os, re, shutil, subprocess, sys, tempfile
+import argparse, json, os, re, shutil, subprocess, sys, tempfile
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('--lo', action='append', default=[], help='chỉ tay một lỗ bấm: hàng,độ,bán kính[,độ dẹt], xem sach-bong.py'); ap.add_argument('anh'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--khung', default='', help='X0,Y0,X1,Y1 quanh cây tiêu và đế; bỏ trống thì tự tìm')
@@ -20,7 +20,12 @@ ap.add_argument('--giu-de', action='store_true', help='không xoá đế'); ap.a
 ap.add_argument('--mat', default='0', help='xem mo-hinh.py; 0 khi ảnh số 1 chụp chính diện hàng lỗ bấm')
 ap.add_argument('--got-de', action='store_true', help='xem xoay.py')
 ap.add_argument('--cao', default='2400'); ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default='')
-ap.add_argument('--lon', default='', help='thư mục 12 hình đã tách nền sẵn (xoay.py --lon): bỏ qua bước tách nền'); a = ap.parse_args()
+ap.add_argument('--lon', default='', help='thư mục 12 hình đã tách nền sẵn (xoay.py --lon): bỏ qua bước tách nền')
+ap.add_argument('--dau-cu', default='', help='mô hình .glb cũ của cây: giữ nguyên hai mặt cắt đã chỉnh, chỉ dựng lại thân'); a = ap.parse_args()
+# Cây cần tuỳ chọn riêng thì ghi ở rieng.json, để lần dựng lại nào cũng như nhau
+try: RIENG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rieng.json'))).get(str(a.so), {})
+except OSError: RIENG = {}
+a.got_de = a.got_de or RIENG.get('got_de', False)
 def tim_vong(f):
     """Ảnh chụp thẳng một đầu tiêu -> 'ảnh,tâm và bán kính ngoài,tâm và bán kính lòng ống,90'; không chắc thì trả về rỗng."""
     import cv2, numpy as np
@@ -56,14 +61,26 @@ for t_ in ('mieng', 'goc'):
 if a.mieng and a.goc and ',' in a.mieng and ',' in a.goc:   # gốc tiêu dày thành hơn miệng: đưa nhầm thứ tự thì đổi lại
     day = lambda v: float(v.split(',')[-2]) / float(v.split(',')[-5])
     if day(a.mieng) < day(a.goc): a.mieng, a.goc = a.goc, a.mieng; print('đổi lại miệng và gốc')
+def giu_mieng(cu, moi, ds, cao):
+    """Miệng đã sửa tay ở vài góc: lấy lại phần đó từ bộ ảnh cũ. Chỉ làm khi hai bộ trùng khít (cùng cỡ, cùng viền)."""
+    import cv2, numpy as np; xong = []
+    for k in ds:
+        p, q = (cv2.imread(f'{x}/{k:02d}.webp', cv2.IMREAD_UNCHANGED) for x in (cu, moi))
+        if p is None or p.shape != q.shape: continue
+        m = q[..., 3] > 128; t = int(m.any(1).argmax()); r = int(np.median(m[t + 60:t + 200].sum(1))); v = slice(max(0, t - 6), t + int(r * cao))
+        if ((p[v][..., 3] > 128) != m[v]).sum() > .02 * m[v].sum(): continue
+        w = np.clip((t + r * cao - np.arange(len(q))) / (r * .08), 0, 1)[:, None, None]; cv2.imwrite(f'{moi}/{k:02d}.webp', (q * (1 - w) + p * w).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90]); xong.append(k)
+    print('giữ phần miệng đã sửa tay ở góc', xong, '' if len(xong) == len(ds) else 'CÒN LẠI KHÔNG KHỚP, xem lại miệng')
 D = os.path.dirname(os.path.abspath(__file__)); tam = tempfile.mkdtemp(prefix='tieu-')
 def chay(ten, *v): print('==', ten, flush=True); subprocess.run([sys.executable, '-W', 'ignore', os.path.join(D, ten), *v], check=True)
 them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]
 try:
     if a.lon: shutil.copytree(a.lon, tam, dirs_exist_ok=True)
     else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []))
-    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau), *[f'--lo={v}' for v in a.lo])
-    d = os.path.join(a.ra, f'{a.so:03d}'); shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')
+    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau), *[f'--lo={v}' for v in a.lo or RIENG.get('lo', [])])
+    d = os.path.join(a.ra, f'{a.so:03d}')
+    if a.dau_cu and 'giu_mieng' in RIENG: giu_mieng(os.path.dirname(a.dau_cu), d, RIENG['giu_mieng'], RIENG.get('cao_mieng', .5))
+    shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')
     chay('mo-hinh.py', str(a.so), '--ra', a.ra, '--mat', a.mat, '--van', f'{tam}/van.npz', *them(mieng=a.mieng, goc=a.goc))
     # hai mặt cắt nét cho khung xem ở trang hồ sơ; hỏng thì vẫn còn mặt cắt mo-hinh.py vừa dựng
     dau = {}
@@ -72,4 +89,5 @@ try:
     if dau:
         try: chay('hai-dau.py', str(a.so), '--ra', a.ra, *them(**dau))
         except subprocess.CalledProcessError: print('không làm được mặt cắt nét, giữ mặt cắt thường')
+    if a.dau_cu: chay('hai-dau.py', str(a.so), '--ra', a.ra, '--giu', a.dau_cu)
 finally: shutil.rmtree(tam, ignore_errors=True)

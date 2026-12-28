@@ -306,7 +306,7 @@ function renderDetail(n){
         <div class="vit" id="stage"></div>
         <div class="vis-bar">${items.length>1?`<div class="thumbs" role="group" aria-label="Chọn góc nhìn">${items.map((m,j)=>m.k==='img'
           ?`<button data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><img src="${esc(imgSrc(m.u,200))}" alt="" loading="lazy"></button>`
-          :`<button class="t360${m.k==='spin'||m.k==='x3d'?' tspin':''}" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
+          :`<button class="t360${m.k==='spin'||m.k==='x3d'?' tspin':''}" data-m="${j}" aria-pressed="${j===0}" aria-label="360° · ${esc(m.t.replace(/ ?360°/,''))}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
           <span class="vis-cap" id="viscap"></span></div>
       </section>
       ${facts.length||docs.length?`<section class="dossier facts-wrap" aria-label="Hồ sơ">
