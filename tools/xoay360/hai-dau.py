@@ -131,24 +131,31 @@ def cham(im):
 def vien_long(im, n=48):
     """Viền phần lòng ống đã tối hẳn trên mặt cắt: tâm, n bán kính (0 = phải, đi theo chiều v tăng), theo phần của cạnh ảnh; kèm màu thành ống sát viền (tuyến tính)."""
     a = (np.asarray(im.resize((256, 256), Image.LANCZOS)) / 255.) ** 2.2; Y = mo(a @ LUM, 1.2); y, x = np.mgrid[0:256, 0:256] + .5; p = np.hypot(x - 128, y - 128) / 128
-    toi = (Y < max(np.median(Y[(p > .72) & (p < .92)]) * .1, .0012)) & (p < .8); v = (p < .15) & toi
-    while True:
-        t = (np.asarray(Image.fromarray((v * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3))) > 0) & toi
-        if (t == v).all(): break
-        v = t
-    if v.sum() < 800: return None
-    cx, cy = x[v].mean(), y[v].mean(); g, d = np.arctan2(y - cy, x - cx), np.hypot(x - cx, y - cy); t = np.arange(n) / n * TAU
-    r = np.array([np.percentile(np.r_[0, d[v & (np.abs((g - z + np.pi) % TAU - np.pi) < .08)]], 96) for z in t])
-    r = np.minimum(r, np.median(r) * 1.25)   # khuyết thổi tối liền với lòng ống: không khoét lan vào đó
-    C = np.stack([f(k * t) for k in range(4) for f in (np.cos, np.sin)][:1] + [f(k * t) for k in range(1, 4) for f in (np.cos, np.sin)], 1); r = C @ np.linalg.lstsq(C, r, rcond=None)[0] - 1.5
+    vanh = np.median(Y[(p > .72) & (p < .92)]); t = np.arange(n) / n * TAU; C = np.stack([np.ones(n)] + [f(k * t) for k in range(1, 4) for f in (np.cos, np.sin)], 1); tot = None
+    for ng in (.1, .16, .25, .4):   # ảnh tối thì lòng ống không hẳn tối hơn mặt tre nhiều: nới ngưỡng tới khi viền ra tròn trịa
+        toi = (Y < max(vanh * ng, .0012)) & (p < .8); v = (p < .15) & toi
+        while True:
+            w = (np.asarray(Image.fromarray((v * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3))) > 0) & toi
+            if (w == v).all(): break
+            v = w
+        if v.sum() < 800: continue
+        cx, cy = x[v].mean(), y[v].mean(); g, d = np.arctan2(y - cy, x - cx), np.hypot(x - cx, y - cy)
+        r = np.array([np.percentile(np.r_[0, d[v & (np.abs((g - z + np.pi) % TAU - np.pi) < .08)]], 96) for z in t]); dac = v.sum() / (np.pi * np.median(r) ** 2)
+        r = np.minimum(r, np.median(r) * 1.25); r = C @ np.linalg.lstsq(C, r, rcond=None)[0] - 1.5; meo = (r.max() - r.min()) / r.mean() + abs(1 - min(dac, 1)) * 2   # khuyết thổi tối liền với lòng ống: không khoét lan vào đó
+        if tot is None or meo < tot[0] * .75: tot = (meo, cx, cy, r)
+        if meo < .6: break
+    if tot is None: return None
+    _, cx, cy, r = tot; g, d = np.arctan2(y - cy, x - cx), np.hypot(x - cx, y - cy)
     q = d / np.interp(g % TAU, np.r_[t, TAU], np.r_[r, r[0]]); w = (q > 1.02) & (q < 1.3); w &= Y >= np.percentile(Y[w], 60)
     return dict(tam=[round(cx / 256, 4), round(cy / 256, 4)], r=[round(float(z) / 256, 4) for z in r], mau=[round(float(z), 4) for z in np.median(a[w], 0)])
 
-def ghi_long(f):
+def ghi_long(f, tay={}):
     """Thêm viền lòng ống vào mô hình đã có hai mặt cắt nét, để khung xem nhìn được suốt ống. Không đụng tới ảnh vân."""
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); B = b[28 + n:]; ex = js.get('extras', {}).get('haiDau', {}); ra = {}
     for t in ('mieng', 'goc'):
         if t in ex: v = js['bufferViews'][ex[t]]; k = vien_long(Image.open(io.BytesIO(B[v['byteOffset']:][:v['byteLength']])).convert('RGB')); ra.update({t: k} if k else {})
+        if t in tay and t in ra: u, w, r = tay[t]; ra[t].update(tam=[u, w], r=[r] * len(ra[t]['r']))   # ảnh quá tối: chỉ tay vòng lòng ống
+    ex.pop('long', None)
     if len(ra) < 2: print('chưa đủ hai đầu để nhìn suốt', f); return
     ex['long'] = ra; j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + B)
@@ -195,9 +202,10 @@ if __name__ == '__main__':
     ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default=''); ap.add_argument('--xem', default='', help='ghi ảnh viền đã dò và mặt cắt đã nắn để xem lại'); ap.add_argument('--sang', type=float, default=2.4)
     ap.add_argument('--can', default='', help='mieng, goc hoặc mieng,goc: san đều vệt sáng rộng trên mặt cắt'); ap.add_argument('--dom', action='append', default=[], help='mieng:x,y,r: chỉ tay một đốm loá, theo phần của cạnh ảnh đã nắn')
     ap.add_argument('--deu', action='append', default=[], help='mieng:0.8: san đều sáng tối quanh vành, 0..1'); ap.add_argument('--do-sang', action='append', default=[], help='mieng:0.7: nhân độ sáng mặt cắt')
+    ap.add_argument('--vong', action='append', default=[], help='đi với --long, goc:x,y,r: chỉ tay vòng lòng ống khi ảnh quá tối, theo phần của cạnh ảnh')
     ap.add_argument('--long', action='store_true', help='chỉ thêm viền lòng ống (nhìn suốt) vào mô hình đã có')
     ap.add_argument('--am', action='store_true', help='thân bị ánh xanh tím hắt vào: đưa về màu ấm'); a = ap.parse_args()
-    if a.long: ghi_long(f'{a.ra}/{a.so:03d}/mo-hinh.glb'); raise SystemExit
+    if a.long: ghi_long(f'{a.ra}/{a.so:03d}/mo-hinh.glb', {v.split(':')[0]: tuple(map(float, v.split(':')[1].split(','))) for v in a.vong}); raise SystemExit
     dom = {t: [tuple(map(float, d.split(':')[1].split(','))) for d in a.dom if d.startswith(t)] for t in ('mieng', 'goc')}
     so = lambda ds, t, m: next((float(d.split(':')[1]) for d in ds if d.startswith(t)), m)
     nan_ = {t: nan(v) for t, v in (('mieng', a.mieng), ('goc', a.goc)) if v}

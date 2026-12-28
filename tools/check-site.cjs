@@ -448,6 +448,10 @@ async function media(browser) {
   ok(t + 'kéo xuống thấy miệng, kéo lên về thân rồi tới đáy', l1 === 'mieng' && l2 === 'than' && l3 === 'goc', [l1, l2, l3].join(' → '));
   await page.click('.t3-dau [data-dau=mieng]'); await page.waitForTimeout(1600);
   ok(t + 'nút Miệng lật tới miệng', (await dau()) === 'mieng', '');
+  // Nhìn suốt ống: giữa lòng ống có vòng sáng đầu kia, quanh nó tối
+  const kc = await (await page.$('.t3-khung canvas')).boundingBox(), hinh = (await page.screenshot({ clip: { x: kc.x + kc.width / 2 - 60, y: kc.y + kc.height / 2 - 60, width: 120, height: 120 } })).toString('base64');
+  const sangToi = await page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 120, 120); const d = x.getImageData(0, 0, 120, 120).data; let s = 0, t = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 200) s++; if (d[i] < 60) t++; } return [s, t]; }, hinh);
+  ok(t + 'nhìn suốt ống: thấy vòng sáng ở đầu kia', sangToi[0] > 15 && sangToi[0] < 4000 && sangToi[1] > 2000, sangToi.join(' sáng / ') + ' tối');
   await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange'))); await page.waitForTimeout(300);
   ok(t + 'hồ sơ vẽ lại: khung xem giữ nguyên, không tải lại', !!(await page.$('.tieu3d.ok')) && (await dau()) === 'mieng' && (await page.$$('#stage canvas')).length === 1, '');
   await go(page, '#danh-muc', 300);

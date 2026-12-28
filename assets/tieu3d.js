@@ -50,13 +50,15 @@ function longOng(P, long, huong) {
     const doi = (u, v) => { const x = (.5 - u) * 2 * up, z = (.5 - v) * 2, g = Math.atan2(x, z) + huong, r = Math.hypot(x, z) * bk(g); return [Math.sin(g) * r, Math.cos(g) * r]; };   // điểm trên ảnh → điểm trên mặt cắt, so với tâm c
     const o = doi(...L.tam), ds = L.r.map((r, i) => { const a = i / L.r.length * TAU, p = doi(L.tam[0] + r * Math.cos(a), L.tam[1] + r * Math.sin(a)); return [Math.atan2(p[0] - o[0], p[1] - o[1]), Math.hypot(p[0] - o[0], p[1] - o[1])]; });
     const r = Array.from({ length: S }, (_, i) => { const g = i / S * TAU; let a = 0, b = 0; for (const [h, q] of ds) { const d = Math.abs(((g - h) % TAU + TAU + Math.PI) % TAU - Math.PI), w = 1 / (d + .01) ** 3; a += q * w; b += w; } return a / b; });
-    return { o, r, y: c[1] };
+    return { o, r, y: c[1], c, tb: r.reduce((a, b) => a + b) / S };
   });
-  const than = Array.from({ length: HANG }, (_, i) => tb(i * V)), [A, B] = dau, pos = [], sau = [], idx = [];
+  const than = Array.from({ length: HANG }, (_, i) => tb(i * V)), [A, B] = dau, truc = [], pos = [], sau = [], idx = [];
   for (let k = 0; k <= K; k++) {
     const t = k / K, y = A.y + (B.y - A.y) * t; let j = than.findIndex(c => c[1] <= y); if (j < 0) j = HANG - 1; if (!j) j = 1;
     const a = than[j - 1], b = than[j], f = kep((a[1] - y) / (a[1] - b[1] || 1), 0, 1), x0 = a[0] + (b[0] - a[0]) * f + A.o[0] * (1 - t) + B.o[0] * t, z0 = a[2] + (b[2] - a[2]) * f + A.o[1] * (1 - t) + B.o[1] * t;
-    for (let i = 0; i <= S; i++) { const g = i / S * TAU, r = A.r[i % S] * (1 - t) + B.r[i % S] * t; pos.push(x0 + Math.sin(g) * r * 1.03, y, z0 + Math.cos(g) * r * 1.03); sau.push(t); }
+    const w = Math.max(0, 1 - Math.min(t, 1 - t) / .06), q = t < .5 ? A : B, tr = (A.tb * (1 - t) + B.tb * t) * (1 - w);   // sát hai đầu theo viền thật, bên trong tròn đều
+    truc.push([x0, y, z0, A.tb * (1 - t) + B.tb * t]);
+    for (let i = 0; i <= S; i++) { const g = i / S * TAU, r = tr + q.r[i % S] * w; pos.push(x0 + Math.sin(g) * r * 1.03, y, z0 + Math.cos(g) * r * 1.03); sau.push(t); }
     if (k) for (let i = 0; i < S; i++) { const p = (k - 1) * (S + 1) + i, q = p + S + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('sau', new THREE.Float32BufferAttribute(sau, 1)); geo.setIndex(idx); geo.computeVertexNormals();
@@ -68,7 +70,13 @@ function longOng(P, long, huong) {
   const M = 256, d = new Uint8Array(M * M * 4), lt = (L, u, v) => { const x = u - L.tam[0], y = v - L.tam[1], n = L.r.length, a = (Math.atan2(y, x) / TAU + 1) % 1 * n, i = Math.floor(a) % n, f = a - Math.floor(a); return kep(((L.r[i] * (1 - f) + L.r[(i + 1) % n] * f) - Math.hypot(x, y)) * 60 + .5, 0, 1) * 255; };
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const i = (y * M + x) * 4, u = (x + .5) / M, v = (y + .5) / M; d[i] = lt(long.mieng, u, v); d[i + 1] = lt(long.goc, u, v); d[i + 3] = 255; }
   const lo = new THREE.DataTexture(d, M, M); lo.magFilter = lo.minFilter = THREE.LinearFilter; lo.needsUpdate = true;
-  return { geo, nap: [nap(0), nap(K)], lo };
+  // Ngắm từ giữa mặt cắt này sang đầu kia: chọn hướng ít vướng thành ống nhất, như người ta nghiêng ống tìm ánh sáng
+  const ngam = (E, F) => { let tot = [-9]; const rr = F[3] * .9;
+    for (let a = -8; a <= 8; a++) for (let b = -8; b <= 8; b++) { if (a * a + b * b > 64) continue; const X = F[0] + a / 8 * rr, Z = F[2] + b / 8 * rr; let h = 9;
+      for (const c of truc) { const f = (c[1] - E[1]) / (F[1] - E[1]); h = Math.min(h, c[3] - Math.hypot(E[0] + (X - E[0]) * f - c[0], E[2] + (Z - E[2]) * f - c[2])); }
+      h = Math.min(h, F[3] * .5) - (a * a + b * b) * 1e-6; if (h > tot[0]) tot = [h, X, Z]; }
+    return new THREE.Vector3(E[0] - tot[1], E[1] - F[1], E[2] - tot[2]).normalize(); };
+  return { geo, nap: [nap(4), nap(K - 4)], lo, ngam: [ngam(A.c, truc[K - 4]), ngam(B.c, truc[4])] };
 }
 
 /* host: phần tử chứa. o: { url, so, reduce, onReady(), onMove(dau) }; dau: 'mieng' | 'than' | 'goc' là phần đang nhìn thấy.
@@ -76,10 +84,10 @@ function longOng(P, long, huong) {
 export function mount(host, o) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   const el = renderer.domElement; el.setAttribute('aria-hidden', 'true'); host.append(el);
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(16, 1, .05, 20), truc = new THREE.Group(), than = new THREE.Group();
-  truc.add(than); scene.add(truc);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(16, 1, .05, 20), truc = new THREE.Group(), than = new THREE.Group(), thang = new THREE.Group();
+  than.add(thang); truc.add(than); scene.add(truc);
   const don = [];   // những thứ phải giải phóng khi rời hồ sơ
-  let nap = null, nguoc = null;   // nhìn suốt ống: hai vòng sáng, chỉ hiện vòng ở đầu bên kia
+  let nap = null, nguoc = null, ngam = null;   // nhìn suốt ống: hai vòng sáng, chỉ hiện vòng ở đầu bên kia
   let chet = false, xong = false, raf = 0, bk = .05, tamMieng = null, tamGoc = null;
   let yaw = 0, pitch = 0, gan = 1, vYaw = 0, bay = null, dau = '', quay = 0;
   let tren = NGANG, duoi = -NGANG;   // đầu nào chưa có ảnh chụp thì chỉ nghiêng để thấy, không phóng sát vào mặt trống
@@ -87,13 +95,15 @@ export function mount(host, o) {
   // Cây lật quanh điểm giữa; máy lùi tiến để phần nhìn thấy vừa khung
   const v = new THREE.Vector3(), diem = [];
   function dat() {
+    const k = THREE.MathUtils.smoothstep(Math.abs(pitch), .9, 1.45);
+    if (ngam) thang.quaternion.identity().slerp(ngam[pitch < 0 ? 1 : 0], k);   // càng nhìn thẳng càng ngắm dọc lòng ống
     than.rotation.y = yaw; truc.rotation.x = pitch; truc.updateMatrixWorld(true);
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9, z1 = -9;
-    for (const p of diem) { v.copy(p).applyMatrix4(than.matrixWorld); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z1 = Math.max(z1, v.z); }
+    for (const p of diem) { v.copy(p).applyMatrix4(thang.matrixWorld); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z1 = Math.max(z1, v.z); }
     // Ngắm dần từ giữa thân sang chính giữa mặt cắt, để lúc nhìn thẳng thì mặt cắt nằm giữa khung dù thân cong
-    const k = THREE.MathUtils.smoothstep(Math.abs(pitch), .9, 1.45), c = pitch >= 0 ? tamMieng : tamGoc;
+    const c = pitch >= 0 ? tamMieng : tamGoc;
     let cx = 0, cy = (y0 + y1) / 2, w = Math.max(x1, -x0) * 2, h = y1 - y0;
-    if (c && k) { v.copy(c).applyMatrix4(than.matrixWorld); cx = v.x * k; cy += (v.y - cy) * k; const r = c.r * 2.1; w += (r - w) * k; h += (r - h) * k; }
+    if (c && k) { v.copy(c).applyMatrix4(thang.matrixWorld); cx = v.x * k; cy += (v.y - cy) * k; const r = c.r * 2.1; w += (r - w) * k; h += (r - h) * k; }
     const t = Math.tan(cam.fov * Math.PI / 360), xa = Math.max(h / t, w / t / cam.aspect) / 2 * 1.09 / gan;
     // Mặt cắt gần máy hơn tâm khung: đo khoảng cách từ chỗ gần nhất nên phối cảnh không làm tràn khung
     cam.position.set(cx, cy, z1 + xa); cam.near = Math.max(.01, xa * .5); cam.far = xa + 3; cam.updateProjectionMatrix();
@@ -169,17 +179,19 @@ export function mount(host, o) {
     map.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
       uniforms: { map: { value: map }, mieng: { value: m || map }, goc: { value: k || map }, vung: { value: new THREE.Vector2(...(hd.vung || [2, 3])) }, co: { value: new THREE.Vector2(m ? 1 : 0, k ? 1 : 0) }, lo: { value: null }, suot: { value: 0 } } });
-    don.push(mat); mesh.material = mat;
+    don.push(mat); mesh.material = mat; let ngamGoc = null;
     if (m && k && hd.long) {   // vẽ lòng ống trước, thân sau: chỗ khoét trên mặt cắt để lộ lòng ống
       const g = longOng(geo.attributes.position, hd.long, (o.so >= 1 && o.so <= 150 ? ((o.so - 1) % 50) * 7.2 : 0) * Math.PI / 180);
       const mau = t => new THREE.Vector3(...hd.long[t].mau), mo = new THREE.ShaderMaterial({ vertexShader: LONG_V, fragmentShader: LONG_F, side: THREE.DoubleSide, uniforms: { m0: { value: mau('mieng') }, m1: { value: mau('goc') }, nguoc: { value: 0 } } });
       const ong = new THREE.Mesh(g.geo, mo); ong.renderOrder = -2; mesh.add(ong); don.push(g.geo, mo, g.lo);
       const ms = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: SANG_F, side: THREE.DoubleSide }); don.push(ms);
       nap = g.nap.map(x => { const s = new THREE.Mesh(x, ms); s.renderOrder = -1; mesh.add(s); don.push(x); return s; }); nguoc = mo.uniforms.nguoc;
+      ngamGoc = g.ngam;
       mat.uniforms.lo.value = g.lo; mat.uniforms.suot.value = 1; mat.transparent = true;
     }
     // Hàng lỗ bấm quay về phía người xem: mo-hinh.py đã xoay mô hình theo chỗ đứng của cây trong Phòng 3D
-    const xoay = new THREE.Group(); xoay.rotation.y = -(o.so >= 1 && o.so <= 150 ? ((o.so - 1) % 50) * 7.2 : 0) * Math.PI / 180; mesh.position.y = -.5; xoay.add(mesh); than.add(xoay); xoay.updateMatrixWorld(true);
+    const xoay = new THREE.Group(); xoay.rotation.y = -(o.so >= 1 && o.so <= 150 ? ((o.so - 1) % 50) * 7.2 : 0) * Math.PI / 180; mesh.position.y = -.5; xoay.add(mesh); thang.add(xoay); xoay.updateMatrixWorld(true);
+    if (ngamGoc) ngam = ngamGoc.map((d, i) => new THREE.Quaternion().setFromUnitVectors(d.applyAxisAngle(new THREE.Vector3(0, 1, 0), xoay.rotation.y), new THREE.Vector3(0, i ? -1 : 1, 0)));
     // Vành miệng và vành đáy: tâm và bán kính để ngắm; điểm thưa trên thân để đo khung
     const P = geo.attributes.position, M = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().makeRotationY(xoay.rotation.y), new THREE.Matrix4().makeTranslation(0, -.5, 0));
     const lay = i => new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(M), N = P.count;

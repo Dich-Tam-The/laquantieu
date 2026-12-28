@@ -213,6 +213,19 @@ for gl, k, cy, cx, w_, h_ in sorted((v[0], k, v[1] * UP, *v[2:4], v[4] * UP) for
     c = (cx + cc[k][0]) % NB; cu = next((v for v in LO if abs((c - v[2] + NB / 2) % NB - NB / 2) < max(w_, v[4]) and abs(cy - v[1]) < max(h_, v[3])), None)
     if cu is None: LO.append([k, cy, c, h_, w_])
     elif cu[0] == k: cu[3:] = max(cu[3], h_), max(cu[4], w_)
+def lo_sang():   # lỗ bị đèn rọi vào thành thì không còn là vết tối tròn. Các lỗ bấm thẳng một cột, cỡ gần bằng nhau: dò tiếp dọc cột ấy, chỗ nào có vết tối cao cỡ một lỗ
+    lech_ = lambda c, o: (c - o + NB / 2) % NB - NB / 2; nhom = max(([v for v in LO if .15 < v[1] / (H * UP) < .8 and abs(lech_(v[2], u[2])) < 9 * PD] for u in LO), key=len, default=[])
+    if len(nhom) < 3: return
+    k = max({v[0] for v in nhom}, key=[v[0] for v in nhom].count); hv, wv = np.median([v[3] for v in nhom]), np.median([v[4] for v in nhom]); c0 = nhom[0][2]; y_, x_ = np.array([v[1] for v in nhom]), np.array([lech_(v[2], c0) for v in nhom])
+    q = np.polyfit(y_, x_, 1) if np.ptp(y_) > 8 * hv else np.array([0, np.median(x_)]); g = cv2.GaussianBlur(E[k].mean(2), (0, 0), 1.5 * PD, sigmaY=2 * UP); Y = np.arange(H * UP)
+    X = lech_(c0 + np.polyval(q, Y)[:, None] + np.linspace(-.8, .8, 25)[None] * wv, cc[k][0]) % NB; d = cv2.remap(g, X.astype(np.float32), np.repeat(Y[:, None], 25, 1).astype(np.float32), cv2.INTER_LINEAR)
+    v = np.log(np.sort(d, 1)[:, 3] + .0008); sd = np.sort(np.log(d + .0008), 1); r = int(3 * hv); nen_ = np.array([np.median(v[max(0, i - r):i + r + 1]) for i in range(0, len(v), 8)]); toi = v < np.interp(Y, np.arange(0, len(v), 8), nen_) - .35
+    xa = np.diff(np.sort(y_)).max() * 1.2; e = np.flatnonzero(np.diff(np.r_[0, toi.astype(int), 0]))
+    for a0, a1 in zip(e[::2], e[1::2]):
+        cy = (a0 + a1) / 2
+        if np.median((sd[:, 21] - sd[:, 3])[a0:a1]) < 1.6: continue   # đốt tre, vệt nước tre thì sẫm đều; lỗ bị rọi thì trong lòng có mảng sáng rõ cạnh mảng tối
+        if .5 * hv < a1 - a0 < 2.4 * hv and max(y_.min() - xa, .12 * H * UP) < cy < min(y_.max() + xa, .8 * H * UP) and all(abs(cy - v_[1]) > 1.5 * hv or abs(lech_(v_[2], c0 + np.polyval(q, cy))) > wv for v_ in LO): LO.append([k, cy, (c0 + np.polyval(q, cy)) % NB, hv * 1.1, wv * 1.1]); print('thêm lỗ bị rọi sáng ở hàng', int(cy / UP))
+lo_sang()
 print('lỗ lấy trọn từ một ảnh (ảnh, hàng, độ)', [(v[0] + 1, int(v[1] / UP), int(v[2] / PD)) for v in LO])
 def mot_anh(W, k):   # trong vùng lỗ chỉ ảnh được chọn có trọng số, ra ngoài vành lỗ thì chuyển dần về như cũ
     W = W.copy()
