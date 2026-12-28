@@ -59,12 +59,13 @@ def doc_glb(f):
         t, m = p['attributes'], js['materials'][p['material']]['pbrMetallicRoughness']
         manh.append((ac(t['POSITION']), ac(t['NORMAL']), ac(p['indices']), ac(t['TEXCOORD_0']) if 'TEXCOORD_0' in t else None, m['baseColorTexture']['index'] if 'baseColorTexture' in m else m['baseColorFactor']))
     return manh, anh
-TAU = 2 * np.pi; y0t = None; kx = kz = chan = 0.   # độ nghiêng lúc chụp, trả lại ở cuối
+TAU = 2 * np.pi; y0t = GV = None; kx = kz = chan = 0.   # độ nghiêng lúc chụp, trả lại ở cuối
 def muot(v, k): return np.convolve(np.pad(v, k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid')
 if a.van:   # vân sạch và hình học đo từ ảnh gốc (sach-bong.py --van): không ghép lại lần nữa từ 36 góc, khỏi nhòe chữ
     v_ = np.load(a.van); y0, y1, phi, G = int(v_['y0']), int(v_['y1']), v_['phi'], v_['G']; rad = muot(G, 1)
     M = np.c_[np.cos(phi), -np.sin(phi), np.ones(len(phi))]; bx, bz = (muot(v, 12) for v in np.linalg.lstsq(M, v_['C'][:, y0:y1 + 1], rcond=None)[0][:2])
     if 'K' in v_: kx, kz = np.linalg.lstsq(M, v_['K'], rcond=None)[0][:2]; chan = float(v_['chan'])
+    GV = v_['GV'] if 'GV' in v_ else None
     y0t = max(0, int(y0 - 2.2 * rad[y0] * min(.5, np.hypot(kx, kz) + .06))) if kx or kz else y0   # vân lấy lên quá hàng y0 một chút: miệng cắt vuông góc với thân nên phía cao nằm trên hàng này
     t_ = v_['T']; n_ = t_.shape[1]; k_ = t_.shape[0] / len(G)
     t_ = np.concatenate([t_[:, -8:], t_, t_[:, :8]], 1)[round(y0t * k_):round((y1 + 1) * k_)]; q_ = TW / n_
@@ -205,8 +206,12 @@ if kx or kz:   # miệng ống cắt vuông góc với trục thân ở ngọn: 
 def vat(q): return np.minimum(r[0] * np.hypot(sx, sz) - q * (sx * sn + sz * cs), (y0 - y0t) * sc)   # vành bán kính q nằm cao hơn hàng y0 bao nhiêu
 YL = YL + vat(r[0])[None] * np.clip(1 - np.arange(ROW) / (ROW / 12), 0, 1)[:, None]
 dcx, dcz = ((lambda g: np.where(YL > Y[0], (YL - Y[0]) * g, 0))(np.polyfit(Y[:ROW // 12], v[:ROW // 12], 1)[0]) for v in (cx, cz)); tam_ = lambda v, d: np.interp(YL, Y[::-1], v[::-1]) + d
-pos = np.stack([tam_(cx, dcx) + r[:, None] * sn, YL, tam_(cz, dcz) + r[:, None] * cs], 2)
-dr = -np.gradient(r, Y); nor = np.stack([np.tile(sn, (ROW, 1)), np.repeat(dr[:, None], SEG + 1, 1), np.tile(cs, (ROW, 1))], 2)
+RV = np.repeat(r[:, None], SEG + 1, 1)
+if GV is not None:   # gờ đốt đi theo mặt phẳng vuông góc với thân, trùng với vân vòng đốt; hai đầu ống thì về lại đều nhau để khớp với vành
+    cn = (yr < chan) * 1.; gx, gz = (np.gradient(muot(v, 100))[yr - y0] for v in (bx, bz)); gan = np.clip(np.minimum(yr - y0, y1 - yr) / (1.5 * rad[yr]), 0, 1); gan = gan * gan * (3 - 2 * gan)
+    d_ = rad[yr][:, None] * ((kx * cn + gx)[:, None] * sn + (kz * cn + gz)[:, None] * cs) * gan[:, None]; rv = GV * 1.; RV = (np.interp(yr[:, None] + d_, np.arange(len(rv)), rv) * gan[:, None] + rad[yr][:, None] * (1 - gan[:, None])) * sc
+pos = np.stack([tam_(cx, dcx) + RV * sn, YL, tam_(cz, dcz) + RV * cs], 2)
+dr = -np.gradient(RV, Y, axis=0); nor = np.stack([np.tile(sn, (ROW, 1)), dr, np.tile(cs, (ROW, 1))], 2)
 nor /= np.linalg.norm(nor, axis=2, keepdims=True)
 uv = np.stack([np.tile(th / TAU, (ROW, 1)), (y1 - YL / sc - y0t) / (y1 - y0t)], 2)
 def luoi(n, m, dao=False):
