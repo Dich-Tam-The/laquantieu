@@ -197,6 +197,24 @@ def ghi(f, so, mat, sang=2.4, huong=None, am=False):
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(buf)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
     print('hai đầu', f, sorted(moi), (28 + len(j) + len(buf)) // 1024, 'KB')
 
+def mo_glb(f): b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), b[28 + n:]
+
+def giu(cu, f, so):
+    """Dựng lại thân mà không chụp lại hai đầu: chép mặt miệng, mặt đáy và lòng ống (đã căn tay) từ mô hình cũ sang mô hình mới."""
+    js, B = mo_glb(cu); ex = js.get('extras', {}).get('haiDau', {}); lay_ = lambda i: B[js['bufferViews'][i].get('byteOffset', 0):][:js['bufferViews'][i]['byteLength']]; ten = [t for t in ('mieng', 'goc') if t in ex]
+    if not ten: print('mô hình cũ không có mặt cắt nét', cu); return
+    ghi(f, so, {t: Image.open(io.BytesIO(lay_(ex[t]))).convert('RGB') for t in ten})
+    van = Image.open(io.BytesIO(lay_(js['images'][0]['bufferView']))).convert('RGB'); j2, B2 = mo_glb(f); v = j2['images'][0]['bufferView']; e2 = j2['extras']['haiDau']; bv = j2['bufferViews']
+    manh = [B2[w['byteOffset']:][:w['byteLength']] for w in bv]; moi = Image.open(io.BytesIO(manh[v])); bang = moi.quantization; moi = moi.convert('RGB')
+    for t in ten: manh[e2[t]] = lay_(ex[t]); i = ('mieng', 'goc').index(t) * NHO; moi.paste(van.crop((i, THAN, i + NHO, THAN + NHO)), (i, THAN))   # đúng từng điểm ảnh của bản cũ, không nén lại
+    o = io.BytesIO(); moi.save(o, 'JPEG', qtables=bang, subsampling=0); manh[v] = o.getvalue(); e2.pop('long', None)
+    if 'long' in ex: e2['long'] = ex['long']
+    buf = b''
+    for w, d in zip(bv, manh): w['byteOffset'], w['byteLength'] = len(buf), len(d); buf += d + b'\0' * (-len(d) % 4)
+    j2['buffers'][0]['byteLength'] = len(buf); j = json.dumps(j2, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(buf)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
+    print('giữ hai đầu cũ', f, ten, 'lòng ống' if 'long' in ex else 'chưa có lòng ống')
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
     ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default=''); ap.add_argument('--xem', default='', help='ghi ảnh viền đã dò và mặt cắt đã nắn để xem lại'); ap.add_argument('--sang', type=float, default=2.4)
@@ -204,7 +222,9 @@ if __name__ == '__main__':
     ap.add_argument('--deu', action='append', default=[], help='mieng:0.8: san đều sáng tối quanh vành, 0..1'); ap.add_argument('--do-sang', action='append', default=[], help='mieng:0.7: nhân độ sáng mặt cắt')
     ap.add_argument('--vong', action='append', default=[], help='đi với --long, goc:x,y,r: chỉ tay vòng lòng ống khi ảnh quá tối, theo phần của cạnh ảnh')
     ap.add_argument('--long', action='store_true', help='chỉ thêm viền lòng ống (nhìn suốt) vào mô hình đã có')
+    ap.add_argument('--giu', default='', help='tệp mo-hinh.glb cũ: chỉ dựng lại thân thì chép nguyên hai mặt cắt đã căn tay từ đó sang')
     ap.add_argument('--am', action='store_true', help='thân bị ánh xanh tím hắt vào: đưa về màu ấm'); a = ap.parse_args()
+    if a.giu: giu(a.giu, f'{a.ra}/{a.so:03d}/mo-hinh.glb', a.so); raise SystemExit
     if a.long: ghi_long(f'{a.ra}/{a.so:03d}/mo-hinh.glb', {v.split(':')[0]: tuple(map(float, v.split(':')[1].split(','))) for v in a.vong}); raise SystemExit
     dom = {t: [tuple(map(float, d.split(':')[1].split(','))) for d in a.dom if d.startswith(t)] for t in ('mieng', 'goc')}
     so = lambda ds, t, m: next((float(d.split(':')[1]) for d in ds if d.startswith(t)), m)
