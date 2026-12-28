@@ -232,7 +232,7 @@ lo_sang()
 # Đèn rọi vào thành trong của lỗ: có ảnh nửa lòng lỗ sáng gần bằng màu tre, trông như lỗ bị lấp (cây 001). Chỗ sáng ấy đổi theo góc chụp còn miệng lỗ đứng yên, nên lấy
 # mức tối nhất qua các ảnh rồi dò hình bầu dục có viền tương phản rõ nhất: đó là miệng lỗ. Vết mực, vết đốt không tối bằng lòng lỗ nên bị loại
 RONG = float(np.median(G)) * np.pi / 180 / PD   # một cột rộng bấy nhiêu hàng
-def mieng_lo(cy, cx, h_, w_, RC=None):   # -> dict tâm, bán kính (hàng), độ dẹt, góc xoay, độ tối đáy lỗ, ảnh nhìn thẳng nhất; None nếu không phải lỗ thật
+def mieng_lo(cy, cx, h_, w_, RC=None, sang=.3):   # -> dict tâm, bán kính (hàng), độ dẹt, góc xoay, độ tối đáy lỗ, ảnh nhìn thẳng nhất; None nếu không phải lỗ thật
     a0, a1 = max(0, int(cy - 2.2 * h_)), min(H * UP, int(cy + 2.2 * h_)); ww = int(2.2 * w_); xs = (int(cx) + np.arange(-ww, ww + 1)) % NB; M = np.full((a1 - a0, len(xs)), 9, np.float32); y_, x_ = np.ogrid[a0 - cy:a1 - cy, -ww:ww + 1]; nhin = []
     for k in range(N):
         inv = np.full(NB, -1); inv[cc[k]] = np.arange(nt); g = inv[xs]; o = (g >= 0) & (np.abs(g - TM * PD) < 48 * PD)
@@ -242,7 +242,7 @@ def mieng_lo(cy, cx, h_, w_, RC=None):   # -> dict tâm, bán kính (hàng), đ�
     r2 = (y_ / h_) ** 2 + (x_ / w_) ** 2; n_ = M[(r2 > 2.6) & (M < 9)]
     if not nhin or len(n_) < 50: return None
     nen_, day_ = float(np.median(n_)), float(np.percentile(M[r2 < .5], 25))
-    if day_ > .1 * nen_: return None
+    if day_ > sang * nen_: return None
     lM = np.log(np.where(M < 9, M, nen_) + .15 * nen_).astype(np.float32); u = np.arange(48) * np.pi / 24; tr = np.array([.7, .8, .9, 1.1, 1.2, 1.3])[:, None]; R0 = np.sqrt(h_ / UP * w_ * RONG); rg = np.random.default_rng(1)
     def diem(p):   # p: tâm (hàng, cột), bán kính, độ dẹt, góc xoay. Điểm = độ sáng ngoài viền hơn trong viền
         y, x, r, e, go = p.T; c, s = np.cos(go)[:, None, None], np.sin(go)[:, None, None]; ex = (r * np.sqrt(e))[:, None, None] * np.cos(u) * tr; ey = (r / np.sqrt(e))[:, None, None] * np.sin(u) * tr; n = len(p)
@@ -253,23 +253,39 @@ def mieng_lo(cy, cx, h_, w_, RC=None):   # -> dict tâm, bán kính (hàng), đ�
     for i in range(8):
         P_ = P_[np.argsort(-diem(P_))[:60]]; b = .6 ** i; tot = P_[0].copy()
         P_ = np.r_[P_, np.clip(np.repeat(P_, 20, 0) + rg.normal(size=(1200, 5)) * [.15 * R0 * b, .15 * R0 * b, .1 * R0 * b, .08 * b, .4 * b], [-R0, -R0, .65 * R0, .75, -9], [R0, R0, 1.6 * R0, 1.35, 9])]
-    if diem(tot[None])[0] < .45: return None
-    return dict(cy=cy + tot[0] * UP, cx=(int(cx) + tot[1] / RONG) % NB, r=tot[2], e=tot[3], go=tot[4], day=day_, nen=nen_, k=min(nhin)[1])
+    y, x, r_, e, go = tot; c, s_ = np.cos(go), np.sin(go); yy, xx = y_ / UP - y, x_ * RONG - x; b = np.hypot((xx * c + yy * s_) / np.sqrt(e), (yy * c - xx * s_) * np.sqrt(e)) / r_; v = np.where(M < 9, M, nen_)[b < .8]; cy_ = cy + y * UP
+    return dict(cy=cy_, cx=(int(cx) + x / RONG) % NB, r=r_, e=e, go=go, day=day_, nen=nen_, k=min(nhin)[1], t=day_ / nen_, toi=(v < .3 * nen_).mean(), p90=np.percentile(v, 90) / nen_, vien=np.percentile(M[(b > 1.15) & (b < 1.45)], 20) / nen_, diem=float(diem(tot[None])[0]), giua=.27 < cy_ / (H * UP) < .96)
+def lo_that(ms):   # lỗ thật: lòng tối đều, viền sắc quanh cả vòng, cỡ như các lỗ khác. Lỗ bị rọi sáng thì phải thẳng hàng với các lỗ chắc chắn. Nét chữ, đốm trúc, vết cháy không qua được
+    lech = lambda a, b: abs((a['cx'] - b['cx'] + NB / 2) % NB - NB / 2) / PD; q = [m['r'] for m in ms if m and m['t'] < .03 and m['toi'] > .95]
+    if len(q) < 1: return [False] * len(ms), None
+    RC = float(np.median(q)); n = len(ms); ok = [bool(m) and m['giua'] and .6 < m['r'] / RC < 1.5 for m in ms]; cung = lambda i, tap, g: sum(tap[j] and j != i and lech(ms[i], ms[j]) < g for j in range(n))
+    toi_ = lambda m, t, d: m['t'] < t and m['toi'] > .87 and m['diem'] > (.67 if m['p90'] < .2 else d)
+    A = [ok[i] and (toi_(m, .03, .8) or (m['t'] < .002 and m['p90'] < .002 and m['diem'] > .55)) for i, m in enumerate(ms)]; T_ = [ok[i] and m['diem'] > .77 and .9 < m['r'] / RC < 1.1 for i, m in enumerate(ms)]
+    B = [ok[i] and (A[i] or (m['t'] < .1 and m['toi'] > .7 and m['diem'] > .68 and cung(i, A, 10) >= 3) or (T_[i] and cung(i, T_, 7) >= 3)) for i, m in enumerate(ms)]
+    ng = float(max(.03, min(.1, 3 * np.median([m['t'] for m, v in zip(ms, B) if v] or [0])))); D = [ok[i] and (B[i] or toi_(m, ng, .77)) for i, m in enumerate(ms)]   # ảnh chụp tối thì lòng lỗ và thân gần nhau hơn: ngưỡng theo từng cây
+    return [ok[i] and (D[i] or (m['t'] < max(.06, ng) and m['toi'] > .75 and m['diem'] > .7 and .85 < m['r'] / RC < 1.15 and cung(i, D, 16) >= 2) or (ng > .05 and m['t'] < .12 and m['toi'] > .8 and m['diem'] > .74 and m['vien'] > .6 and .9 < m['r'] / RC < 1.1)) for i, m in enumerate(ms)], RC
 def do_mieng():
     if len(LO) < 3: return []
-    hm, wm = np.median([v[3] for v in LO]), np.median([v[4] for v in LO]); bo = [(v, (v[1], v[2], max(v[3], hm), max(v[4], wm))) for v in LO]; q = [m for m in pool.map(lambda b: mieng_lo(*b[1]), bo) if m]
-    if len(q) < 3: return []
-    RC = float(np.median([m['r'] for m in q])); ra = []
-    for (v, b), m in zip(bo, pool.map(lambda b: mieng_lo(*b[1], RC), bo)):
-        if m: v[:] = [m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]; ra.append(m)
-    print('nhận miệng', len(ra), 'lỗ, bán kính chung', round(RC, 1), 'hàng'); return ra
+    hm, wm = np.median([v[3] for v in LO]), np.median([v[4] for v in LO]); bo = [(v[1], v[2], max(v[3], hm), max(v[4], wm)) for v in LO]; RC = lo_that(list(pool.map(lambda b: mieng_lo(*b), bo)))[1]
+    if RC is None: return []
+    ms = list(pool.map(lambda b: mieng_lo(*b, RC), bo)); ra = []
+    for v, m, that in zip(LO, ms, lo_that(ms)[0]):
+        if that: v[:] = [m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]; ra.append(m)
+    # lỗ bị rọi sáng gần hết thì chưa có trong LO: dò dọc theo hàng lỗ (từ ba lỗ thẳng hàng trở lên), chỉ nhận vòng cùng cỡ, viền sắc
+    lech = lambda a, b: (a - b + NB / 2) % NB - NB / 2; nhom = max(([m for m in ra if abs(lech(m['cx'], u['cx'])) < 7 * PD] for u in ra), key=len, default=[])
+    if len(nhom) >= 3:
+        c0 = nhom[0]['cx']; cx = (c0 + np.median([lech(m['cx'], c0) for m in nhom])) % NB; h_, w_ = RC * UP, RC / RONG; y = np.sort([m['cy'] for m in nhom]); xa = np.diff(y).max() * 1.1
+        for m in sorted((m for m in pool.map(lambda cy: mieng_lo(cy, cx, h_, w_, RC, .6), np.arange(max(y[0] - xa, .27 * H * UP), min(y[-1] + xa, .9 * H * UP), h_)) if m), key=lambda m: -m['diem']):
+            if m['diem'] > .55 and m['vien'] > .6 and .9 < m['r'] / RC < 1.12 and abs(lech(m['cx'], cx)) < 7 * PD and all(abs(m['cy'] - q['cy']) > 1.8 * h_ or abs(lech(m['cx'], q['cx'])) > 1.8 * w_ for q in ra):
+                ra.append(m); LO.append([m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]); print('thêm lỗ bị rọi sáng', int(m['cy'] / UP), int(m['cx'] / PD), {k: round(float(m[k]), 2) for k in ('t', 'toi', 'diem', 'vien', 'r')})
+    print('nhận miệng', len(ra), 'lỗ, bán kính chung', round(RC, 1), 'hàng:', sorted((int(m['cy'] / UP), int(m['cx'] / PD)) for m in ra)); return ra
 ML = do_mieng()
 def long_lo(T):   # lòng lỗ tối đều, chỉ hạ phần thành lỗ bị rọi sáng; mép lỗ và phần vát giữ nguyên
     T = T.copy()
     for m in ML:
         n = int(1.5 * m['r'] * UP); a0, a1 = max(0, int(m['cy']) - n), min(H * UP, int(m['cy']) + n); ww = int(1.5 * m['r'] / RONG); xs = (int(m['cx']) + np.arange(-ww, ww + 1)) % NB
         y = (np.arange(a0, a1)[:, None] - m['cy']) / UP; x = (np.arange(-ww, ww + 1)[None] - m['cx'] % 1) * RONG; c, s = np.cos(m['go']), np.sin(m['go']); b = np.hypot((x * c + y * s) / np.sqrt(m['e']), (y * c - x * s) * np.sqrt(m['e'])) / m['r']
-        w = np.clip((1.02 - b) / .14, 0, 1)[..., None]; v = T[a0:a1][:, xs]; l = v.mean(2, keepdims=True) + 1e-6; tran = max(1.1 * m['day'], .03 * m['nen']); T[a0:a1, xs] = v * (1 - w + w * np.minimum(1, tran * (1 + .15 * np.minimum(l / tran, 4)) / l))
+        w = np.clip((1.02 - b) / .14, 0, 1)[..., None]; v = T[a0:a1][:, xs]; l = v.mean(2, keepdims=True) + 1e-6; tran = np.clip(1.1 * m['day'], .03 * m['nen'], .06 * m['nen']); T[a0:a1, xs] = v * (1 - w + w * np.minimum(1, tran * (1 + .15 * np.minimum(l / tran, 4)) / l))
     return T
 print('lỗ lấy trọn từ một ảnh (ảnh, hàng, độ)', [(v[0] + 1, int(v[1] / UP), int(v[2] / PD)) for v in LO])
 def mot_anh(W, k):   # trong vùng lỗ chỉ ảnh được chọn có trọng số, ra ngoài vành lỗ thì chuyển dần về như cũ
