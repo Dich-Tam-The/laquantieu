@@ -193,12 +193,41 @@ for _ in range(3):
         w = to4(WV[k]) + 1e-7; d = np.log(to4(TG[:, cc[k]]) + .004) - np.log(to4(E[k]) + .004); g = diu(d * w[..., None]) / diu(w)[..., None]
         return (E[k] * np.exp(cv2.resize(g, (nt, H * UP), interpolation=cv2.INTER_LINEAR)).clip(.5, 2)).clip(0, 1)
     E = moi(san)
-T0 = gop(E, WV); f = tin(E, T0, WV); WF = moi(lambda k: f(k, cc)); T = gop(E, WF)
+T0 = gop(E, WV); f = tin(E, T0, WV); WT = WF = moi(lambda k: f(k, cc)); T = gop(E, WF)
+
+# Lỗ bấm: mỗi ảnh nhìn vào lòng lỗ một hướng, ảnh chếch thấy thành lỗ sáng ở chỗ ảnh thẳng thấy tối đen. Chỗ nối hai ảnh rơi vào giữa lỗ thì thành lỗ
+# của hai ảnh chồng lên nhau thành một vạch dọc. Nên dò từng lỗ rồi lấy trọn lỗ từ một ảnh duy nhất, ảnh nhìn thẳng vào lỗ nhất mà vành lỗ không dính bóng đèn
+def do_lo(k):   # vết tối gọn, tròn, rộng 14-50 độ quanh thân: [(điểm xấu: góc lệch so với máy + độ dính bóng, hàng, cột, nửa rộng, nửa cao)]
+    g = cv2.GaussianBlur(E[k].mean(2), (0, 0), 1.5 * PD, sigmaY=2 * UP)[::UP]; x = np.log(g + .0008); mm = float(np.median(G)); cao1 = mm * np.pi / 180 / PD; ra = []   # cao1: một cột rộng bấy nhiêu hàng
+    for muc_ in np.arange(np.percentile(x, 1), np.percentile(x, 60), .12):
+        n, lb, st, tam_ = cv2.connectedComponentsWithStats((x < muc_).astype(np.uint8))
+        for i in np.where((st[1:, 2] > 14 * PD) & (st[1:, 2] < 50 * PD))[0] + 1:
+            x0, y0_, w_, h_, dt = st[i]; tl = h_ / (w_ * cao1); cx, cy = x0 + w_ / 2, y0_ + h_ / 2; gl = abs(cx - TM * PD) / PD
+            if not .7 < tl < 1.45 or dt < .68 * w_ * h_ or gl > 40: continue
+            yy_, xx_ = np.ogrid[max(0, int(cy - h_)):int(cy + h_), max(0, int(cx - w_)):int(cx + w_)]; r2 = ((xx_ - cx) / (w_ / 2)) ** 2 + ((yy_ - cy) / (h_ / 2)) ** 2; v = g[yy_[0, 0]:yy_[-1, 0] + 1, xx_[0, 0]:xx_[0, -1] + 1]; r2 = r2[:v.shape[0], :v.shape[1]]
+            t_ = np.median(v[r2 < .5]); q = np.percentile(v[(r2 > 1.4) & (r2 < 2.2)], 20)
+            if q > 1.35 * t_ + .0004: v = ne[yy_[0, 0] * UP:(yy_[-1, 0] + 1) * UP:UP, xx_[0, 0]:xx_[0, -1] + 1]; ra.append((gl + 12 * (1 - np.percentile(v[r2 < 1.9], 10)), cy, cx, w_ / 2, h_ / 2))   # vành lỗ dính bóng đèn thì nhường ảnh khác
+    return ra
+LO = []   # mỗi lỗ: [ảnh được chọn, hàng, cột trên vân trải, nửa cao, nửa rộng]
+for gl, k, cy, cx, w_, h_ in sorted((v[0], k, v[1] * UP, *v[2:4], v[4] * UP) for k, r in enumerate(moi(do_lo)) for v in r):
+    c = (cx + cc[k][0]) % NB; cu = next((v for v in LO if abs((c - v[2] + NB / 2) % NB - NB / 2) < max(w_, v[4]) and abs(cy - v[1]) < max(h_, v[3])), None)
+    if cu is None: LO.append([k, cy, c, h_, w_])
+    elif cu[0] == k: cu[3:] = max(cu[3], h_), max(cu[4], w_)
+print('lỗ lấy trọn từ một ảnh (ảnh, hàng, độ)', [(v[0] + 1, int(v[1] / UP), int(v[2] / PD)) for v in LO])
+def mot_anh(W, k):   # trong vùng lỗ chỉ ảnh được chọn có trọng số, ra ngoài vành lỗ thì chuyển dần về như cũ
+    W = W.copy()
+    for k0, cy, cx, h_, w_ in LO:
+        a0, a1 = max(0, int(cy - 1.8 * h_)), int(cy + 1.8 * h_); y_ = np.arange(H * UP)[a0:a1, None]; dx = (cc[k][None] - cx + NB / 2) % NB - NB / 2
+        b = np.sqrt(((y_ - cy) / h_) ** 2 + (dx / w_) ** 2); q = np.full((len(y_), NB), 9, np.float32); q[:, cc[k0]] = cv2.GaussianBlur(E[k0][a0:a1].mean(2), (0, 0), 2) / (cv2.GaussianBlur(T0[a0:a1, cc[k0]].mean(2), (0, 0), 2) + 1e-4)
+        q = cv2.GaussianBlur(cv2.dilate(q, np.ones((5, 5))), (0, 0), 1.5)[:, cc[k]]; m = (np.clip((1.4 - b) / .22, 0, 1) * np.maximum(np.clip((1.06 - b) / .1, 0, 1), np.clip((1.45 - q) / .25, 0, 1))).astype(np.float32)   # ngoài mép lỗ mà sáng hơn hẳn bản gộp là vệt bóng đèn: bỏ
+        W[a0:a1] = W[a0:a1] * (1 - m) + m * (k == k0)
+    return W
 
 # Nét chữ, vân nhỏ: mỗi chỗ lấy từ một ảnh rõ nhất (gần chính diện, không dính bóng) thay vì trộn nhiều ảnh; mảng màu lớn vẫn theo bản gộp nên không lộ chỗ nối
 WF = moi(lambda k: cv2.GaussianBlur(WF[k], (0, 0), 5 * PD, sigmaY=20 * UP) * (WV[k] > 1e-6)); nhat = np.full((H * UP, NB), 1e-6, np.float32)
 for k in range(N): nhat[:, cc[k]] = np.maximum(nhat[:, cc[k]], WF[k])
-TR = gop(E, moi(lambda k: (WF[k] / nhat[:, cc[k]]) ** 4)); rong = lambda x: (lambda g: g[:, 60:-60])(cv2.GaussianBlur(np.concatenate([x[:, -60:], x, x[:, :60]], 1), (0, 0), 4 * PD, sigmaY=16 * UP))
+WF = moi(lambda k: mot_anh(WF[k] / nhat[:, cc[k]], k)); T = gop(E, moi(lambda k: mot_anh(WT[k], k))) if LO else T
+TR = gop(E, moi(lambda k: WF[k] ** 4)); rong = lambda x: (lambda g: g[:, 60:-60])(cv2.GaussianBlur(np.concatenate([x[:, -60:], x, x[:, :60]], 1), (0, 0), 4 * PD, sigmaY=16 * UP))
 sg = lambda x: x.mean(2, keepdims=True); lg = lambda x: np.log(sg(x) + .004); vua = lambda x: (lambda g: g[:, 60:-60])(cv2.GaussianBlur(np.concatenate([x[:, -60:], x, x[:, :60]], 1), (0, 0), 2 * PD, sigmaY=6 * UP))
 ds_ = (np.exp(lg(TR) + (rong(lg(T)) - rong(lg(TR)))[..., None]) - .004).clip(0); m_ = vua(T); T = (ds_ * m_ / (sg(m_) + 1e-4)).clip(0, 1)   # sắc màu theo bản gộp, độ sáng tối theo ảnh rõ nhất: hết lấm tấm màu
 
