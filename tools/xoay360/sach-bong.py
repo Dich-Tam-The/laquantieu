@@ -382,7 +382,7 @@ def ban_kinh_vong():
         ra.append((mep_[0] - mep_[1] + 1) / 2 / hs_[k])
     ra = np.stack(ra); co_ = np.isfinite(ra).sum(0) >= N * .7; g = G.copy(); g[co_] = np.nanmedian(ra[:, co_], 0); w = cv2.GaussianBlur(co_.astype(np.float32)[:, None], (1, 81), 25)[:, 0]
     w = np.where(co_, np.clip(w * 2 - 1, 0, 1), 0); g = g * w + G * (1 - w); return cv2.GaussianBlur(cv2.medianBlur(g.astype(np.float32)[:, None], 5), (1, 5), 1)[:, 0]
-if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, GV=ban_kinh_vong(), C=CS, phi=np.radians(phi), y0=y0, y1=y1)
+if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, GV=ban_kinh_vong(), LM=np.array([[m['cy'] / UP, m['cx'] / PD, m['r']] for m in ML]).reshape(-1, 3), C=CS, phi=np.radians(phi), y0=y0, y1=y1)
 print('dùng vân gộp từ hàng', y0, 'đến', y1, 'trên', H)
 # 36 góc ra; góc nằm giữa hai hình chụp thì lấy hình học trung gian của hai hình đó
 goc_ra = phi if N == RA else np.arange(RA) * 360 / RA; E_ = L, R

@@ -21,6 +21,7 @@ ap.add_argument('--mieng', help='ảnh chụp thẳng miệng ống. ' + MT); ap
 ap.add_argument('--van', default='', help='tệp .npz do sach-bong.py --van ghi ra'); a = ap.parse_args()
 d = os.path.join(a.ra, f'{a.so:03d}')
 N, TW, TH, SEG, ROW = 36, 1024, 2048, 48, 160
+LO_BAM = []   # lỗ bấm: [chỗ 0–1 từ miệng xuống, độ quanh thân, bán kính so với chiều dài]; khung xem dùng để cho ánh sáng lọt vào lòng ống
 def ghi_glb(f, manh, anh):
     """manh: [(vị trí, pháp tuyến, chỉ số, uv hoặc None, số ảnh hoặc màu tuyến tính)]; anh: các ảnh vân.
     Mọi mảnh dùng chung một ảnh vân nên phòng 3D chỉ tốn một lượt vẽ cho mỗi cây."""
@@ -46,6 +47,7 @@ def ghi_glb(f, manh, anh):
               materials=[dict(pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorTexture=dict(index=0)))],
               textures=[dict(source=0, sampler=0)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
               images=[dict(bufferView=4, mimeType='image/jpeg')], accessors=acs, bufferViews=views, buffers=[dict(byteLength=len(buf))])
+    if LO_BAM: js['extras'] = dict(haiDau=dict(lo=LO_BAM))
     j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(buf)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
     print('xong', f, (28 + len(j) + len(buf)) // 1024, 'KB')
@@ -66,6 +68,7 @@ if a.van:   # vân sạch và hình học đo từ ảnh gốc (sach-bong.py --v
     M = np.c_[np.cos(phi), -np.sin(phi), np.ones(len(phi))]; bx, bz = (muot(v, 12) for v in np.linalg.lstsq(M, v_['C'][:, y0:y1 + 1], rcond=None)[0][:2])
     if 'K' in v_: kx, kz = np.linalg.lstsq(M, v_['K'], rcond=None)[0][:2]; chan = float(v_['chan'])
     GV = v_['GV'] if 'GV' in v_ else None
+    if 'LM' in v_: LO_BAM = [[round(float((y - y0) / (y1 - y0)), 4), round(float(d_ - a.mat * 360) % 360, 1), round(float(r_ / (y1 - y0)), 5)] for y, d_, r_ in sorted(v_['LM'].tolist())]
     y0t = max(0, int(y0 - 2.2 * rad[y0] * min(.5, np.hypot(kx, kz) + .06))) if kx or kz else y0   # vân lấy lên quá hàng y0 một chút: miệng cắt vuông góc với thân nên phía cao nằm trên hàng này
     t_ = v_['T']; n_ = t_.shape[1]; k_ = t_.shape[0] / len(G)
     t_ = np.concatenate([t_[:, -8:], t_, t_[:, :8]], 1)[round(y0t * k_):round((y1 + 1) * k_)]; q_ = TW / n_

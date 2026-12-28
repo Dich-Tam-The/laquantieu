@@ -89,7 +89,8 @@ async function xoay(browser) {
     const R = () => page.evaluate(() => window.__g3d.rieng()), yen = async () => { await page.waitForFunction(() => { const r = window.__g3d.rieng(); return !r || !r.bay; }, null, { timeout: 45000 }); await page.waitForTimeout(500); };
     const cv = await (await page.$('.g3d canvas')).boundingBox(), giua = [cv.x + cv.width / 2, cv.y + cv.height / 2];
     const mau = async (x, y, n) => { const b = (await page.screenshot({ clip: { x: x - n / 2, y: y - n / 2, width: n, height: n } })).toString('base64');
-      return page.evaluate(async ([b, n]) => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); const p = g.getImageData(0, 0, n, n).data; let s = 0, t = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 200) s++; if (p[i] < 60) t++; } return [s, t]; }, [b, n]); };
+      return page.evaluate(async ([b, n]) => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); const p = g.getImageData(0, 0, n, n).data; let s = 0, t = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 150) s++; if (p[i] < 90) t++; }   // khoảng hở đầu kia sáng theo ánh sáng của phòng, không phải vòng trắng
+        return [s, t]; }, [b, n]); };
     const truoc = await st(page);
     ok(t + 'cây có mô hình: nút "Xem riêng cây này"', (await page.textContent('.g3d-card [data-rieng]')) === 'Xem riêng cây này', '');
     // Ghi lại hình cây trên màn hình suốt đường đi: không được nhảy giữa hai lần vẽ

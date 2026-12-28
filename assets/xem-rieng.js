@@ -6,7 +6,7 @@
    Phòng vẽ trước (không có cây này), rồi tới lớp tối, rồi tới cây bằng máy quay riêng: góc nhìn hẹp hơn để nhìn sâu được vào lòng ống,
    và tới gần được miệng ống. kp là mức chuyển từ máy quay của phòng (0: trùng khít) sang máy quay riêng (1). */
 import * as THREE from './vendor/three/three.module.min.js';
-import { SANG, gocDung, longOng, vatLieu, anhDau } from './long-ong.js?v=20261228h';
+import { SANG, gocDung, longOng, vatLieu, khongGian, anhDau } from './long-ong.js?v=20261228l';
 
 const FOV = 16, NGANG = Math.PI / 2, LOP = 1, Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const kep = (v, a, b) => Math.min(b, Math.max(a, v)), em = t => (1 - Math.cos(Math.PI * t)) / 2;
@@ -37,10 +37,10 @@ export function chuanBi(so, g, wrap) {
   outgoingLight = mix(outgoingLight, hdAnh, hdSang);
   #include <opaque_fragment>`);
   };
-  const o = { so, u, suot, hd, parser: g.parser, goc, ong: null, nap: [], bo: [], dau: [hd.mieng != null, hd.goc != null], net: null };
+  const o = { so, u, suot, hd, parser: g.parser, goc, ong: null, ho: [], bo: [], dau: [hd.mieng != null, hd.goc != null], net: null };
   if (L) {
-    const { mo, ms } = vatLieu(hd.long); o.ong = new THREE.Mesh(L.geo, mo); o.nap = L.nap.map(x => new THREE.Mesh(x, ms)); o.nguoc = mo.uniforms.nguoc; o.bo.push(L.lo);
-    for (const x of [o.ong, ...o.nap]) { x.visible = false; mesh.add(x); }
+    const { mo, ms, chung } = vatLieu(hd.long, L, hd.lo); o.ong = new THREE.Mesh(L.geo, mo); o.ho = L.ho.map(x => new THREE.Mesh(x, ms)); o.kg = chung.kg; o.bo.push(L.lo);
+    for (const x of [o.ong, ...o.ho]) { x.visible = false; mesh.add(x); }
   }
   // Điểm thưa trên thân để đo khung, vành hai đầu để ngắm: theo khung bọc, gốc ở giữa thân
   wrap.updateMatrixWorld(true); const M = mesh.matrixWorld; o.giua = new THREE.Vector3(0, new THREE.Box3().setFromObject(mesh).max.y / 2, 0);
@@ -60,7 +60,7 @@ function moNet(o, ve) {   // ảnh nét của hai mặt cắt: chỉ mở khi xe
   }))).catch(e => console.warn('Không mở được ảnh mặt cắt', e));
 }
 
-/* p: { renderer, scene, camera, controls, canvas, reduce, nen: màu nền (THREE.Color), lay(n) → { m, chan, cao, h } hoặc null, dangBay(), ve(), doi(trạng thái) }; e: phòng tối tới đâu */
+/* p: { renderer, scene, camera, controls, canvas, reduce, nen: màu nền (THREE.Color), den: { sky, key } đèn của phòng, an(): bệ trong phòng, không cho lọt vào ảnh chụp ánh sáng, lay(n) → { m, chan, cao, h } hoặc null, dangBay(), ve(), doi(trạng thái) }; e: phòng tối tới đâu */
 export function tao(p) {
   const { renderer, scene, camera, controls, canvas, reduce } = p, cam = new THREE.PerspectiveCamera(FOV, 1, .05, 60); cam.layers.set(LOP);
   scene.traverse(o => { if (o.isLight) o.layers.enable(LOP); });
@@ -79,6 +79,7 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen * (1. 
     fragmentShader: 'uniform float e; varying vec2 vP; void main(){ float r = length(vP), a = max(0., 1. - r); gl_FragColor = vec4(vec3(.95, .62, .2) * (a * a * .42 + pow(a, 6.) * .3) * e, 1.); }' }));
   vung.scale.setScalar(.62); vung.position.y = -.002; vung.layers.set(LOP);
 
+  let khong = null;   // ánh sáng của phòng quanh cây đang xem
   let s = null;   // { n, o, e, kp, huong: 1 đang tới / -1 đang về, yaw, pitch, gan, vYaw, bay, dau }
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), c = new THREE.Vector3();
   const han = d => s.o.dau[d] ? NGANG : 1;   // đầu chưa có ảnh chụp thì chỉ nghiêng để thấy
@@ -105,6 +106,8 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen * (1. 
     if (!x) { renderer.render(scene, camera); return; }
     const { m, chan, cao, h } = x, w = m.wrap, ke = em(s.e), k = em(s.kp), tl = canvas.clientWidth / canvas.clientHeight, S = m.scale;
     const cu = { p: w.position.clone(), q: w.quaternion.clone() };
+    // Ánh sáng thật quanh chỗ cây đứng, chụp một lần trước khi nhìn vào lòng ống
+    if (s.o.ong && !s.chup) { s.chup = true; khong = khong || khongGian(); khong.chupPhong(renderer, scene, p.den, v.set(chan.x, chan.y + cao / 2, chan.z), [w, ...p.an()]); }
     const mo = em(Math.min(1, s.e * 1.7));   // phòng mờ hẳn trước khi tới nơi; mờ hẳn rồi thì khỏi vẽ phòng
     if (mo < 1) { w.visible = false; renderer.render(scene, camera); w.visible = true; } else renderer.clear();
     w.traverse(x => x.layers.enable(LOP)); w.add(vung);   // chỉ cây này được vẽ ở lượt sau
@@ -119,12 +122,12 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen * (1. 
     w.quaternion.copy(camera.quaternion).multiply(Q); w.scale.setScalar(S * Math.max(1e-4, h));
     w.position.set(nx / lon, ny / lon, -D).applyQuaternion(camera.quaternion).add(camera.position).sub(v.copy(s.o.giua).multiplyScalar(S).applyQuaternion(w.quaternion));
     s.o.u.hdSang.value = ke; toi.e.value = mo; toi.tl.value = tl; man.visible = true;
-    if (s.o.ong) { s.o.ong.visible = true; s.o.u.hdMo.value = 1; s.o.nap[0].visible = s.pitch < 0; s.o.nap[1].visible = s.pitch >= 0; s.o.nguoc.value = s.pitch < 0 ? 1 : 0; }
+    if (s.o.ong) { s.o.ong.visible = true; s.o.u.hdMo.value = 1; s.o.ho[0].visible = s.pitch < 0; s.o.ho[1].visible = s.pitch >= 0; s.o.kg.value = khong.map; }
     const nen = scene.background; scene.background = null; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, cam); renderer.autoClear = true; scene.background = nen;
     // Trả cây về trạng thái của phòng
     w.remove(vung); w.traverse(x => x.layers.disable(LOP));
     w.position.copy(cu.p); w.quaternion.copy(cu.q); s.o.u.hdSang.value = 0; man.visible = false;
-    if (s.o.ong) { s.o.ong.visible = s.o.nap[0].visible = s.o.nap[1].visible = false; s.o.u.hdMo.value = 0; }
+    if (s.o.ong) { s.o.ong.visible = s.o.ho[0].visible = s.o.ho[1].visible = false; s.o.u.hdMo.value = 0; }
   }
   function dau() { const d = s.pitch > .6 ? 'mieng' : s.pitch < -.6 ? 'goc' : 'than'; if (d !== s.dau) { s.dau = d; p.doi({ dau: d }); } }
   function buoc(dt) {
