@@ -244,6 +244,23 @@ TR = gop(E, moi(lambda k: WF[k] ** 4)); rong = lambda x: (lambda g: g[:, 60:-60]
 sg = lambda x: x.mean(2, keepdims=True); lg = lambda x: np.log(sg(x) + .004); vua = lambda x: (lambda g: g[:, 60:-60])(cv2.GaussianBlur(np.concatenate([x[:, -60:], x, x[:, :60]], 1), (0, 0), 2 * PD, sigmaY=6 * UP))
 ds_ = (np.exp(lg(TR) + (rong(lg(T)) - rong(lg(TR)))[..., None]) - .004).clip(0); m_ = vua(T); T = (ds_ * m_ / (sg(m_) + 1e-4)).clip(0, 1)   # sắc màu theo bản gộp, độ sáng tối theo ảnh rõ nhất: hết lấm tấm màu
 
+# Tre bóng có gờ dọc: vệt đèn bám theo gờ chứ không đứng yên một chỗ trên khung hình nên phép chia ở trên còn sót những dải sáng hẹp chạy dọc thân. Hạ dải ấy
+# xuống bằng hai bên, riêng từng màu; chỉ hạ khi có ảnh khác cho thấy chỗ đó vốn tối hơn (vân sáng thật thì ảnh nào cũng sáng). Phần gốc phình có rễ thì để yên
+def bo_soc(T):
+    vong_ = lambda f, x, n=60 * PD: f(np.concatenate([x[:, -n:], x, x[:, :n]], 1))[:, n:-n]; tong = np.ones_like(T)
+    it = np.full((H * UP, NB), 9, np.float32)
+    for k in range(N):
+        ro = (np.abs(np.degrees(th)) < 62)[None] & (cv2.erode(doi(V[k], FL[k], cv2.INTER_LINEAR), np.ones((9, 5))) > .95)
+        it[:, cc[k]] = np.minimum(it[:, cc[k]], np.where(ro, cv2.GaussianBlur(E[k].mean(2), (0, 0), .5 * PD, sigmaY=10 * UP) + .002, 9))
+    g_ = np.interp(Yt, HA, G); than = cv2.GaussianBlur((g_ < 1.12 * np.median(g_)).astype(np.float32)[:, None], (1, 0 + 81), 20)[..., None]
+    for rong_, doc in ((14, 30), (8, 12)):   # vệt dài và rộng trước, vệt ngắn và mảnh sau
+        B_ = vong_(lambda x: cv2.GaussianBlur(x, (0, 0), .35 * PD, sigmaY=doc * UP), T) + .002
+        n_ = vong_(lambda x: cv2.GaussianBlur(cv2.morphologyEx(x, cv2.MORPH_OPEN, np.ones((1, rong_ * PD + 1))), (0, 0), 1.2 * PD, sigmaY=doc * UP), B_)
+        du = np.log(B_.mean(2) / it)[..., None]; q = np.minimum(np.log(np.maximum(B_ / n_, 1)), du.clip(0) * 1.15); co = ((du - .04) / .08).clip(0, 1) * than;   # không hạ quá mức tối nhất ảnh chụp thấy được
+        g = np.exp(-vong_(lambda x: cv2.GaussianBlur(x, (0, 0), .3 * PD, sigmaY=4 * UP), q * co)); T = T * g; tong *= g
+    print('hạ vệt sáng dọc: chỗ nhiều nhất còn', np.percentile(tong, .5).round(2), 'lần, phần thân bị đụng tới', (tong.mean(2) < .93).mean().round(3)); return T
+T = bo_soc(T)
+
 # Màu chung theo ảnh chụp không bóng: độ sáng và độ đậm trung bình
 if a.mau:
     r = cv2.imread(a.mau, cv2.IMREAD_UNCHANGED); r = r[int(r.shape[0] * .05):int(r.shape[0] * .9)]; r = r[r[..., 3] > 250][:, :3] / 255.
@@ -322,7 +339,16 @@ def dung(n):
         src = src + wa * cv2.remap(I[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0, 1); ws = ws + wa
     src = (src / ws) ** (1 / 2.2); g_ = np.abs(u) < .8
     def hs(h0, h1): n_ = (YY > h0) & (YY < h1) & g_; return np.median(im[n_]) / np.median(src[n_])
-    old = np.where(yy[..., None] < H / 2, src * hs(y0 + 3 * q_, y0 + 20 * q_), src * hs(y1 - 25 * q_, y1 - 3 * q_)); old = np.where(old > .75, .75 + (old - .75) * .4, old)
+    # đoạn sát miệng: vệt bóng chạy dọc thân nên từng cột chỉnh theo vân sạch ngay bên dưới; mất luôn vệt loá lẫn đường ranh ngang
+    def cot_mieng():
+        n_ = ((YY > y0 + 4 * q_) & (YY < y0 + 34 * q_) & (np.abs(u) < .97) & (al > .9)).astype(np.float32)[..., None]; lam = lambda x: cv2.GaussianBlur((x * n_).sum(0)[None], (0, 0), max(1., .02 * float(GR[0, 0]) * k_))[0]
+        t_, d_ = lam(np.repeat(n_[..., :1], 3, 2) * im), lam(np.repeat(n_[..., :1], 3, 2) * src); co = np.where(n_.sum((0, 2)) > 0)[0]
+        if len(co) < 8: return hs(y0 + 3 * q_, y0 + 20 * q_), 9, 0
+        g = (t_ + 1e-6) / (d_ + 1e-6); x_ = np.arange(w2); keo = lambda v: np.stack([np.interp(x_, co, v[co, c]) for c in range(3)], 1)[None].astype(np.float32); g3 = keo(g).clip(.15, 2); gs = g3.mean(2, keepdims=True)
+        return g3, keo((t_ + 1e-6) / (lam(np.repeat(n_, 3, 2)) + 1e-6)), ((.8 - gs / np.median(gs[0, co])) / .2).clip(0, 1)   # hệ số, màu thân ngay dưới, cột dính bóng tới đâu
+    g3, mau_t, dinh_ = cot_mieng()
+    old = np.where(yy[..., None] < H / 2, src * g3, src * hs(y1 - 25 * q_, y1 - 3 * q_)); old = np.where(old > .75, .75 + (old - .75) * .4, old)
+    old = np.where(yy[..., None] < H / 2, old * (1 - dinh_) + np.minimum(old, mau_t * 1.1) * dinh_, old)   # cột dính bóng: mép còn loá thì không cho sáng hơn thân
     m = np.clip(np.minimum(YY - y0, y1 - YY) / (3 * q_), 0, 1)[..., None]; im = im * m + old * (1 - m)
     al = ((al - .5) * (1.5 if len(cap) == 1 else 6) + .45).clip(0, 1)   # góc trung gian: cắt dứt khoát, không để bóng mờ của hai hình chồng nhau
     if N != RA:   # góc trung gian: viền thân tính từ mép đo được, cho sắc
