@@ -5,3 +5,4 @@ shots/
 node_modules/
 /bao-cao.md
 /bao-cao.json
+__pycache__/
