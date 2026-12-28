@@ -250,6 +250,12 @@ def vien_day(k):   # đường viền đáy, cũng theo u: hàng thân cuối c�
     return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v, 3, 'edge'), 7), 1)
 DAY = moi(vien_day)
 YO_, GK_ = (np.stack([np.interp(rows, HA, v) for v in q]) for q in (YO, GK))
+def nghieng_vong(z, c):   # tới đây mọi vòng quanh thân đều nằm ngang; thân cong thì vòng phải vuông góc với trục tại chỗ đó
+    n = len(rows); s = max(3, n // 40); c = np.pad(c, 3 * s, 'reflect', reflect_type='odd').astype(np.float32); c = cv2.GaussianBlur(c[:, None], (1, 6 * s + 1), s)[3 * s:-3 * s, 0]
+    e = np.clip((y1 - rows) / (.06 * H), 0, 1); ps = np.arctan(np.gradient(c, rows)) * e * e * (3 - 2 * e); y = yy   # đáy đặt trên mặt phẳng nên giữ ngang
+    for _ in range(4): p = np.interp(y, rows, ps); v = (xx - np.interp(y, rows, c)) / np.cos(p); y = yy + v * np.sin(p)
+    x = np.interp(y, rows, c) + v; z[..., :3] *= z[..., 3:]; o = cv2.remap(z, ((x + .5) * k_ - .5).astype(np.float32), ((y + .5) * k_ - .5).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT)
+    al = o[..., 3:].clip(0, 1); return np.dstack([(o[..., :3] / np.maximum(al, 1e-3)).clip(0, 1), al])
 def dung(n):
     j = int(np.searchsorted(phi, goc_ra[n] + 1e-6, 'right') - 1); j2 = (j + 1) % N; kc = (phi[j2] - phi[j]) % 360 or 360; w = (goc_ra[n] - phi[j]) / kc; cap = [(j, 1 - w)] + ([(j2, w)] if w > 1e-3 else [])
     tron = lambda A: sum(A[k] * v for k, v in cap); Gy = tron(GK_)[:, None]; yo = tron(YO_)[:, None]; 
@@ -274,7 +280,8 @@ def dung(n):
     al = ((al - .5) * (1.5 if len(cap) == 1 else 6) + .45).clip(0, 1)   # góc trung gian: cắt dứt khoát, không để bóng mờ của hai hình chồng nhau
     if N != RA:   # góc trung gian: viền thân tính từ mép đo được, cho sắc
         l, r_ = noi(EL), noi(ER); th_ = (np.minimum(xx - l, r_ - xx) * k_ + .5).clip(0, 1); al = np.where((YY - y0 > Gy) & (y1 - YY > Gy), th_, np.where(YY < H / 2, np.minimum(th_, ((YY - sum(np.interp(u, UM, MIENG[k]) * v for k, v in cap)) * k_ + .5).clip(0, 1)), np.minimum(th_, ((sum(np.interp(u, UM, DAY[k]) * v for k, v in cap) - yo) * k_ + .5).clip(0, 1))))
-    cv2.imwrite(f'{out}/{n + 1:02d}.webp', (np.dstack([im.clip(0, 1), al]) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    hinh = nghieng_vong(np.dstack([im.clip(0, 1), al]).astype(np.float32), Ck[:, 0])
+    cv2.imwrite(f'{out}/{n + 1:02d}.webp', (hinh * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
 list(pool.map(dung, range(RA)))
 if a.thu: cv2.imwrite(a.thu, (TT[::2] * 255).clip(0, 255).astype(np.uint8))
 print('xong', out)

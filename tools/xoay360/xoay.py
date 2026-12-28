@@ -137,11 +137,19 @@ def axis(im):
     foot = wide[0] if wide.size else rows[-1]                     # chỗ thân gặp đế
     ys = np.arange(rows[0] + 6, foot - 5); ys = ys[n[ys] > 0]; xs = np.array([np.where(m[y])[0][[0, -1]].mean() for y in ys])
     k, c = np.polyfit(ys, xs, 1); return k, k * foot + c, foot    # độ nghiêng, vị trí chân thân
-def upright(im, k, foot, dx=0):
-    z = np.asarray(im).astype(float); z[..., :3] *= z[..., 3:] / 255; o = np.zeros_like(z); X = np.arange(z.shape[1])
-    for y in range(z.shape[0]):
-        d = k * min(y - foot, 0) - dx
-        for ch in range(4): o[y, :, ch] = np.interp(X + d, X, z[y, :, ch], 0, 0)
+def upright(im, k, foot, dx=0, them=0):
+    """Xoay thân cho đứng thẳng quanh chân thân, đế giữ nguyên. Mỗi vòng ngang quanh thân lấy theo phương vuông góc với trục ngay tại chỗ đó
+    nên vòng đốt, lỗ bấm không bị xiên; độ cong thật của thân giữ nguyên. them: nới thêm mấy hàng phía trên, vì cây nghiêng dựng lên thì cao hơn."""
+    z = np.asarray(im).astype(np.float32); z[..., :3] *= z[..., 3:] / 255; h, w = z.shape[:2]; foot = int(foot)
+    m = z[..., 3] > 128; ys = np.where(m.any(1))[0]; ys = ys[ys < foot - 5]; l, r = m[ys].argmax(1), w - 1 - m[ys, ::-1].argmax(1); n = np.median(r - l)
+    q = ys > ys[0] + n; ys, c = ys[q], (l + r)[q] / 2; t = lambda y: (y - foot) / h; ok = np.ones(len(ys), bool)   # bỏ đoạn sát miệng: miệng vát làm lệch tâm
+    for _ in range(6): p = np.polyfit(t(ys[ok]), c[ok], 4); d = np.abs(np.polyval(p, t(ys)) - c); ok = d <= max(1.5, 2.5 * np.median(d))
+    y = np.arange(-h // 2, foot + 1.); yk = np.maximum(y, ys[0]); doc = np.polyval(np.polyder(p), t(yk)) / h; tam = np.polyval(p, t(yk)) + doc * (y - yk)   # trên miệng: đi thẳng tiếp
+    g = np.arctan(k); X, Y = tam - tam[-1], y - foot; cx, cy = X * np.cos(g) - Y * np.sin(g) + tam[-1] + dx, X * np.sin(g) + Y * np.cos(g) + foot
+    ra = np.arange(-them, h).astype(float); tr = ra <= foot; lay = lambda v: np.interp(ra, cy, v)[:, None]; e = np.clip((foot - ra) / (.05 * h), 0, 1); e = (e * e * (3 - 2 * e))[:, None]
+    ph = np.arctan(lay(doc)) * e; u = np.arange(w)[None] - lay(cx)   # sát đế trả dần về phương ngang cho liền với đế
+    mx = np.where(tr[:, None], lay(tam) + u * np.cos(ph), np.arange(w)[None] - dx); my = np.where(tr[:, None], lay(y) - u * np.sin(ph), ra[:, None])
+    o = cv2.remap(z, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT).clip(0, 255)
     al = o[..., 3:]; o[..., :3] = np.where(al > 0, o[..., :3] * 255 / np.maximum(al, 1e-6), 0)
     return Image.fromarray(np.clip(o, 0, 255).round().astype('uint8'))
 from multiprocessing import get_context
@@ -309,11 +317,12 @@ if still:
         z[..., :3] = np.clip(c3 @ INV.T, 0, 255).round(); return Image.fromarray(z)
     spin = [tone(im) for im in spin]
 
-# 4. Dựng thẳng: đế giữ nguyên, thân tiêu xê dịch từng hàng theo độ nghiêng (vài độ, nên hình dáng không đổi)
+# 4. Dựng thẳng: đế giữ nguyên, thân tiêu xoay quanh chân thân
 ax = np.array([axis(im) for im in spin]); sm = (lambda v: v) if ANH else lambda v: (np.roll(v, 1) + v + np.roll(v, -1)) / 3
 print('nghiêng', np.degrees(np.arctan(ax[:, 0])).round(1).tolist(), 'chân thân lệch', np.ptp(ax[:, 1]).round(1))
 K, C, F = sm(ax[:, 0]), sm(ax[:, 1]), np.median(ax[:, 2])
-spin = chia(upright, spin, K, [F] * N, C.mean() - C)
+them = int(np.ceil(F * (1 / np.cos(np.arctan(np.abs(K).max())) - 1))) + 4; spin = chia(upright, spin, K, [F] * N, C.mean() - C, [them] * N)
+if KHE: KHE = tuple(v + them for v in KHE)
 print('còn nghiêng nhiều nhất', max(abs(np.degrees(np.arctan(axis(im)[0]))) for im in spin).round(2), 'độ')
 still = [upright(im, *axis(im)[::2]) for im in still]
 
