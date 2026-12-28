@@ -223,7 +223,7 @@ def lo_sang():   # lỗ bị đèn rọi vào thành thì không còn là vết 
     xa = np.diff(np.sort(y_)).max() * 1.2; e = np.flatnonzero(np.diff(np.r_[0, toi.astype(int), 0]))
     for a0, a1 in zip(e[::2], e[1::2]):
         cy = (a0 + a1) / 2
-        if .5 * hv < a1 - a0 < 2.8 * hv and y_.min() - xa < cy < min(y_.max() + xa, .8 * H * UP) and all(abs(cy - v_[1]) > 1.5 * hv or abs(lech_(v_[2], c0 + np.polyval(q, cy))) > wv for v_ in LO): LO.append([k, cy, (c0 + np.polyval(q, cy)) % NB, hv * 1.1, wv * 1.1]); print('thêm lỗ bị rọi sáng ở hàng', int(cy / UP))
+        if .5 * hv < a1 - a0 < 2.8 * hv and max(y_.min() - xa, .12 * H * UP) < cy < min(y_.max() + xa, .8 * H * UP) and all(abs(cy - v_[1]) > 1.5 * hv or abs(lech_(v_[2], c0 + np.polyval(q, cy))) > wv for v_ in LO): LO.append([k, cy, (c0 + np.polyval(q, cy)) % NB, hv * 1.1, wv * 1.1]); print('thêm lỗ bị rọi sáng ở hàng', int(cy / UP))
 lo_sang()
 print('lỗ lấy trọn từ một ảnh (ảnh, hàng, độ)', [(v[0] + 1, int(v[1] / UP), int(v[2] / PD)) for v in LO])
 def mot_anh(W, k):   # trong vùng lỗ chỉ ảnh được chọn có trọng số, ra ngoài vành lỗ thì chuyển dần về như cũ
