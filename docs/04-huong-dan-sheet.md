@@ -23,7 +23,7 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | M | Trạng thái: còn thiếu gì | **Tự động** |
 | N | Bộ (cũ): **website không dùng nữa**, để trống. Không xoá cột, vì các cột sau sẽ lệch | |
 | O | Nhóm chức năng: chính là **Bộ** trên website. **Tự lọc từ cột G** (xem “Tự xếp bộ” bên dưới), gõ tay đè lên được. Một cây có thể thuộc nhiều bộ, cách nhau bằng dấu `;` (ví dụ `Cầu an; Chữa lành`) và có mặt ở từng bộ. Viết hoa hay thường đều được, nhưng dấu phải giống nhau | Người quản trị |
-| P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Năm cây Shaku Hachi thêm sau mang số 190–194; mọi cây thêm mới từ dòng 197 (kể cả Shaku Hachi) nhận số kế tiếp, từ 195 | **Tự động** |
+| P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Như Hạ mang số 190, Lôi Vũ Tuỳ Phong 191; các cây khác theo thứ tự dòng và chừa hai số đó; cây thêm mới ở cuối bảng nhận số kế tiếp | **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
 
@@ -88,6 +88,12 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 - Khi chụp: máy đặt ngang tầm giữa thân tiêu, giữ nguyên máy suốt 12 ảnh.
 - Khi dựng, máy tự làm: tính góc nhìn chếch ở đỉnh và gốc (vòng đốt trong ảnh hơi võng) để vòng đốt liền, không gãy khúc; chỉ làm nét nhẹ để vân không bị xoăn.
 - Trước khi đưa một cách dựng mới lên website: đặt cạnh ảnh chụp cùng góc, so vòng đốt và vân ở gần miệng, giữa thân và gần gốc.
+
+**Dáng cong phải đúng như cây thật:** áp dụng cho mọi cây.
+
+- Cây cong đứng trên đế sẽ tự nghiêng, có cây tới 15°. Cứ đặt tự nhiên cho vững, không cần kê cho thẳng.
+- Khi dựng, máy tự làm: xoay cả hình cho đứng (không xô ngang từng hàng), để độ cong, vòng đốt, miệng và gốc đúng như ảnh gốc. Gốc cây cong vì vậy hơi nghiêng trên trang, đúng dáng thật. Mọi góc xoay dùng chung một chiều cao, tiêu không dài ra ngắn lại khi xoay. Mô hình Phòng 3D cũng theo dáng này.
+- Trước khi đưa một cách dựng mới lên website: xoay ảnh gốc cho thân đứng rồi đặt cạnh ảnh dựng cùng góc, so độ cong, độ nghiêng của vòng đốt và gốc.
 
 **Đang dùng bản script cũ:** thay cả tệp `appsscript.json` (thêm quyền `script.external_request`), dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 

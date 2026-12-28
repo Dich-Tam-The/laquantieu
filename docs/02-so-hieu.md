@@ -1,5 +1,7 @@
 # Đối chiếu số hiệu: 0 + 1–150
 
+**Đổi số (28/12/2026):** Sheet1 được bổ sung 13 cây còn thiếu vào giữa bảng (Tô Nà … Ta Sa, dòng 178–190) và 18 cây ở cuối, đúng thứ tự sổ gốc. Số hiệu liền mạch 0–225: Như Hạ giữ 190, Lôi Vũ Tuỳ Phong giữ 191, các cây khác nhận số theo thứ tự dòng và chừa hai số đó. Ảnh 360 đã chuyển theo: Gate 174→187, Đa Tạ 176→189, Tâm Tự 179→194, Đô Nạ 180→195, Hoài Xa 192→197, Hạp Mộc 193→204, Tô Đạt 194→205. Mã QR (cột I) của các cây từ dòng 191 cũng đổi. Đoạn dưới đây là cách đánh số trước đó.
+
 **Bổ sung (23/12/2026):** chỉ Tú Ban Tiêu mang số 0. Năm cây Shaku Hachi thêm sau có số riêng: Như Hạ 190, Lôi Vũ Tuỳ Phong 191, Hoài Xa 192, Hạp Mộc Điêu 193, Tô Đạt 194. Công thức ở ô P2 của Sheet1 cố định cách đánh số của các dòng 2–196; từ dòng 197, mọi cây nhận số kế tiếp (195, 196…) theo thứ tự dòng. Mã QR (cột I) không đổi.
 
 Quyết định (04/12/2026): **Shaku Hachi là số 0; 150 cây tiêu được đánh số 1–150**.
