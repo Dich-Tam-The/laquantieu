@@ -161,8 +161,8 @@ def ghi_long(f, tay={}):
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + B)
     print('nhìn suốt', f, {t: (v['tam'], round(float(np.mean(v['r'])), 3), v['mau']) for t, v in ra.items()})
 
-def ghi(f, so, mat, sang=2.4, huong=None, am=False, tho={}):
-    """mat: {'mieng': ảnh nắn, 'goc': ảnh nắn}; đầu nào không có thì giữ như cũ. tho: tệp webp có sẵn, ghi nguyên không nén lại."""
+def ghi(f, so, mat, sang=2.4, huong=None, am=False):
+    """mat: {'mieng': ảnh nắn, 'goc': ảnh nắn}; đầu nào không có thì giữ như cũ."""
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); B = b[28 + n:]
     raw = lambda i: B[js['bufferViews'][i].get('byteOffset', 0):][:js['bufferViews'][i]['byteLength']]
     pr = js['meshes'][0]['primitives'][0]; at = pr['attributes']; vv = lambda i: js['accessors'][i]['bufferView']
@@ -184,7 +184,7 @@ def ghi(f, so, mat, sang=2.4, huong=None, am=False, tho={}):
         dat = lambda u: np.c_[(i * NHO + 1 + u[:, 0] * (NHO - 2)) / W, (THAN + 1 + u[:, 1] * (NHO - 2)) / Hm]
         UV[a + VONG:a + 2 * VONG] = dat(u); UV[a:a + VONG] = UV[a + 2 * VONG:a + 4 * VONG] = dat(np.full((1, 2), .5))
         q = (np.asarray(mat[ten].resize((NHO, NHO), Image.LANCZOS)) / 255.) ** 2.2; q = q * sang / (1 + q * (sang - 1))
-        tam.paste(Image.fromarray((q ** (1 / 2.2) * 255).round().astype('uint8')), (i * NHO, THAN)); o = io.BytesIO(); mat[ten].save(o, 'WEBP', quality=86, method=6); moi[ten] = tho.get(ten) or o.getvalue()
+        tam.paste(Image.fromarray((q ** (1 / 2.2) * 255).round().astype('uint8')), (i * NHO, THAN)); o = io.BytesIO(); mat[ten].save(o, 'WEBP', quality=86, method=6); moi[ten] = o.getvalue()
     o = io.BytesIO(); tam.save(o, 'JPEG', qtables=cu.quantization, subsampling=0)   # cùng bảng lượng tử nên vân thân không kém đi
     thay = {vv(at['POSITION']): P.astype('<f4').tobytes(), vv(at['TEXCOORD_0']): UV.astype('<f4').tobytes(), js['images'][0]['bufferView']: o.getvalue()}
     manh = [thay.get(i, raw(i)) for i in range(len(js['bufferViews']))]
@@ -197,16 +197,23 @@ def ghi(f, so, mat, sang=2.4, huong=None, am=False, tho={}):
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(buf)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
     print('hai đầu', f, sorted(moi), (28 + len(j) + len(buf)) // 1024, 'KB')
 
-def chuyen(cu, moi, so):
-    """Dựng lại thân thì giữ hai mặt cắt và viền lòng ống của mô hình cũ, vì chúng có thể đã được chỉnh tay."""
-    b = open(cu, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); B = b[28 + n:]; ex = js.get('extras', {}).get('haiDau', {})
-    tho = {t: (lambda v: B[v['byteOffset']:][:v['byteLength']])(js['bufferViews'][ex[t]]) for t in ('mieng', 'goc') if t in ex}
-    if not tho: return False
-    ghi(moi, so, {t: Image.open(io.BytesIO(v)).convert('RGB') for t, v in tho.items()}, tho=tho)
-    if 'long' in ex:
-        b = open(moi, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); B = b[28 + n:]; js['extras']['haiDau']['long'] = ex['long']; j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
-        with open(moi, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + B)
-    return True
+def mo_glb(f): b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), b[28 + n:]
+
+def giu(cu, f, so):
+    """Dựng lại thân mà không chụp lại hai đầu: chép mặt miệng, mặt đáy và lòng ống (đã căn tay) từ mô hình cũ sang mô hình mới."""
+    js, B = mo_glb(cu); ex = js.get('extras', {}).get('haiDau', {}); lay_ = lambda i: B[js['bufferViews'][i].get('byteOffset', 0):][:js['bufferViews'][i]['byteLength']]; ten = [t for t in ('mieng', 'goc') if t in ex]
+    if not ten: print('mô hình cũ không có mặt cắt nét', cu); return
+    ghi(f, so, {t: Image.open(io.BytesIO(lay_(ex[t]))).convert('RGB') for t in ten})
+    van = Image.open(io.BytesIO(lay_(js['images'][0]['bufferView']))).convert('RGB'); j2, B2 = mo_glb(f); v = j2['images'][0]['bufferView']; e2 = j2['extras']['haiDau']; bv = j2['bufferViews']
+    manh = [B2[w['byteOffset']:][:w['byteLength']] for w in bv]; moi = Image.open(io.BytesIO(manh[v])); bang = moi.quantization; moi = moi.convert('RGB')
+    for t in ten: manh[e2[t]] = lay_(ex[t]); i = ('mieng', 'goc').index(t) * NHO; moi.paste(van.crop((i, THAN, i + NHO, THAN + NHO)), (i, THAN))   # đúng từng điểm ảnh của bản cũ, không nén lại
+    o = io.BytesIO(); moi.save(o, 'JPEG', qtables=bang, subsampling=0); manh[v] = o.getvalue(); e2.pop('long', None)
+    if 'long' in ex: e2['long'] = ex['long']
+    buf = b''
+    for w, d in zip(bv, manh): w['byteOffset'], w['byteLength'] = len(buf), len(d); buf += d + b'\0' * (-len(d) % 4)
+    j2['buffers'][0]['byteLength'] = len(buf); j = json.dumps(j2, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(buf)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
+    print('giữ hai đầu cũ', f, ten, 'lòng ống' if 'long' in ex else 'chưa có lòng ống')
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
@@ -214,10 +221,10 @@ if __name__ == '__main__':
     ap.add_argument('--can', default='', help='mieng, goc hoặc mieng,goc: san đều vệt sáng rộng trên mặt cắt'); ap.add_argument('--dom', action='append', default=[], help='mieng:x,y,r: chỉ tay một đốm loá, theo phần của cạnh ảnh đã nắn')
     ap.add_argument('--deu', action='append', default=[], help='mieng:0.8: san đều sáng tối quanh vành, 0..1'); ap.add_argument('--do-sang', action='append', default=[], help='mieng:0.7: nhân độ sáng mặt cắt')
     ap.add_argument('--vong', action='append', default=[], help='đi với --long, goc:x,y,r: chỉ tay vòng lòng ống khi ảnh quá tối, theo phần của cạnh ảnh')
-    ap.add_argument('--tu', default='', help='lấy nguyên hai mặt cắt từ mô hình .glb khác của cùng cây (dựng lại thân mà giữ mặt cắt đã chỉnh)')
     ap.add_argument('--long', action='store_true', help='chỉ thêm viền lòng ống (nhìn suốt) vào mô hình đã có')
+    ap.add_argument('--giu', default='', help='tệp mo-hinh.glb cũ: chỉ dựng lại thân thì chép nguyên hai mặt cắt đã căn tay từ đó sang')
     ap.add_argument('--am', action='store_true', help='thân bị ánh xanh tím hắt vào: đưa về màu ấm'); a = ap.parse_args()
-    if a.tu: print('giữ mặt cắt cũ' if chuyen(a.tu, f'{a.ra}/{a.so:03d}/mo-hinh.glb', a.so) else 'mô hình cũ chưa có mặt cắt'); raise SystemExit
+    if a.giu: giu(a.giu, f'{a.ra}/{a.so:03d}/mo-hinh.glb', a.so); raise SystemExit
     if a.long: ghi_long(f'{a.ra}/{a.so:03d}/mo-hinh.glb', {v.split(':')[0]: tuple(map(float, v.split(':')[1].split(','))) for v in a.vong}); raise SystemExit
     dom = {t: [tuple(map(float, d.split(':')[1].split(','))) for d in a.dom if d.startswith(t)] for t in ('mieng', 'goc')}
     so = lambda ds, t, m: next((float(d.split(':')[1]) for d in ds if d.startswith(t)), m)

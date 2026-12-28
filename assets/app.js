@@ -275,7 +275,7 @@ function tieu3dView(st,d,url,title){
   const hong=e=>{if(tieu3d!==o)return;console.warn('Không hiện được mô hình 3D, dùng ảnh xoay',e);tieu3dStop();const s=$('stage');if(!s||!s.contains(box))return;
     if(d.spin.length)spinStop=spinView(s,d.spin,title);else{s.innerHTML=poster?mediaHTML(poster,'img',title):'';}
     $('viscap').textContent=d.spin.length?'Góc nhìn 360° · kéo để xoay':''};
-  import('./tieu3d.js?v=20261228c').then(m=>{if(tieu3d!==o)return;
+  import('./tieu3d.js?v=20261228h').then(m=>{if(tieu3d!==o)return;
     v=m.mount(k,{url,so:d.n,reduce:REDUCE,onReady:()=>{box.classList.add('ok');nut.hidden=false},
       onMove:x=>nut.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dau===x))});
     return v.ready}).catch(hong);
@@ -844,6 +844,7 @@ function renderGallery(){
       </div>
       <div class="g3d-walk" hidden><button type="button" class="g3d-go" data-walk="-1" aria-label="Pháp khí trước">←</button><div class="g3d-mid"><p class="g3d-pos" aria-live="polite"><span></span><span class="g3d-sep"></span><strong></strong></p><button type="button" class="g3d-see" data-walk-open>Xem hồ sơ</button></div><button type="button" class="g3d-go" data-walk="1" aria-label="Pháp khí sau">→</button><div class="g3d-prog" aria-hidden="true">${'<i></i>'.repeat(50)}</div></div>
       <aside class="g3d-card" aria-live="polite" hidden></aside>
+      <div class="g3d-rieng" hidden><button type="button" class="g3d-ve"><span aria-hidden="true">←</span> Trở về phòng</button><div class="g3d-loi" aria-live="polite"></div><p class="g3d-chi">Kéo ngang để đi quanh cây · kéo xuống nhìn vào miệng, kéo lên nhìn vào đáy</p></div>
       <p class="g3d-hint"><span class="h-l">Kéo để xoay · cuộn hoặc chụm để phóng to · chọn một trụ để xem</span><span class="h-s">Kéo để xoay · chạm một trụ để xem</span><span class="h-w h-wl">Kéo ngang hoặc ← → để đi dọc vòng</span><span class="h-w h-ws">Kéo ngang để đi dọc vòng</span></p>
       <div class="g3d-fail" hidden><p>Thiết bị này chưa hiển thị được không gian 3D.</p><a class="go" href="#danh-muc">Xem danh mục pháp khí</a></div>
     </div>`;
@@ -855,8 +856,8 @@ function renderGallery(){
   if(g3dLoading)return;g3dLoading=true;
   // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
   const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
-  Promise.all([import('./gallery3d.js?v=20261225e'),font]).then(([m])=>{if(current!=='v-3d'){g3dLoading=false;return}   // đã rời phòng trước khi tải xong: khỏi dựng
-    g3d=m.mount(el.querySelector('.g3d'),items3d(),{onSpin:spinOpen});g3d.show()})
+  Promise.all([import('./gallery3d.js?v=20261228h'),font]).then(([m])=>{if(current!=='v-3d'){g3dLoading=false;return}   // đã rời phòng trước khi tải xong: khỏi dựng
+    g3d=m.mount(el.querySelector('.g3d'),items3d(),{onSpin:spinOpen,rieng:laTieu3d});g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
 

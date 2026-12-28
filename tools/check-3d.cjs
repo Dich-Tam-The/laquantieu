@@ -59,7 +59,7 @@ async function xoay(browser) {
     const t = `xoay[${vp.name}, ${motion}]: `, page = await open(browser, vp, { reducedMotion: motion });
     await page.route(/docs\.google\.com/, r => r.abort());
     await page.route(/fake-img/, r => r.fulfill({ contentType: 'image/png', body: PNG }));
-    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
+    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SNAPSHOT.find(r=>+r[12]===45)[9]='';window.TIEU_SNAPSHOT.forEach(r=>{if([101,102,103,105,106,107].includes(+r[12]))r[9]='${BASE}assets/360/066/mo-hinh.glb?'+r[12]});window.TIEU_SNAPSHOT.find(r=>+r[12]===104)[9]='${BASE}assets/360/104/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
     await page.goto(BASE + '?test3d#khong-gian-3d');
     await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
     if (motion === 'no-preference') {
@@ -83,6 +83,54 @@ async function xoay(browser) {
     ok(t + 'Esc chỉ đóng hộp xoay, trở lại đúng nút', await page.evaluate(() => !document.querySelector('.g3d-360[open]') && !document.querySelector('.g3d-card').hidden && document.activeElement.matches('[data-spin]')), '');
     await page.click('.g3d-card [data-spin]'); await page.evaluate(() => { location.hash = '#danh-muc'; }); await page.waitForTimeout(500);
     ok(t + 'rời phòng thì hộp xoay đóng', !(await page.$('.g3d-360[open]')), '');
+    // Xem riêng một cây: không mở khung nào, máy quay đi tới trước mặt cây ngay trong phòng rồi về đúng chỗ
+    await page.evaluate(() => { location.hash = '#khong-gian-3d'; }); await page.waitForTimeout(500); await settle(page); await focus(104);
+    await page.waitForFunction(() => window.__g3d.modelNs().includes(104), null, { timeout: 45000 }); await settle(page);
+    const R = () => page.evaluate(() => window.__g3d.rieng()), yen = async () => { await page.waitForFunction(() => { const r = window.__g3d.rieng(); return !r || !r.bay; }, null, { timeout: 45000 }); await page.waitForTimeout(500); };
+    const cv = await (await page.$('.g3d canvas')).boundingBox(), giua = [cv.x + cv.width / 2, cv.y + cv.height / 2];
+    const mau = async (x, y, n) => { const b = (await page.screenshot({ clip: { x: x - n / 2, y: y - n / 2, width: n, height: n } })).toString('base64');
+      return page.evaluate(async ([b, n]) => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n); const p = g.getImageData(0, 0, n, n).data; let s = 0, t = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 200) s++; if (p[i] < 60) t++; } return [s, t]; }, [b, n]); };
+    const truoc = await st(page);
+    ok(t + 'cây có mô hình: nút "Xem riêng cây này"', (await page.textContent('.g3d-card [data-rieng]')) === 'Xem riêng cây này', '');
+    // Ghi lại hình cây trên màn hình suốt đường đi: không được nhảy giữa hai lần vẽ
+    await page.evaluate(() => { const a = window.__duong = []; const f = () => { const r = window.__g3d.rieng(); if (r && r.hinh) a.push([performance.now(), r.kp, ...r.hinh]); window.__dr = requestAnimationFrame(f); }; f(); });
+    await page.click('.g3d-card [data-rieng]'); await yen(); await page.waitForTimeout(1200);
+    const dg = await page.evaluate(() => { cancelAnimationFrame(window.__dr); return window.__duong; }), toi = dg.filter(x => x[1] === 0).pop(), xongd = dg[dg.length - 1];
+    // Chỉ khi có chuyển động. Chiều ngang đo bằng bước lớn nhất sau khi tới nơi: khung hình có thể còn đang trượt vào giữa (máy vẽ chậm)
+    const sau = dg.filter(x => x[0] >= (toi || [0])[0]), buoc = Math.max(...sau.map((x, i) => i ? Math.abs(x[2] - sau[i - 1][2]) : 0));
+    if (motion === 'no-preference') ok(t + 'tới nơi: hình cây nối liền, không giật', !!toi && buoc < .05 && Math.abs(xongd[2]) < .01 && Math.abs(toi[3] - xongd[3]) < .04 && Math.abs(toi[4] / xongd[4] - 1) < .05, JSON.stringify([toi, xongd, buoc]));
+    let r = await R();
+    const dung = await page.evaluate(() => { const g = window.__g3d, s = g.state(); return Math.abs(s.cam[1] - s.target[1]); });
+    // Cây bên cạnh cũng có mô hình: phải mờ hẳn, không được lọt vào hình
+    const sangNgoai = async () => { const c = { x: cv.x + cv.width * .03, y: cv.y + cv.height * .2, width: Math.floor(cv.width * .3), height: Math.floor(cv.height * .55) }, b = (await page.screenshot({ clip: c })).toString('base64');
+      return page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i]); return m; }, b); };
+    const canh = await page.evaluate(() => window.__g3d.modelNs().filter(n => n !== 104).length); let ngoai = await sangNgoai();
+    ok(t + 'xem riêng: mọi cây khác mờ hẳn', canh >= 2 && ngoai < 60, `${canh} mô hình khác, sáng nhất ${ngoai}`);
+    ok(t + 'xem riêng: máy quay ngang tầm cây', dung < .01, dung);
+    ok(t + 'xem riêng: đã tới trước cây, không hộp nào mở, giao diện phòng lắng đi', r && r.n === 104 && r.e === 1 && !(await page.$('dialog[open]')) && await page.evaluate(() => ['.g3d-card', '.g3d-tools', '.g3d-head'].every(q => getComputedStyle(document.querySelector(q)).visibility === 'hidden')), JSON.stringify(r));
+    ok(t + 'xem riêng: lời và kệ nằm trọn trong màn hình', await page.evaluate(() => { const r = document.querySelector('.g3d-loi').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }), '');
+    ok(t + 'xem riêng: có tên cây và đường trở về', await page.evaluate(() => { const c = document.querySelector('.g3d-rieng'); return !c.hidden && !!c.querySelector('h2').textContent && c.querySelector('.g3d-ve').getBoundingClientRect().height >= 44; }), '');
+    await page.screenshot({ path: path.join(SHOTS, `rieng-${vp.name}-than.png`) });
+    const keo = async (dx, dy) => { await page.mouse.move(...giua); await page.mouse.down(); await page.mouse.move(giua[0] + dx, giua[1] + dy, { steps: 6 }); await page.mouse.up(); await yen(); };
+    await keo(cv.width * .2, 0); r = await R();
+    ok(t + 'kéo ngang: cây xoay, không lật', Math.abs(r.yaw) > .2 && Math.abs(r.pitch) < .01, JSON.stringify(r));
+    await keo(0, cv.height * .42); r = await R(); let d = await mau(...giua, 100);
+    ok(t + 'kéo xuống: nhìn vào miệng, thấy suốt lòng ống', r.dau === 'mieng' && d[0] > 15 && d[0] < 5000 && d[1] > 1200, JSON.stringify([r, d]));
+    await page.screenshot({ path: path.join(SHOTS, `rieng-${vp.name}-mieng.png`) });
+    await page.mouse.click(...giua); await yen(); ok(t + 'chạm: trở lại thân cây', (await R()).dau === 'than', '');
+    await page.mouse.click(giua[0], cv.y + cv.height * .7); await yen(); r = await R(); d = await mau(...giua, 100);
+    ok(t + 'chạm đầu dưới: nhìn vào đáy, thấy suốt lòng ống', r.dau === 'goc' && d[0] > 15 && d[0] < 5000 && d[1] > 1200, JSON.stringify([r, d]));
+    await page.mouse.wheel(0, -400); await page.waitForTimeout(400); ok(t + 'cuộn: tới gần', (await R()).gan > 1.2, JSON.stringify(await R()));
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Escape'); await page.waitForFunction(() => !window.__g3d.rieng(), null, { timeout: 45000 }); await settle(page); await page.waitForTimeout(900);
+    let s = await st(page); const gan = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) < .02;
+    ok(t + 'Esc: máy quay về đúng chỗ cũ, hồ sơ vẫn mở', s.mode === 'detail' && s.sel === 104 && gan(s.cam, truoc.cam) && gan(s.target, truoc.target) && await page.evaluate(() => getComputedStyle(document.querySelector('.g3d-card')).visibility === 'visible' && document.querySelector('.g3d-rieng').hidden), JSON.stringify([s.cam, truoc.cam]));
+    // Đang xem riêng mà đi chỗ khác, hoặc rời phòng giữa chừng: không kẹt
+    await page.click('.g3d-card [data-rieng]'); await page.waitForTimeout(500); await page.evaluate(() => window.__g3d.api.overview()); await page.waitForFunction(() => !window.__g3d.rieng(), null, { timeout: 45000 }); await settle(page); s = await st(page);
+    ok(t + 'đang xem riêng mà về toàn cảnh: thôi xem riêng', s.mode === 'overview' && !(await page.$('.g3d[data-rieng]')), s.mode);
+    await page.evaluate(() => window.__g3d.api.explore(2, 3)); await settle(page); await page.click('[data-walk-open]'); await settle(page); await page.click('.g3d-card [data-rieng]'); await yen();
+    ok(t + 'từ khám phá: cũng xem riêng được', (await R()).e === 1, '');
+    await page.evaluate(() => { location.hash = '#danh-muc'; }); await page.waitForTimeout(400); await page.evaluate(() => { location.hash = '#khong-gian-3d'; }); await page.waitForTimeout(600);
+    ok(t + 'rời phòng khi đang xem riêng: lúc trở lại phòng bình thường', !(await R()) && !(await page.$('.g3d[data-rieng]')) && (await st(page)).mode === 'detail', '');
     ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
     await page.close();
   }

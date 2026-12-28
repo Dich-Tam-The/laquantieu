@@ -12,7 +12,7 @@ import argparse, glob, json, os
 from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('vao'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
-ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
+ap.add_argument('--lo', action='append', default=[], help='hàng,độ,bán kính[,độ dẹt]: chỉ tay một lỗ bị đèn rọi gần kín mà máy không tự nhận chắc được; hàng, độ như dòng "nhận miệng" in ra'); ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
 ds = sorted(glob.glob(a.vao + '/[0-9]*.png')); N, TAU = len(ds), 2 * np.pi; RA = 36; cv2.setNumThreads(1); pool = ThreadPoolExecutor(os.cpu_count()); moi = lambda f: list(pool.map(f, range(N)))
 try: NG = json.load(open(a.vao + '/nghieng.json')); KN_, CHAN, TAMX = np.array(NG['k']), NG['chan'], NG['x']   # độ nghiêng lúc chụp mà xoay.py đã xê dịch hàng đi (hình cũ không có tệp này: coi như đứng thẳng)
 except OSError: KN_, CHAN, TAMX = np.zeros(N), 0., None
@@ -117,13 +117,16 @@ def vi_tri():   # hàng thân -> hàng ảnh, ngược lại, và bán kính the
     return ya, yo, np.stack([np.interp(yo[k], HA, G * hs_[k]) for k in range(N)]).astype(np.float32)
 YA, YO, GK = vi_tri(); print('to nhỏ theo góc xoay', hs_.min().round(3), hs_.max().round(3))
 P = np.stack(moi(lambda k: trai(I[k], k))).clip(0, 1); V = np.stack(moi(lambda k: trai(AL[k], k, inter=cv2.INTER_LINEAR))); hp = van(); step, d3 = do_buoc(xuoi); print('độ khớp sau khi căn cao thấp', d3.round(2)); d1, d2 = d3, 0
-if max(d1, d2) < .25: print('CẢNH BÁO: các hình khớp nhau yếu, xem lại ảnh có đủ, đúng thứ tự không')
+YEU = N != RA and max(d1, d2) < .3 and np.abs(step - 360 / N).max() < 360 / N * .6   # thân ít vân: số đo góc lệch tới 5 độ (cây 003), vòng đốt gãy khúc; vạch chia trên bàn xoay đáng tin hơn
+DEU = YEU and np.median(np.abs(step - 360 / N)) < 4 and abs(step.sum() - 360) < 30   # ít vân nhưng góc đo được vẫn quanh vạch bàn xoay: ảnh đủ và đúng thứ tự, không phải báo
+if max(d1, d2) < .25 and not DEU: print('CẢNH BÁO: các hình khớp nhau yếu, xem lại ảnh có đủ, đúng thứ tự không')
 print('bước góc', step.round(1).tolist(), 'tổng', step.sum().round(1))
 if not 290 < step.sum() < 430: print('CẢNH BÁO: tổng góc xa 360, có thể thiếu ảnh hoặc xoay không đều'); 
 if N != RA:   # ảnh chụp theo vạch chia đều: thân ít vân thì phép đo có lúc lệch hẳn, khi đó tin vạch bàn xoay
     sai = np.abs(step - 360 / N) > 72 / N
     if abs(step.sum() - 360) < 12 and sai.sum() <= 3 and max(d1, d2) > .3 and step.min() > 180 / N: print('tổng góc khớp một vòng -> tin số đo')
     elif sai.any(): print('đo bước góc không chắc ở hình', (np.where(sai)[0] + 1).tolist(), '-> lấy theo vạch'); step[sai] = 360 / N
+if YEU: step[:] = 360 / N; print('thân ít vân -> bước góc theo vạch bàn xoay')
 step *= 360 / step.sum()
 phi = np.r_[0, np.cumsum(step)[:-1]]                                        # độ
 
@@ -144,7 +147,7 @@ def goc_nhin():
     for _ in range(12): W_ = M / (1 + (e / 1.5) ** 2)[:, None]; x = np.linalg.solve(W_.T @ M + np.diag([1.] * 3 + [30.] * (N * KN)), W_.T @ d); e = d - M @ x
     print('điểm vân trùng', len(d), 'lệch dọc', np.median(np.abs(d)).round(2), '->', np.median(np.abs(e)).round(2)); return x[:3], x[3:].reshape(N, KN), np.array([np.median((r[k_ == k, 2] - r[k_ == k, 3])) if (k_ == k).sum() > 500 else step[k] for k in range(N)])
 for _ in range(2):
-    (g0, g1, g2), dy, st_ = goc_nhin(); step = st_ * 360 / st_.sum() if np.abs(st_ * 360 / st_.sum() - step).max() < 6 else step; VA += (G * (g0 + g1 * (HA / H - .5))).astype(np.float32); VB += (G * g2).astype(np.float32)
+    (g0, g1, g2), dy, st_ = goc_nhin(); step = np.full(N, 360. / N) if YEU else st_ * 360 / st_.sum() if np.abs(st_ * 360 / st_.sum() - step).max() < 6 else step; VA += (G * (g0 + g1 * (HA / H - .5))).astype(np.float32); VB += (G * g2).astype(np.float32)
     DY += np.stack([cv2.GaussianBlur(np.interp(HA, np.linspace(0, H, dy.shape[1]), v).astype(np.float32)[:, None], (1, 241), 60)[:, 0] for v in dy]); YA, YO, GK = vi_tri()
     P = np.stack(moi(lambda k: trai(I[k], k))).clip(0, 1); V = np.stack(moi(lambda k: trai(AL[k], k, inter=cv2.INTER_LINEAR)))
 phi = np.r_[0, np.cumsum(step)[:-1]]; print('bước góc theo điểm vân', step.round(1).tolist()); print('vòng đốt võng (điểm ảnh) đỉnh, giữa, gốc', VA[[H // 20, H // 2, -H // 20]].round(1))
@@ -226,6 +229,71 @@ def lo_sang():   # lỗ bị đèn rọi vào thành thì không còn là vết 
         if np.median((sd[:, 21] - sd[:, 3])[a0:a1]) < 1.6: continue   # đốt tre, vệt nước tre thì sẫm đều; lỗ bị rọi thì trong lòng có mảng sáng rõ cạnh mảng tối
         if .5 * hv < a1 - a0 < 2.4 * hv and max(y_.min() - xa, .12 * H * UP) < cy < min(y_.max() + xa, .8 * H * UP) and all(abs(cy - v_[1]) > 1.5 * hv or abs(lech_(v_[2], c0 + np.polyval(q, cy))) > wv for v_ in LO): LO.append([k, cy, (c0 + np.polyval(q, cy)) % NB, hv * 1.1, wv * 1.1]); print('thêm lỗ bị rọi sáng ở hàng', int(cy / UP))
 lo_sang()
+# Đèn rọi vào thành trong của lỗ: có ảnh nửa lòng lỗ sáng gần bằng màu tre, trông như lỗ bị lấp (cây 001). Chỗ sáng ấy đổi theo góc chụp còn miệng lỗ đứng yên, nên lấy
+# mức tối nhất qua các ảnh rồi dò hình bầu dục có viền tương phản rõ nhất: đó là miệng lỗ. Vết mực, vết đốt không tối bằng lòng lỗ nên bị loại
+RONG = float(np.median(G)) * np.pi / 180 / PD   # một cột rộng bấy nhiêu hàng
+def mieng_lo(cy, cx, h_, w_, RC=None, sang=.3):   # -> dict tâm, bán kính (hàng), độ dẹt, góc xoay, độ tối đáy lỗ, ảnh nhìn thẳng nhất; None nếu không phải lỗ thật
+    a0, a1 = max(0, int(cy - 2.2 * h_)), min(H * UP, int(cy + 2.2 * h_)); ww = int(2.2 * w_); xs = (int(cx) + np.arange(-ww, ww + 1)) % NB; M = np.full((a1 - a0, len(xs)), 9, np.float32); y_, x_ = np.ogrid[a0 - cy:a1 - cy, -ww:ww + 1]; nhin = []
+    for k in range(N):
+        inv = np.full(NB, -1); inv[cc[k]] = np.arange(nt); g = inv[xs]; o = (g >= 0) & (np.abs(g - TM * PD) < 48 * PD)
+        if not o[ww]: continue
+        r1 = slice(max(0, int(cy - h_)), int(cy + h_)), slice(max(0, int(g[ww] - w_)), int(g[ww] + w_)); nhin.append((abs(g[ww] - TM * PD) / PD + 12 * (1 - np.percentile(ne[r1], 10)), k))
+        v = cv2.GaussianBlur(E[k][a0:a1].mean(2), (0, 0), .5 * PD, sigmaY=UP); M[:, o] = np.minimum(M[:, o], v[:, g[o]])
+    r2 = (y_ / h_) ** 2 + (x_ / w_) ** 2; n_ = M[(r2 > 2.6) & (M < 9)]
+    if not nhin or len(n_) < 50: return None
+    nen_, day_ = float(np.median(n_)), float(np.percentile(M[r2 < .5], 25))
+    if day_ > sang * nen_: return None
+    lM = np.log(np.where(M < 9, M, nen_) + .15 * nen_).astype(np.float32); u = np.arange(48) * np.pi / 24; tr = np.array([.7, .8, .9, 1.1, 1.2, 1.3])[:, None]; R0 = np.sqrt(h_ / UP * w_ * RONG); rg = np.random.default_rng(1)
+    def diem(p):   # p: tâm (hàng, cột), bán kính, độ dẹt, góc xoay. Điểm = độ sáng ngoài viền hơn trong viền
+        y, x, r, e, go = p.T; c, s = np.cos(go)[:, None, None], np.sin(go)[:, None, None]; ex = (r * np.sqrt(e))[:, None, None] * np.cos(u) * tr; ey = (r / np.sqrt(e))[:, None, None] * np.sin(u) * tr; n = len(p)
+        X = ww + (x[:, None, None] + ex * c - ey * s) / RONG; Y = cy - a0 + (y[:, None, None] + ex * s + ey * c) * UP
+        v = cv2.remap(lM, X.reshape(n, -1).astype(np.float32), Y.reshape(n, -1).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).reshape(n, 6, -1); q = np.log(r / RC) if RC else 0 * r
+        return np.clip(v[:, 3:].mean(1) - v[:, :3].mean(1), -.4, .8).mean(1) + .15 * np.clip(v[:, 3] - v[:, 2], -.4, .4).mean(1) - .6 * np.log(e) ** 2 - 2.5 * q.clip(0) ** 2 - q.clip(None, 0) ** 2
+    P_ = np.c_[rg.uniform(-.8, .8, 3000) * R0, rg.uniform(-.8, .8, 3000) * R0, rg.uniform(.7, 1.5, 3000) * R0, rg.uniform(.75, 1.35, 3000), rg.uniform(0, np.pi, 3000)]
+    for i in range(8):
+        P_ = P_[np.argsort(-diem(P_))[:60]]; b = .6 ** i; tot = P_[0].copy()
+        P_ = np.r_[P_, np.clip(np.repeat(P_, 20, 0) + rg.normal(size=(1200, 5)) * [.15 * R0 * b, .15 * R0 * b, .1 * R0 * b, .08 * b, .4 * b], [-R0, -R0, .65 * R0, .75, -9], [R0, R0, 1.6 * R0, 1.35, 9])]
+    y, x, r_, e, go = tot; c, s_ = np.cos(go), np.sin(go); yy, xx = y_ / UP - y, x_ * RONG - x; b = np.hypot((xx * c + yy * s_) / np.sqrt(e), (yy * c - xx * s_) * np.sqrt(e)) / r_; v = np.where(M < 9, M, nen_)[b < .8]; cy_ = cy + y * UP
+    return dict(cy=cy_, cx=(int(cx) + x / RONG) % NB, r=r_, e=e, go=go, day=day_, nen=nen_, k=min(nhin)[1], t=day_ / nen_, toi=(v < .3 * nen_).mean(), p90=np.percentile(v, 90) / nen_, vien=np.percentile(M[(b > 1.15) & (b < 1.45)], 20) / nen_, diem=float(diem(tot[None])[0]), giua=.27 < cy_ / (H * UP) < .96)
+def lo_that(ms):   # lỗ thật: lòng tối đều, viền sắc quanh cả vòng, cỡ như các lỗ khác. Lỗ bị rọi sáng thì phải thẳng hàng với các lỗ chắc chắn. Nét chữ, đốm trúc, vết cháy không qua được
+    lech = lambda a, b: abs((a['cx'] - b['cx'] + NB / 2) % NB - NB / 2) / PD; q = [m['r'] for m in ms if m and m['t'] < .03 and m['toi'] > .95]
+    if len(q) < 1: return [False] * len(ms), None
+    RC = float(np.median(q)); n = len(ms); ok = [bool(m) and m['giua'] and .6 < m['r'] / RC < 1.5 for m in ms]; cung = lambda i, tap, g: sum(tap[j] and j != i and lech(ms[i], ms[j]) < g for j in range(n))
+    toi_ = lambda m, t, d: m['t'] < t and m['toi'] > .87 and m['diem'] > (.67 if m['p90'] < .2 else d)
+    A = [ok[i] and (toi_(m, .03, .8) or (m['t'] < .002 and m['p90'] < .002 and m['diem'] > .55)) for i, m in enumerate(ms)]; T_ = [ok[i] and m['diem'] > .77 and .9 < m['r'] / RC < 1.1 for i, m in enumerate(ms)]
+    B = [ok[i] and (A[i] or (m['t'] < .1 and m['toi'] > .7 and m['diem'] > .68 and cung(i, A, 10) >= 3) or (T_[i] and cung(i, T_, 7) >= 3)) for i, m in enumerate(ms)]
+    ng = float(max(.03, min(.1, 3 * np.median([m['t'] for m, v in zip(ms, B) if v] or [0])))); D = [ok[i] and (B[i] or toi_(m, ng, .77)) for i, m in enumerate(ms)]   # ảnh chụp tối thì lòng lỗ và thân gần nhau hơn: ngưỡng theo từng cây
+    return [ok[i] and (D[i] or (m['t'] < max(.06, ng) and m['toi'] > .75 and m['diem'] > .7 and .85 < m['r'] / RC < 1.15 and cung(i, D, 16) >= 2) or (ng > .05 and m['t'] < .12 and m['toi'] > .8 and m['diem'] > .74 and m['vien'] > .6 and .9 < m['r'] / RC < 1.1)) for i, m in enumerate(ms)], RC
+def do_mieng():
+    if len(LO) < 3: return []
+    hm, wm = np.median([v[3] for v in LO]), np.median([v[4] for v in LO]); bo = [(v[1], v[2], max(v[3], hm), max(v[4], wm)) for v in LO]; RC = lo_that(list(pool.map(lambda b: mieng_lo(*b), bo)))[1]
+    if RC is None: return []
+    ms = list(pool.map(lambda b: mieng_lo(*b, RC), bo)); ra = []
+    for v, m, that in zip(LO, ms, lo_that(ms)[0]):
+        if that: v[:] = [m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]; ra.append(m)
+    # lỗ bị rọi sáng gần hết thì chưa có trong LO: dò dọc theo hàng lỗ (từ ba lỗ thẳng hàng trở lên), chỉ nhận vòng cùng cỡ, viền sắc
+    lech = lambda a, b: (a - b + NB / 2) % NB - NB / 2; nhom = max(([m for m in ra if abs(lech(m['cx'], u['cx'])) < 7 * PD] for u in ra), key=len, default=[])
+    roi = np.median([m['t'] for m in ra] or [0]) > .017   # cả bộ ảnh bị đèn rọi vào lòng lỗ thì mới nới điều kiện; thân đen chụp rõ thì đốm nào cũng giống vòng lỗ
+    if len(nhom) >= 3:
+        c0 = nhom[0]['cx']; cx = (c0 + np.median([lech(m['cx'], c0) for m in nhom])) % NB; h_, w_ = RC * UP, RC / RONG; y = np.sort([m['cy'] for m in nhom]); xa = np.diff(y).max() * 1.1
+        for m in sorted((m for m in pool.map(lambda cy: mieng_lo(cy, cx, h_, w_, RC, .6), np.arange(max(y[0] - xa, .27 * H * UP), min(y[-1] + xa, .9 * H * UP), h_)) if m), key=lambda m: -m['diem']):
+            if ((roi and m['diem'] > .55 and m['vien'] > .6 and .9 < m['r'] / RC < 1.12) or (m['diem'] > .8 and m['t'] < .1 and .92 < m['r'] / RC < 1.08)) and abs(lech(m['cx'], cx)) < 7 * PD and all(abs(m['cy'] - q['cy']) > 1.8 * h_ or abs(lech(m['cx'], q['cx'])) > 1.8 * w_ for q in ra):
+                ra.append(m); LO.append([m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]); print('thêm lỗ bị rọi sáng', int(m['cy'] / UP), int(m['cx'] / PD), {k: round(float(m[k]), 2) for k in ('t', 'toi', 'diem', 'vien', 'r')})
+    print('nhận miệng', len(ra), 'lỗ, bán kính chung', round(RC, 1), 'hàng:', sorted((int(m['cy'] / UP), int(m['cx'] / PD)) for m in ra)); return ra
+ML = do_mieng()
+for lo_ in a.lo:   # lỗ chỉ tay: thay lỗ máy tự nhận ở cùng chỗ, lấy trọn từ ảnh nhìn thẳng nhất
+    y_, d_, r_, e_ = (*map(float, lo_.split(',')), 1.)[:4]; cy_, cx_ = y_ * UP, d_ * PD % NB; h_, w_ = r_ * UP / np.sqrt(e_), r_ / RONG * np.sqrt(e_)
+    lech_ = lambda x: np.abs((x - cx_ + NB / 2) % NB - NB / 2); xa_ = lambda y, x: abs(y - cy_) > 1.5 * h_ or lech_(x) > 1.5 * w_
+    ML = [m for m in ML if xa_(m['cy'], m['cx'])]; LO = [v for v in LO if xa_(v[1], v[2])]; k_ = int(np.argmin(lech_(phi * PD)))
+    vung = T0[max(0, int(cy_ - 2.5 * h_)):int(cy_ + 2.5 * h_)][:, (int(cx_) + np.arange(int(-2.5 * w_), int(2.5 * w_))) % NB]; nen_ = float(np.median(vung.mean(2)))
+    ML.append(dict(cy=cy_, cx=cx_, r=r_, e=e_, go=0., day=.03 * nen_, nen=nen_, k=k_)); LO.append([k_, cy_, cx_, h_, w_]); print('lỗ chỉ tay', lo_, 'ảnh', k_ + 1)
+def long_lo(T):   # lòng lỗ tối đều, chỉ hạ phần thành lỗ bị rọi sáng; mép lỗ và phần vát giữ nguyên
+    T = T.copy()
+    for m in ML:
+        n = int(1.5 * m['r'] * UP); a0, a1 = max(0, int(m['cy']) - n), min(H * UP, int(m['cy']) + n); ww = int(1.5 * m['r'] / RONG); xs = (int(m['cx']) + np.arange(-ww, ww + 1)) % NB
+        y = (np.arange(a0, a1)[:, None] - m['cy']) / UP; x = (np.arange(-ww, ww + 1)[None] - m['cx'] % 1) * RONG; c, s = np.cos(m['go']), np.sin(m['go']); b = np.hypot((x * c + y * s) / np.sqrt(m['e']), (y * c - x * s) * np.sqrt(m['e'])) / m['r']
+        w = np.clip((1.02 - b) / .14, 0, 1)[..., None]; v = T[a0:a1][:, xs]; l = v.mean(2, keepdims=True) + 1e-6; tran = np.clip(1.1 * m['day'], .03 * m['nen'], .06 * m['nen']); T[a0:a1, xs] = v * (1 - w + w * np.minimum(1, tran * (1 + .15 * np.minimum(l / tran, 4)) / l))
+    return T
 print('lỗ lấy trọn từ một ảnh (ảnh, hàng, độ)', [(v[0] + 1, int(v[1] / UP), int(v[2] / PD)) for v in LO])
 def mot_anh(W, k):   # trong vùng lỗ chỉ ảnh được chọn có trọng số, ra ngoài vành lỗ thì chuyển dần về như cũ
     W = W.copy()
@@ -262,7 +330,7 @@ def bo_soc(T):
         sac = lambda x: x / x.mean(2, keepdims=True); w = (co * ((1 - g.mean(2, keepdims=True)) / .06).clip(0, 1)); w = vong_(lambda x: cv2.GaussianBlur(x, (0, 0), .4 * PD, sigmaY=6 * UP), w.astype(np.float32))[..., None]
         s0_ = T.mean(2, keepdims=True); T = T * (sac(n_) / sac(B_ * g)).clip(.6, 1.6) ** w; T = T * s0_ / (T.mean(2, keepdims=True) + 1e-6)
     print('hạ vệt sáng dọc: chỗ nhiều nhất còn', np.percentile(tong, .5).round(2), 'lần, phần thân bị đụng tới', (tong.mean(2) < .93).mean().round(3)); return T
-T = bo_soc(T)
+T = long_lo(bo_soc(T))
 
 # Màu chung theo ảnh chụp không bóng: độ sáng và độ đậm trung bình
 if a.mau:
@@ -301,7 +369,20 @@ KX = np.zeros(N)
 if KN_.any():
     for k in range(N): KX[k], c_ = np.polyfit(tr_ - CHAN, CS[k][tr_], 1); CS[k] -= KX[k] * np.minimum(HA - CHAN, 0) + c_
 CS += TAMX; print('nghiêng lúc chụp', np.degrees(np.arctan(KN_)).round(1).tolist())
-if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, C=CS, phi=np.radians(phi), y0=y0, y1=y1)
+# Bán kính cho mô hình 3D, đo theo mặt phẳng của từng vòng đốt. Vòng vuông góc với thân, thân nghiêng và máy nhìn chếch nên hai đầu của một vòng nằm ở hai hàng ảnh khác nhau;
+# đo cùng một hàng thì gờ đốt bị bè ra và lệch khỏi vân vòng đốt vài chục điểm (cây 001, 003, 052)
+def ban_kinh_vong():
+    rp = np.radians(phi); M = np.c_[np.cos(rp), -np.sin(rp), np.ones(N)]; q = np.linalg.lstsq(M, KX, rcond=None)[0][:2]; bc = np.linalg.lstsq(M, CS, rcond=None)[0][:2]
+    dx, dz = (q[i] * (HA < CHAN) + np.gradient(cv2.GaussianBlur(bc[i].astype(np.float32)[:, None], (1, 0 + 401), 100)[:, 0]) for i in (0, 1)); ra = []
+    for k in range(N):
+        o = np.isfinite(L[k]); mep_ = []
+        for dau, E in ((1, R[k]), (-1, L[k])):
+            b = rp[k] + dau * np.pi / 2; y = np.interp(HA - G * (dx * np.sin(b) + dz * np.cos(b)), HA, YA[k]) - VA + dau * VB
+            mep_.append(np.where((y >= dau_[k] + 5) & (y <= cuoi_[k] - 5), np.interp(y, HA[o], E[o]), np.nan))
+        ra.append((mep_[0] - mep_[1] + 1) / 2 / hs_[k])
+    ra = np.stack(ra); co_ = np.isfinite(ra).sum(0) >= N * .7; g = G.copy(); g[co_] = np.nanmedian(ra[:, co_], 0); w = cv2.GaussianBlur(co_.astype(np.float32)[:, None], (1, 81), 25)[:, 0]
+    w = np.where(co_, np.clip(w * 2 - 1, 0, 1), 0); g = g * w + G * (1 - w); return cv2.GaussianBlur(cv2.medianBlur(g.astype(np.float32)[:, None], 5), (1, 5), 1)[:, 0]
+if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, GV=ban_kinh_vong(), C=CS, phi=np.radians(phi), y0=y0, y1=y1)
 print('dùng vân gộp từ hàng', y0, 'đến', y1, 'trên', H)
 # 36 góc ra; góc nằm giữa hai hình chụp thì lấy hình học trung gian của hai hình đó
 goc_ra = phi if N == RA else np.arange(RA) * 360 / RA; E_ = L, R

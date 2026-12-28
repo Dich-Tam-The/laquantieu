@@ -14,7 +14,7 @@ Kết quả ở assets/360/<số>/: 01.webp … 36.webp, anh-1.webp (chính di�
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument('anh'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
+ap.add_argument('--lo', action='append', default=[], help='chỉ tay một lỗ bấm: hàng,độ,bán kính[,độ dẹt], xem sach-bong.py'); ap.add_argument('anh'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--khung', default='', help='X0,Y0,X1,Y1 quanh cây tiêu và đế; bỏ trống thì tự tìm')
 ap.add_argument('--giu-de', action='store_true', help='không xoá đế'); ap.add_argument('--mau', default='', help='ảnh tách nền để lấy màu; thường không cần')
 ap.add_argument('--mat', default='0', help='xem mo-hinh.py; 0 khi ảnh số 1 chụp chính diện hàng lỗ bấm')
@@ -77,7 +77,7 @@ them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]
 try:
     if a.lon: shutil.copytree(a.lon, tam, dirs_exist_ok=True)
     else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []))
-    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau))
+    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau), *[f'--lo={v}' for v in a.lo or RIENG.get('lo', [])])
     d = os.path.join(a.ra, f'{a.so:03d}')
     if a.dau_cu and 'giu_mieng' in RIENG: giu_mieng(os.path.dirname(a.dau_cu), d, RIENG['giu_mieng'], RIENG.get('cao_mieng', .5))
     shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')
@@ -89,5 +89,5 @@ try:
     if dau:
         try: chay('hai-dau.py', str(a.so), '--ra', a.ra, *them(**dau))
         except subprocess.CalledProcessError: print('không làm được mặt cắt nét, giữ mặt cắt thường')
-    if a.dau_cu: chay('hai-dau.py', str(a.so), '--ra', a.ra, '--tu', a.dau_cu)
+    if a.dau_cu: chay('hai-dau.py', str(a.so), '--ra', a.ra, '--giu', a.dau_cu)
 finally: shutil.rmtree(tam, ignore_errors=True)
