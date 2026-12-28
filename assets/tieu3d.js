@@ -4,7 +4,7 @@
    ảnh nét của hai mặt cắt nằm trong extras.haiDau (tools/xoay360/hai-dau.py). Chỉ vẽ lại khi có thay đổi. */
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { SANG, gocDung, longOng, vatLieu, anhDau } from './long-ong.js?v=20261228h';
+import { SANG, gocDung, longOng, vatLieu, khongGian, anhDau } from './long-ong.js?v=20261228l';
 
 const NGANG = Math.PI / 2;
 const kep = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -33,7 +33,7 @@ export function mount(host, o) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(16, 1, .05, 20), truc = new THREE.Group(), than = new THREE.Group(), thang = new THREE.Group();
   than.add(thang); truc.add(than); scene.add(truc);
   const don = [];   // những thứ phải giải phóng khi rời hồ sơ
-  let nap = null, nguoc = null, ngam = null;   // nhìn suốt ống: hai vòng sáng, chỉ hiện vòng ở đầu bên kia
+  let ho = null, kgXoay = null, ngam = null;   // nhìn suốt ống: hai khoảng hở, chỉ hiện cái ở đầu bên kia
   let chet = false, xong = false, raf = 0, bk = .05, tamMieng = null, tamGoc = null;
   let yaw = 0, pitch = 0, gan = 1, vYaw = 0, bay = null, dau = '', quay = 0;
   let tren = NGANG, duoi = -NGANG;   // đầu nào chưa có ảnh chụp thì chỉ nghiêng để thấy, không phóng sát vào mặt trống
@@ -53,7 +53,7 @@ export function mount(host, o) {
     const t = Math.tan(cam.fov * Math.PI / 360), xa = Math.max(h / t, w / t / cam.aspect) / 2 * 1.09 / gan;
     // Mặt cắt gần máy hơn tâm khung: đo khoảng cách từ chỗ gần nhất nên phối cảnh không làm tràn khung
     cam.position.set(cx, cy, z1 + xa); cam.near = Math.max(.01, xa * .5); cam.far = xa + 3; cam.updateProjectionMatrix();
-    if (nap) { nap[0].visible = pitch < 0; nap[1].visible = pitch >= 0; nguoc.value = pitch < 0 ? 1 : 0; }
+    if (ho) { ho[0].visible = pitch < 0; ho[1].visible = pitch >= 0; kgXoay.value.setFromMatrix4(ho[0].matrixWorld); }   // cây lật, không gian đứng yên
     const d = pitch > .5 ? 'mieng' : pitch < -.5 ? 'goc' : 'than'; if (d !== dau) { dau = d; o.onMove && o.onMove(d); }
   }
   const em = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -126,9 +126,9 @@ export function mount(host, o) {
       uniforms: { map: { value: map }, mieng: { value: m || map }, goc: { value: k || map }, vung: { value: new THREE.Vector2(...(hd.vung || [2, 3])) }, co: { value: new THREE.Vector2(m ? 1 : 0, k ? 1 : 0) }, lo: { value: null }, suot: { value: 0 } } });
     don.push(mat); mesh.material = mat; let ngamGoc = null;
     if (m && k && hd.long) {   // vẽ lòng ống trước, thân sau: chỗ khoét trên mặt cắt để lộ lòng ống
-      const g = longOng(geo.attributes.position, hd.long, gocDung(o.so)), { mo, ms } = vatLieu(hd.long);
-      const ong = new THREE.Mesh(g.geo, mo); ong.renderOrder = -2; mesh.add(ong); don.push(g.geo, mo, ms, g.lo);
-      nap = g.nap.map(x => { const s = new THREE.Mesh(x, ms); s.renderOrder = -1; mesh.add(s); don.push(x); return s; }); nguoc = mo.uniforms.nguoc;
+      const g = longOng(geo.attributes.position, hd.long, gocDung(o.so)), kg = khongGian(), { mo, ms, chung } = vatLieu(hd.long, g, hd.lo, kg.map); kg.gianNho(renderer);
+      const ong = new THREE.Mesh(g.geo, mo); ong.renderOrder = -2; mesh.add(ong); don.push(g.geo, mo, ms, g.lo, kg);
+      ho = g.ho.map(x => { const s = new THREE.Mesh(x, ms); s.renderOrder = -1; mesh.add(s); don.push(x); return s; }); kgXoay = chung.kgXoay;
       ngamGoc = g.ngam;
       mat.uniforms.lo.value = g.lo; mat.uniforms.suot.value = 1; mat.transparent = true;
     }
