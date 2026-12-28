@@ -1,11 +1,12 @@
 /* La Quán Tiêu · Phòng 3D: xem riêng một cây tiêu, ngay trong phòng.
-   Cây đứng yên tại chỗ, người xem đi tới: máy quay hạ ngang tầm mắt, bước tới trước mặt cây; phòng lắng tối, chỉ còn cây sáng.
+   Cây đứng yên tại chỗ, người xem đi tới: máy quay hạ ngang tầm mắt, bước tới trước mặt cây; phòng và mọi cây khác mờ hẳn đi, chỉ còn
+   cây này trong bóng tối, với một vũng sáng dưới chân.
    Kéo ngang là đi vòng quanh cây; kéo xuống là vòng lên trên, cúi nhìn vào miệng; kéo lên là nhìn từ dưới vào đáy, suốt lòng ống.
    Phòng luôn xoay cùng một góc với cây nên cây không bao giờ rời chỗ đứng.
    Phòng vẽ trước (không có cây này), rồi tới lớp tối, rồi tới cây bằng máy quay riêng: góc nhìn hẹp hơn để nhìn sâu được vào lòng ống,
    và tới gần được miệng ống. kp là mức chuyển từ máy quay của phòng (0: trùng khít) sang máy quay riêng (1). */
 import * as THREE from './vendor/three/three.module.min.js';
-import { SANG, gocDung, longOng, vatLieu, anhDau } from './long-ong.js?v=20261228g';
+import { SANG, gocDung, longOng, vatLieu, anhDau } from './long-ong.js?v=20261228h';
 
 const FOV = 16, NGANG = Math.PI / 2, LOP = 1, Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const kep = (v, a, b) => Math.min(b, Math.max(a, v)), em = t => (1 - Math.cos(Math.PI * t)) / 2;
@@ -48,7 +49,6 @@ export function chuanBi(so, g, wrap) {
   o.vanh = [N - 343, N - 147].map(i0 => { const a = Array.from({ length: 48 }, (_, i) => lay(i0 + i)), c = a.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(48); c.r = Math.max(...a.map(p => p.distanceTo(c))); return c; });
   o.xoay = new THREE.Quaternion().setFromAxisAngle(Y, -goc);   // hàng lỗ bấm quay về phía người xem
   o.ngam = L ? L.ngam.map((d, i) => new THREE.Quaternion().setFromUnitVectors(d.transformDirection(M).applyQuaternion(o.xoay), new THREE.Vector3(0, i ? -1 : 1, 0))) : null;
-  wrap.traverse(x => x.layers.enable(LOP));
   return o;
 }
 export function boDi(o) { if (!o) return; o.xong = true; o.bo.forEach(t => { if (t.image && t.image.close) t.image.close(); t.dispose(); }); }
@@ -68,10 +68,16 @@ export function tao(p) {
   const man = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: toi, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `uniform float e, tl; uniform vec3 nen; varying vec2 vP;
-void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * mix(.7, .95, smoothstep(.15, 1.25, r)));
+void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen * (1. + .5 * (1. - smoothstep(0., .9, r))), e);
   #include <colorspace_fragment>
 }` }));
   man.frustumCulled = false; man.renderOrder = -10; man.layers.set(LOP); man.visible = false; scene.add(man);
+
+  // Vũng sáng dưới chân cây: chỉ thấy từ trên xuống, nhìn từ đáy lên thì không che
+  const vung = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { e: toi.e }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vP; void main(){ vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform float e; varying vec2 vP; void main(){ float r = length(vP), a = max(0., 1. - r); gl_FragColor = vec4(vec3(.95, .62, .2) * (a * a * .42 + pow(a, 6.) * .3) * e, 1.); }' }));
+  vung.scale.setScalar(.62); vung.position.y = -.002; vung.layers.set(LOP);
 
   let s = null;   // { n, o, e, kp, huong: 1 đang tới / -1 đang về, yaw, pitch, gan, vYaw, bay, dau }
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), c = new THREE.Vector3();
@@ -99,7 +105,9 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
     if (!x) { renderer.render(scene, camera); return; }
     const { m, chan, cao, h } = x, w = m.wrap, ke = em(s.e), k = em(s.kp), tl = canvas.clientWidth / canvas.clientHeight, S = m.scale;
     const cu = { p: w.position.clone(), q: w.quaternion.clone() };
-    w.visible = false; renderer.render(scene, camera); w.visible = true;
+    const mo = em(Math.min(1, s.e * 1.7));   // phòng mờ hẳn trước khi tới nơi; mờ hẳn rồi thì khỏi vẽ phòng
+    if (mo < 1) { w.visible = false; renderer.render(scene, camera); w.visible = true; } else renderer.clear();
+    w.traverse(x => x.layers.enable(LOP)); w.add(vung);   // chỉ cây này được vẽ ở lượt sau
     // Chỗ đang đứng trong phòng, tính theo màn hình: độ lớn và vị trí
     const giua = new THREE.Vector3(chan.x, chan.y + cao / 2, chan.z), sau = Math.max(.3, -v.copy(giua).applyMatrix4(camera.matrixWorldInverse).z), nd = giua.project(camera);
     const s0 = camera.zoom / (sau * Math.tan(camera.fov * Math.PI / 360)), t = Math.tan(FOV * Math.PI / 360), C = dung(S), s1 = 1 / (-C.z * t);
@@ -110,10 +118,11 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
     cam.position.copy(camera.position); cam.quaternion.copy(camera.quaternion); cam.fov = f; cam.aspect = tl; cam.near = Math.max(.02, (D - cao) * .4); cam.far = D + cao * 2; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     w.quaternion.copy(camera.quaternion).multiply(Q); w.scale.setScalar(S * Math.max(1e-4, h));
     w.position.set(nx / lon, ny / lon, -D).applyQuaternion(camera.quaternion).add(camera.position).sub(v.copy(s.o.giua).multiplyScalar(S).applyQuaternion(w.quaternion));
-    s.o.u.hdSang.value = ke; toi.e.value = ke; toi.tl.value = tl; man.visible = true;
+    s.o.u.hdSang.value = ke; toi.e.value = mo; toi.tl.value = tl; man.visible = true;
     if (s.o.ong) { s.o.ong.visible = true; s.o.u.hdMo.value = 1; s.o.nap[0].visible = s.pitch < 0; s.o.nap[1].visible = s.pitch >= 0; s.o.nguoc.value = s.pitch < 0 ? 1 : 0; }
     const nen = scene.background; scene.background = null; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, cam); renderer.autoClear = true; scene.background = nen;
     // Trả cây về trạng thái của phòng
+    w.remove(vung); w.traverse(x => x.layers.disable(LOP));
     w.position.copy(cu.p); w.quaternion.copy(cu.q); s.o.u.hdSang.value = 0; man.visible = false;
     if (s.o.ong) { s.o.ong.visible = s.o.nap[0].visible = s.o.nap[1].visible = false; s.o.u.hdMo.value = 0; }
   }
@@ -158,7 +167,7 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
       t.x = e.clientX; t.y = e.clientY; s.bay = null;
       if (tay.size === 2) { s.gan = kep(cach() / (chum || 1), 1, 3.5); p.ve(); return; }
       const a = 1 / Math.max(300, Math.min(canvas.clientWidth, canvas.clientHeight)), now = performance.now(); quay(dx * a * 3.2, dy * a * 2.4);
-      s.vYaw = reduce ? 0 : s.vYaw * .5 + dx * a * 3.2 / Math.max(8, now - luc) * Math.cos(s.pitch) * .5; luc = now;
+      s.vYaw = reduce ? 0 : kep(s.vYaw * .5 + dx * a * 3.2 / Math.max(8, now - luc) * Math.cos(s.pitch) * .5, -.004, .004); luc = now;
     },
     pointerup(e) { if (!tay.delete(e.pointerId) || !song()) return; canvas.style.cursor = 'grab'; if (performance.now() - luc > 80) s.vYaw = 0; if (tay.size) return;
       if (nha && !nha.keo && e.type === 'pointerup') { cham(e); return; }
@@ -179,6 +188,7 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
   return {
     ve, buoc, quay, xem,
     get n() { return s ? s.n : null; }, get dangXem() { return !!song(); },
+    truoc(o) { moNet(o, p.ve); },   // mở sẵn ảnh hai đầu khi vừa chọn cây, để lúc đi tới không khựng
     vao(n, o) {   // trả về tư thế để máy quay của phòng đi tới
       if (s && s.n !== n) xong();
       moNet(o, p.ve);

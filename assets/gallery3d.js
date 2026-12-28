@@ -17,7 +17,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
-import { tao as taoRieng, chuanBi, boDi } from './xem-rieng.js?v=20261228g';
+import { tao as taoRieng, chuanBi, boDi } from './xem-rieng.js?v=20261228h';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
 // Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A; đá, tường và ánh sáng là vàng hổ phách đậm, không ngả xanh (25/12/2026).
@@ -472,7 +472,7 @@ export function mount(root, items, opts = {}) {
     });
   }
   /* ---------- Xem riêng một cây (xem-rieng.js) ----------
-     Vẫn ở trạng thái detail: bảng hồ sơ và các nút lắng đi, máy quay đi tới trước mặt cây, các vòng khác lặn xuống.
+     Vẫn ở trạng thái detail: bảng hồ sơ và các nút lắng đi, máy quay đi tới trước mặt cây, phòng và mọi cây khác mờ hẳn.
      Mọi lần đổi trạng thái đều thôi xem riêng. */
   let veRieng = null;                        // chỗ đứng trước khi vào xem riêng, để trở về
   let cho = null;                            // bấm xem riêng khi mô hình còn đang tải: tải xong thì vào
@@ -519,7 +519,8 @@ export function mount(root, items, opts = {}) {
   }
   let modelAt = 0;
   function stepModels() {
-    if (simT - modelAt < 0.4) return; modelAt = simT;
+    if (simT - modelAt < 0.4 || solo.n != null) return;   // đang xem riêng: không tải, không bỏ cây nào, để chuyển động khỏi khựng
+    modelAt = simT;
     const giu = ganNhat(GIU + 2);   // dư hai cây để không tải rồi bỏ liên tục khi đứng giữa hai vùng
     for (const [n, m] of models) {
       if (giu.has(n) || solo.n === n) continue;
@@ -547,6 +548,7 @@ export function mount(root, items, opts = {}) {
         obj.position.sub(new THREE.Vector3(c2.x, b2.min.y, c2.z));
         let r = null; if (rieng(d)) try { r = chuanBi(d.n, g, wrap); } catch (e) { console.warn('Không xem riêng được pháp khí số ' + d.n, e); }
         world.add(wrap); models.set(d.n, { wrap, url, scale: heightOf(d) / (s2.y || 1), rieng: r });
+        if (sel === idx && r) solo.truoc(r);
         if (cho === d.n && sel === idx) vaoRieng();
         // Trụ thu xuống, mô hình mọc lên thay chỗ
         if (!reduce) { cur[idx].h = 0; tgt[idx].h = 0; schedule(idx, { h: 1 }, 0.15); }
@@ -630,15 +632,13 @@ export function mount(root, items, opts = {}) {
   const keep = [1, 1, 1, 1], keepOf = d => d.n === 0 ? 1 : keep[ringOf(d)], hiddenRing = d => !!walk && d.n !== 0 && ringOf(d) !== walk.k;
   let washA = 1;
   function stepKeep(dt) {
-    // Xem riêng: chỉ còn vòng của cây đó
-    const rn = solo.dangXem ? list.find(d => d.n === solo.n) : null, xr = rn && { r: ringOf(rn) };
     let ch = false;
     for (let k = 0; k < 4; k++) {
-      const t = xr ? +(xr.r === k) : !walk || walk.k === k ? 1 : 0; if (keep[k] === t) continue;
+      const t = !walk || walk.k === k ? 1 : 0; if (keep[k] === t) continue;
       keep[k] = reduce ? t : keep[k] + (t - keep[k]) * (1 - Math.exp(-dt * 3)); if (Math.abs(t - keep[k]) < 2e-3) keep[k] = t; ch = true;
     }
     if (ch) { applyAll(); dirty = true; }
-    const lt = walk || xr ? 0 : 1;
+    const lt = walk ? 0 : 1;
     // Viền sáng chân tường cũng lắng xuống để mắt dừng ở cây trước mặt
     if (washA !== (walk ? 0.35 : 1)) {
       const w = walk ? 0.35 : 1; washA = reduce || Math.abs(w - washA) < 5e-3 ? w : washA + (w - washA) * (1 - Math.exp(-dt * 3));
@@ -673,7 +673,7 @@ export function mount(root, items, opts = {}) {
       marker.material.opacity = markA * SPOT_A; marker.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
-      if (walk || solo.dangXem || lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
+      if (walk || lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
       lb.material.opacity = Math.min(1, lb.material.opacity + dt * 1.6); dirty = true;
     }
   }
@@ -825,7 +825,7 @@ export function mount(root, items, opts = {}) {
     // Đã ở hồ sơ trong khám phá và chuyển sang pháp khí khác cùng vòng: chỗ trở về đi theo pháp khí mới
     else if (inRing && mode === 'detail') { const top = back[back.length - 1]; if (top && top.walk && top.walk.k === walk.k) top.walk.t = slotOf(d); }
     if (!inRing && walk) { walk = null; }
-    const roi = setMode('detail'); mark(i); recolor(false);
+    const roi = setMode('detail'), mr = models.get(d.n); if (mr && mr.rieng) solo.truoc(mr.rieng); mark(i); recolor(false);
     if (inRing && roi) { walk.s = walk.t = slotOf(d); walk.v = 0; fly(eyePose(walk.k, walk.s), FOV_WALK); }
     else if (inRing) walkTo(slotOf(d));
     else if (move) fly(closeup(i, heading()), FOV);

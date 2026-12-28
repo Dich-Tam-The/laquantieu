@@ -59,7 +59,7 @@ async function xoay(browser) {
     const t = `xoay[${vp.name}, ${motion}]: `, page = await open(browser, vp, { reducedMotion: motion });
     await page.route(/docs\.google\.com/, r => r.abort());
     await page.route(/fake-img/, r => r.fulfill({ contentType: 'image/png', body: PNG }));
-    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SNAPSHOT.find(r=>+r[12]===45)[9]='';window.TIEU_SNAPSHOT.find(r=>+r[12]===104)[9]='${BASE}assets/360/104/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
+    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SNAPSHOT.find(r=>+r[12]===45)[9]='';window.TIEU_SNAPSHOT.forEach(r=>{if([101,102,103,105,106,107].includes(+r[12]))r[9]='${BASE}assets/360/066/mo-hinh.glb?'+r[12]});window.TIEU_SNAPSHOT.find(r=>+r[12]===104)[9]='${BASE}assets/360/104/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
     await page.goto(BASE + '?test3d#khong-gian-3d');
     await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
     if (motion === 'no-preference') {
@@ -101,6 +101,11 @@ async function xoay(browser) {
     if (motion === 'no-preference') ok(t + 'tới nơi: hình cây nối liền, không giật', !!toi && buoc < .05 && Math.abs(xongd[2]) < .01 && Math.abs(toi[3] - xongd[3]) < .04 && Math.abs(toi[4] / xongd[4] - 1) < .05, JSON.stringify([toi, xongd, buoc]));
     let r = await R();
     const dung = await page.evaluate(() => { const g = window.__g3d, s = g.state(); return Math.abs(s.cam[1] - s.target[1]); });
+    // Cây bên cạnh cũng có mô hình: phải mờ hẳn, không được lọt vào hình
+    const sangNgoai = async () => { const c = { x: cv.x + cv.width * .03, y: cv.y + cv.height * .2, width: Math.floor(cv.width * .3), height: Math.floor(cv.height * .55) }, b = (await page.screenshot({ clip: c })).toString('base64');
+      return page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i]); return m; }, b); };
+    const canh = await page.evaluate(() => window.__g3d.modelNs().filter(n => n !== 104).length); let ngoai = await sangNgoai();
+    ok(t + 'xem riêng: mọi cây khác mờ hẳn', canh >= 2 && ngoai < 60, `${canh} mô hình khác, sáng nhất ${ngoai}`);
     ok(t + 'xem riêng: máy quay ngang tầm cây', dung < .01, dung);
     ok(t + 'xem riêng: đã tới trước cây, không hộp nào mở, giao diện phòng lắng đi', r && r.n === 104 && r.e === 1 && !(await page.$('dialog[open]')) && await page.evaluate(() => ['.g3d-card', '.g3d-tools', '.g3d-head'].every(q => getComputedStyle(document.querySelector(q)).visibility === 'hidden')), JSON.stringify(r));
     ok(t + 'xem riêng: lời và kệ nằm trọn trong màn hình', await page.evaluate(() => { const r = document.querySelector('.g3d-loi').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }), '');

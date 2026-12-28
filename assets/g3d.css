@@ -242,6 +242,7 @@ html[data-view=v-3d],html[data-view=v-3d] body{overscroll-behavior:none}
 /* ---------- Xem riêng một cây: không khung, không hộp; giao diện của phòng lắng đi, chỉ còn cây và vài lời ---------- */
 .g3d-head,.g3d-tools,.g3d-card,.g3d-hint,.g3d-tag{transition:opacity .8s,visibility 0s}
 .g3d[data-rieng] :is(.g3d-head,.g3d-tools,.g3d-card,.g3d-hint,.g3d-tag){opacity:0;visibility:hidden;pointer-events:none;animation:none;transition:opacity .8s,visibility 0s .8s}
+.g3d[data-rieng] canvas{outline:none}
 .g3d-rieng{position:absolute;inset:0;pointer-events:none}
 .g3d-rieng[hidden]{display:none}
 .g3d-rieng>*{opacity:0;transition:opacity .6s}
