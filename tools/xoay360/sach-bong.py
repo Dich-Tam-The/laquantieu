@@ -229,6 +229,48 @@ def lo_sang():   # lỗ bị đèn rọi vào thành thì không còn là vết 
         if np.median((sd[:, 21] - sd[:, 3])[a0:a1]) < 1.6: continue   # đốt tre, vệt nước tre thì sẫm đều; lỗ bị rọi thì trong lòng có mảng sáng rõ cạnh mảng tối
         if .5 * hv < a1 - a0 < 2.4 * hv and max(y_.min() - xa, .12 * H * UP) < cy < min(y_.max() + xa, .8 * H * UP) and all(abs(cy - v_[1]) > 1.5 * hv or abs(lech_(v_[2], c0 + np.polyval(q, cy))) > wv for v_ in LO): LO.append([k, cy, (c0 + np.polyval(q, cy)) % NB, hv * 1.1, wv * 1.1]); print('thêm lỗ bị rọi sáng ở hàng', int(cy / UP))
 lo_sang()
+# Đèn rọi vào thành trong của lỗ: có ảnh nửa lòng lỗ sáng gần bằng màu tre, trông như lỗ bị lấp (cây 001). Chỗ sáng ấy đổi theo góc chụp còn miệng lỗ đứng yên, nên lấy
+# mức tối nhất qua các ảnh rồi dò hình bầu dục có viền tương phản rõ nhất: đó là miệng lỗ. Vết mực, vết đốt không tối bằng lòng lỗ nên bị loại
+RONG = float(np.median(G)) * np.pi / 180 / PD   # một cột rộng bấy nhiêu hàng
+def mieng_lo(cy, cx, h_, w_, RC=None):   # -> dict tâm, bán kính (hàng), độ dẹt, góc xoay, độ tối đáy lỗ, ảnh nhìn thẳng nhất; None nếu không phải lỗ thật
+    a0, a1 = max(0, int(cy - 2.2 * h_)), min(H * UP, int(cy + 2.2 * h_)); ww = int(2.2 * w_); xs = (int(cx) + np.arange(-ww, ww + 1)) % NB; M = np.full((a1 - a0, len(xs)), 9, np.float32); y_, x_ = np.ogrid[a0 - cy:a1 - cy, -ww:ww + 1]; nhin = []
+    for k in range(N):
+        inv = np.full(NB, -1); inv[cc[k]] = np.arange(nt); g = inv[xs]; o = (g >= 0) & (np.abs(g - TM * PD) < 48 * PD)
+        if not o[ww]: continue
+        r1 = slice(max(0, int(cy - h_)), int(cy + h_)), slice(max(0, int(g[ww] - w_)), int(g[ww] + w_)); nhin.append((abs(g[ww] - TM * PD) / PD + 12 * (1 - np.percentile(ne[r1], 10)), k))
+        v = cv2.GaussianBlur(E[k][a0:a1].mean(2), (0, 0), .5 * PD, sigmaY=UP); M[:, o] = np.minimum(M[:, o], v[:, g[o]])
+    r2 = (y_ / h_) ** 2 + (x_ / w_) ** 2; n_ = M[(r2 > 2.6) & (M < 9)]
+    if not nhin or len(n_) < 50: return None
+    nen_, day_ = float(np.median(n_)), float(np.percentile(M[r2 < .5], 25))
+    if day_ > .1 * nen_: return None
+    lM = np.log(np.where(M < 9, M, nen_) + .15 * nen_).astype(np.float32); u = np.arange(48) * np.pi / 24; tr = np.array([.7, .8, .9, 1.1, 1.2, 1.3])[:, None]; R0 = np.sqrt(h_ / UP * w_ * RONG); rg = np.random.default_rng(1)
+    def diem(p):   # p: tâm (hàng, cột), bán kính, độ dẹt, góc xoay. Điểm = độ sáng ngoài viền hơn trong viền
+        y, x, r, e, go = p.T; c, s = np.cos(go)[:, None, None], np.sin(go)[:, None, None]; ex = (r * np.sqrt(e))[:, None, None] * np.cos(u) * tr; ey = (r / np.sqrt(e))[:, None, None] * np.sin(u) * tr; n = len(p)
+        X = ww + (x[:, None, None] + ex * c - ey * s) / RONG; Y = cy - a0 + (y[:, None, None] + ex * s + ey * c) * UP
+        v = cv2.remap(lM, X.reshape(n, -1).astype(np.float32), Y.reshape(n, -1).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).reshape(n, 6, -1); q = np.log(r / RC) if RC else 0 * r
+        return np.clip(v[:, 3:].mean(1) - v[:, :3].mean(1), -.4, .8).mean(1) + .15 * np.clip(v[:, 3] - v[:, 2], -.4, .4).mean(1) - .6 * np.log(e) ** 2 - 2.5 * q.clip(0) ** 2 - q.clip(None, 0) ** 2
+    P_ = np.c_[rg.uniform(-.8, .8, 3000) * R0, rg.uniform(-.8, .8, 3000) * R0, rg.uniform(.7, 1.5, 3000) * R0, rg.uniform(.75, 1.35, 3000), rg.uniform(0, np.pi, 3000)]
+    for i in range(8):
+        P_ = P_[np.argsort(-diem(P_))[:60]]; b = .6 ** i; tot = P_[0].copy()
+        P_ = np.r_[P_, np.clip(np.repeat(P_, 20, 0) + rg.normal(size=(1200, 5)) * [.15 * R0 * b, .15 * R0 * b, .1 * R0 * b, .08 * b, .4 * b], [-R0, -R0, .65 * R0, .75, -9], [R0, R0, 1.6 * R0, 1.35, 9])]
+    if diem(tot[None])[0] < .45: return None
+    return dict(cy=cy + tot[0] * UP, cx=(int(cx) + tot[1] / RONG) % NB, r=tot[2], e=tot[3], go=tot[4], day=day_, nen=nen_, k=min(nhin)[1])
+def do_mieng():
+    if len(LO) < 3: return []
+    hm, wm = np.median([v[3] for v in LO]), np.median([v[4] for v in LO]); bo = [(v, (v[1], v[2], max(v[3], hm), max(v[4], wm))) for v in LO]; q = [m for m in pool.map(lambda b: mieng_lo(*b[1]), bo) if m]
+    if len(q) < 3: return []
+    RC = float(np.median([m['r'] for m in q])); ra = []
+    for (v, b), m in zip(bo, pool.map(lambda b: mieng_lo(*b[1], RC), bo)):
+        if m: v[:] = [m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]; ra.append(m)
+    print('nhận miệng', len(ra), 'lỗ, bán kính chung', round(RC, 1), 'hàng'); return ra
+ML = do_mieng()
+def long_lo(T):   # lòng lỗ tối đều, chỉ hạ phần thành lỗ bị rọi sáng; mép lỗ và phần vát giữ nguyên
+    T = T.copy()
+    for m in ML:
+        n = int(1.5 * m['r'] * UP); a0, a1 = max(0, int(m['cy']) - n), min(H * UP, int(m['cy']) + n); ww = int(1.5 * m['r'] / RONG); xs = (int(m['cx']) + np.arange(-ww, ww + 1)) % NB
+        y = (np.arange(a0, a1)[:, None] - m['cy']) / UP; x = (np.arange(-ww, ww + 1)[None] - m['cx'] % 1) * RONG; c, s = np.cos(m['go']), np.sin(m['go']); b = np.hypot((x * c + y * s) / np.sqrt(m['e']), (y * c - x * s) * np.sqrt(m['e'])) / m['r']
+        w = np.clip((1.02 - b) / .14, 0, 1)[..., None]; v = T[a0:a1][:, xs]; l = v.mean(2, keepdims=True) + 1e-6; tran = max(1.1 * m['day'], .03 * m['nen']); T[a0:a1, xs] = v * (1 - w + w * np.minimum(1, tran * (1 + .15 * np.minimum(l / tran, 4)) / l))
+    return T
 print('lỗ lấy trọn từ một ảnh (ảnh, hàng, độ)', [(v[0] + 1, int(v[1] / UP), int(v[2] / PD)) for v in LO])
 def mot_anh(W, k):   # trong vùng lỗ chỉ ảnh được chọn có trọng số, ra ngoài vành lỗ thì chuyển dần về như cũ
     W = W.copy()
@@ -262,7 +304,7 @@ def bo_soc(T):
         du = np.log(B_.mean(2) / it)[..., None]; q = np.minimum(np.log(np.maximum(B_ / n_, 1)), du.clip(0) * 1.15); co = ((du - .04) / .08).clip(0, 1) * than;   # không hạ quá mức tối nhất ảnh chụp thấy được
         g = np.exp(-vong_(lambda x: cv2.GaussianBlur(x, (0, 0), .3 * PD, sigmaY=4 * UP), q * co)); T = T * g; tong *= g
     print('hạ vệt sáng dọc: chỗ nhiều nhất còn', np.percentile(tong, .5).round(2), 'lần, phần thân bị đụng tới', (tong.mean(2) < .93).mean().round(3)); return T
-T = bo_soc(T)
+T = long_lo(bo_soc(T))
 
 # Màu chung theo ảnh chụp không bóng: độ sáng và độ đậm trung bình
 if a.mau:
