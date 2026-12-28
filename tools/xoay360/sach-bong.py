@@ -117,13 +117,16 @@ def vi_tri():   # hàng thân -> hàng ảnh, ngược lại, và bán kính the
     return ya, yo, np.stack([np.interp(yo[k], HA, G * hs_[k]) for k in range(N)]).astype(np.float32)
 YA, YO, GK = vi_tri(); print('to nhỏ theo góc xoay', hs_.min().round(3), hs_.max().round(3))
 P = np.stack(moi(lambda k: trai(I[k], k))).clip(0, 1); V = np.stack(moi(lambda k: trai(AL[k], k, inter=cv2.INTER_LINEAR))); hp = van(); step, d3 = do_buoc(xuoi); print('độ khớp sau khi căn cao thấp', d3.round(2)); d1, d2 = d3, 0
-if max(d1, d2) < .25: print('CẢNH BÁO: các hình khớp nhau yếu, xem lại ảnh có đủ, đúng thứ tự không')
+YEU = N != RA and max(d1, d2) < .3 and np.abs(step - 360 / N).max() < 360 / N * .6   # thân ít vân: số đo góc lệch tới 5 độ (cây 003), vòng đốt gãy khúc; vạch chia trên bàn xoay đáng tin hơn
+DEU = YEU and np.median(np.abs(step - 360 / N)) < 4 and abs(step.sum() - 360) < 30   # ít vân nhưng góc đo được vẫn quanh vạch bàn xoay: ảnh đủ và đúng thứ tự, không phải báo
+if max(d1, d2) < .25 and not DEU: print('CẢNH BÁO: các hình khớp nhau yếu, xem lại ảnh có đủ, đúng thứ tự không')
 print('bước góc', step.round(1).tolist(), 'tổng', step.sum().round(1))
 if not 290 < step.sum() < 430: print('CẢNH BÁO: tổng góc xa 360, có thể thiếu ảnh hoặc xoay không đều'); 
 if N != RA:   # ảnh chụp theo vạch chia đều: thân ít vân thì phép đo có lúc lệch hẳn, khi đó tin vạch bàn xoay
     sai = np.abs(step - 360 / N) > 72 / N
     if abs(step.sum() - 360) < 12 and sai.sum() <= 3 and max(d1, d2) > .3 and step.min() > 180 / N: print('tổng góc khớp một vòng -> tin số đo')
     elif sai.any(): print('đo bước góc không chắc ở hình', (np.where(sai)[0] + 1).tolist(), '-> lấy theo vạch'); step[sai] = 360 / N
+if YEU: step[:] = 360 / N; print('thân ít vân -> bước góc theo vạch bàn xoay')
 step *= 360 / step.sum()
 phi = np.r_[0, np.cumsum(step)[:-1]]                                        # độ
 
@@ -144,7 +147,7 @@ def goc_nhin():
     for _ in range(12): W_ = M / (1 + (e / 1.5) ** 2)[:, None]; x = np.linalg.solve(W_.T @ M + np.diag([1.] * 3 + [30.] * (N * KN)), W_.T @ d); e = d - M @ x
     print('điểm vân trùng', len(d), 'lệch dọc', np.median(np.abs(d)).round(2), '->', np.median(np.abs(e)).round(2)); return x[:3], x[3:].reshape(N, KN), np.array([np.median((r[k_ == k, 2] - r[k_ == k, 3])) if (k_ == k).sum() > 500 else step[k] for k in range(N)])
 for _ in range(2):
-    (g0, g1, g2), dy, st_ = goc_nhin(); step = st_ * 360 / st_.sum() if np.abs(st_ * 360 / st_.sum() - step).max() < 6 else step; VA += (G * (g0 + g1 * (HA / H - .5))).astype(np.float32); VB += (G * g2).astype(np.float32)
+    (g0, g1, g2), dy, st_ = goc_nhin(); step = np.full(N, 360. / N) if YEU else st_ * 360 / st_.sum() if np.abs(st_ * 360 / st_.sum() - step).max() < 6 else step; VA += (G * (g0 + g1 * (HA / H - .5))).astype(np.float32); VB += (G * g2).astype(np.float32)
     DY += np.stack([cv2.GaussianBlur(np.interp(HA, np.linspace(0, H, dy.shape[1]), v).astype(np.float32)[:, None], (1, 241), 60)[:, 0] for v in dy]); YA, YO, GK = vi_tri()
     P = np.stack(moi(lambda k: trai(I[k], k))).clip(0, 1); V = np.stack(moi(lambda k: trai(AL[k], k, inter=cv2.INTER_LINEAR)))
 phi = np.r_[0, np.cumsum(step)[:-1]]; print('bước góc theo điểm vân', step.round(1).tolist()); print('vòng đốt võng (điểm ảnh) đỉnh, giữa, gốc', VA[[H // 20, H // 2, -H // 20]].round(1))
@@ -298,7 +301,20 @@ KX = np.zeros(N)
 if KN_.any():
     for k in range(N): KX[k], c_ = np.polyfit(tr_ - CHAN, CS[k][tr_], 1); CS[k] -= KX[k] * np.minimum(HA - CHAN, 0) + c_
 CS += TAMX; print('nghiêng lúc chụp', np.degrees(np.arctan(KN_)).round(1).tolist())
-if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, C=CS, phi=np.radians(phi), y0=y0, y1=y1)
+# Bán kính cho mô hình 3D, đo theo mặt phẳng của từng vòng đốt. Vòng vuông góc với thân, thân nghiêng và máy nhìn chếch nên hai đầu của một vòng nằm ở hai hàng ảnh khác nhau;
+# đo cùng một hàng thì gờ đốt bị bè ra và lệch khỏi vân vòng đốt vài chục điểm (cây 001, 003, 052)
+def ban_kinh_vong():
+    rp = np.radians(phi); M = np.c_[np.cos(rp), -np.sin(rp), np.ones(N)]; q = np.linalg.lstsq(M, KX, rcond=None)[0][:2]; bc = np.linalg.lstsq(M, CS, rcond=None)[0][:2]
+    dx, dz = (q[i] * (HA < CHAN) + np.gradient(cv2.GaussianBlur(bc[i].astype(np.float32)[:, None], (1, 0 + 401), 100)[:, 0]) for i in (0, 1)); ra = []
+    for k in range(N):
+        o = np.isfinite(L[k]); mep_ = []
+        for dau, E in ((1, R[k]), (-1, L[k])):
+            b = rp[k] + dau * np.pi / 2; y = np.interp(HA - G * (dx * np.sin(b) + dz * np.cos(b)), HA, YA[k]) - VA + dau * VB
+            mep_.append(np.where((y >= dau_[k] + 5) & (y <= cuoi_[k] - 5), np.interp(y, HA[o], E[o]), np.nan))
+        ra.append((mep_[0] - mep_[1] + 1) / 2 / hs_[k])
+    ra = np.stack(ra); co_ = np.isfinite(ra).sum(0) >= N * .7; g = G.copy(); g[co_] = np.nanmedian(ra[:, co_], 0); w = cv2.GaussianBlur(co_.astype(np.float32)[:, None], (1, 81), 25)[:, 0]
+    w = np.where(co_, np.clip(w * 2 - 1, 0, 1), 0); g = g * w + G * (1 - w); return cv2.GaussianBlur(cv2.medianBlur(g.astype(np.float32)[:, None], 5), (1, 5), 1)[:, 0]
+if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, GV=ban_kinh_vong(), C=CS, phi=np.radians(phi), y0=y0, y1=y1)
 print('dùng vân gộp từ hàng', y0, 'đến', y1, 'trên', H)
 # 36 góc ra; góc nằm giữa hai hình chụp thì lấy hình học trung gian của hai hình đó
 goc_ra = phi if N == RA else np.arange(RA) * 360 / RA; E_ = L, R
