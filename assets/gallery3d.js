@@ -17,7 +17,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
-import { tao as taoRieng, chuanBi, boDi } from './xem-rieng.js?v=20261228f';
+import { tao as taoRieng, chuanBi, boDi } from './xem-rieng.js?v=20261228g';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
 // Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A; đá, tường và ánh sáng là vàng hổ phách đậm, không ngả xanh (25/12/2026).
@@ -472,11 +472,13 @@ export function mount(root, items, opts = {}) {
     });
   }
   /* ---------- Xem riêng một cây (xem-rieng.js) ----------
-     Vẫn ở trạng thái detail: bảng hồ sơ và các nút lắng đi, cây bay tới trước mắt. Mọi lần đổi trạng thái đều cho cây về chỗ. */
+     Vẫn ở trạng thái detail: bảng hồ sơ và các nút lắng đi, máy quay đi tới trước mặt cây, các vòng khác lặn xuống.
+     Mọi lần đổi trạng thái đều thôi xem riêng. */
+  let veRieng = null;                        // chỗ đứng trước khi vào xem riêng, để trở về
   let cho = null;                            // bấm xem riêng khi mô hình còn đang tải: tải xong thì vào
   const solo = taoRieng({
     renderer, scene, camera, controls, canvas, reduce, nen: scene.background, ve: () => { dirty = true; }, dangBay: () => !!anim,
-    lay(n) { const m = models.get(n), i = m ? list.findIndex(d => d.n === n) : -1; if (i < 0 || !m.rieng) return null; const c = cur[i], p = pos[i]; return { m, cao: heightOf(list[i]), h: c.h, chan: V.set(p.x, p.y + c.lift, p.z) }; },
+    lay(n) { const m = models.get(n), i = m ? list.findIndex(d => d.n === n) : -1; if (i < 0 || !m.rieng) return null; const c = cur[i], p = pos[i]; return { m, cao: heightOf(list[i]), h: c.h, nhac: c.lift, chan: V.set(p.x, p.y + c.lift, p.z) }; },
     doi(x) {
       if (x.vao != null) {
         const d = list.find(y => y.n === x.vao), dong = (the, cls, chu) => { if (!chu) return; const e = document.createElement(the); e.className = cls; e.textContent = chu; loi.append(e); }, loi = ui.rieng.querySelector('.g3d-loi');
@@ -492,12 +494,20 @@ export function mount(root, items, opts = {}) {
   function vaoRieng() {
     const d = list[sel]; if (!d || mode !== 'detail' || !rieng(d)) return false; const m = models.get(d.n);
     if (m && !m.rieng) return false;
-    if (m) { cho = null; solo.vao(d.n, m.rieng); } else cho = d.n;
+    if (!m) { cho = d.n; return true; }
+    cho = null;
+    if (!solo.dangXem) veRieng = walk ? { ...eyePose(walk.k, walk.t), fov: FOV_WALK } : { cam: (restPose ? restPose.cam : camera.position).clone(), target: (restPose ? restPose.target : controls.target).clone(), fov: fovTo };
+    if (walk) { walk.s = walk.t; walk.v = 0; }
+    schedule(sel, { lift: 0 });   // cây hạ xuống đứng trên bệ
+    const toi = solo.vao(d.n, m.rieng); frameFree(); fly(toi, FOV);
+    if (anim) anim.dur = Math.min(4200, 2400 + Math.abs(anim.dth) * 550);
     return true;
   }
-  const raRieng = () => { cho = null; return solo.ra(); };
-  ui.rieng.querySelector('.g3d-ve').addEventListener('click', () => { wake(); raRieng(); canvas.focus({ preventScroll: true }); });
-  ui.rieng.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); raRieng(); canvas.focus({ preventScroll: true }); } });
+  const raRieng = () => { cho = null; if (!solo.ra()) return false; if (list[sel]) schedule(sel, { lift: 0.16 }); frameFree(); return true; };
+  // Trở về chỗ xem hồ sơ
+  const veHoSo = () => { if (!raRieng()) return false; fly(veRieng, veRieng.fov); if (anim) anim.dur = Math.min(3600, 2000 + Math.abs(anim.dth) * 500); return true; };
+  ui.rieng.querySelector('.g3d-ve').addEventListener('click', () => { wake(); veHoSo(); canvas.focus({ preventScroll: true }); });
+  ui.rieng.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); veHoSo(); canvas.focus({ preventScroll: true }); } });
   const loader = new GLTFLoader(), loading = new Set();
   // Mỗi mô hình khoảng 1 MB và tốn nhiều bộ nhớ hình: chỉ giữ những cây gần chỗ đang xem, cây khác hiện trụ. Có ít mô hình thì tải hết.
   const GIU = matchMedia('(pointer: coarse)').matches ? 6 : 12;
@@ -581,7 +591,7 @@ export function mount(root, items, opts = {}) {
     return { target: new THREE.Vector3(x, 0.62, z), cam: new THREE.Vector3(x + EYE_D * Math.sin(a), 1.2, z + EYE_D * Math.cos(a)) };
   }
   const sph = v => new THREE.Spherical().setFromVector3(v);
-  const FOV = 35, FOV_WALK = 40, EYE_D = 3.7;
+  const MAX_PHI = controls.maxPolarAngle, FOV = 35, FOV_WALK = 40, EYE_D = 3.7;
   let fovTo = FOV;
   function setFov(f) { if (Math.abs(camera.fov - f) > 1e-6) { camera.fov = f; camera.updateProjectionMatrix(); } }
   // Huỷ đường bay giữa chừng (người xem chạm, kéo, cuộn): máy quay dừng tại chỗ, nhưng phần kết thúc vẫn chạy
@@ -620,13 +630,15 @@ export function mount(root, items, opts = {}) {
   const keep = [1, 1, 1, 1], keepOf = d => d.n === 0 ? 1 : keep[ringOf(d)], hiddenRing = d => !!walk && d.n !== 0 && ringOf(d) !== walk.k;
   let washA = 1;
   function stepKeep(dt) {
+    // Xem riêng: chỉ còn vòng của cây đó
+    const rn = solo.dangXem ? list.find(d => d.n === solo.n) : null, xr = rn && { r: ringOf(rn) };
     let ch = false;
     for (let k = 0; k < 4; k++) {
-      const t = !walk || walk.k === k ? 1 : 0; if (keep[k] === t) continue;
+      const t = xr ? +(xr.r === k) : !walk || walk.k === k ? 1 : 0; if (keep[k] === t) continue;
       keep[k] = reduce ? t : keep[k] + (t - keep[k]) * (1 - Math.exp(-dt * 3)); if (Math.abs(t - keep[k]) < 2e-3) keep[k] = t; ch = true;
     }
     if (ch) { applyAll(); dirty = true; }
-    const lt = walk ? 0 : 1;
+    const lt = walk || xr ? 0 : 1;
     // Viền sáng chân tường cũng lắng xuống để mắt dừng ở cây trước mặt
     if (washA !== (walk ? 0.35 : 1)) {
       const w = walk ? 0.35 : 1; washA = reduce || Math.abs(w - washA) < 5e-3 ? w : washA + (w - washA) * (1 - Math.exp(-dt * 3));
@@ -661,7 +673,7 @@ export function mount(root, items, opts = {}) {
       marker.material.opacity = markA * SPOT_A; marker.visible = markA > 0; dirty = true;
     }
     for (const lb of labels) {
-      if (walk || lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
+      if (walk || solo.dangXem || lb.material.opacity >= 1 || !lb.userData.show || now < lb.userData.show) continue;
       lb.material.opacity = Math.min(1, lb.material.opacity + dt * 1.6); dirty = true;
     }
   }
@@ -720,10 +732,11 @@ export function mount(root, items, opts = {}) {
     placeMarker();
   }
   function setMode(m) {
-    raRieng();
+    const roi = raRieng();
     mode = m; root.dataset.state = m; controls.enabled = !walk;
     if (!walk) { shownSlot = -1; root.dataset.walk = ''; liftWalk(); } else { shownSlot = -1; showWalk(); }
     syncBar();
+    return roi;   // vừa thôi xem riêng: người gọi phải đưa máy quay đi
   }
   // Thanh điều khiển theo trạng thái: Thoát khám phá chỉ khi khám phá, Đóng hồ sơ chỉ khi mở hồ sơ
   function syncBar() {
@@ -734,6 +747,7 @@ export function mount(root, items, opts = {}) {
     ui.walk.hidden = mode !== 'explore';
   }
   function snapshot() {
+    if (solo.dangXem) return { mode, hall, sel: solo.n, cam: veRieng.cam.clone(), target: veRieng.target.clone(), fov: veRieng.fov, walk: walk && { k: walk.k, t: walk.t } };
     return { mode: mode === 'enter' ? 'overview' : mode, hall, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: (restPose ? restPose.cam : camera.position).clone(), target: (restPose ? restPose.target : controls.target).clone(), fov: fovTo, walk: walk && { k: walk.k, t: walk.t } };
   }
   function pushBack() { back.push(snapshot()); if (back.length > BACK_MAX) back.shift(); }
@@ -811,8 +825,9 @@ export function mount(root, items, opts = {}) {
     // Đã ở hồ sơ trong khám phá và chuyển sang pháp khí khác cùng vòng: chỗ trở về đi theo pháp khí mới
     else if (inRing && mode === 'detail') { const top = back[back.length - 1]; if (top && top.walk && top.walk.k === walk.k) top.walk.t = slotOf(d); }
     if (!inRing && walk) { walk = null; }
-    setMode('detail'); mark(i); recolor(false);
-    if (inRing) walkTo(slotOf(d));
+    const roi = setMode('detail'); mark(i); recolor(false);
+    if (inRing && roi) { walk.s = walk.t = slotOf(d); walk.v = 0; fly(eyePose(walk.k, walk.s), FOV_WALK); }
+    else if (inRing) walkTo(slotOf(d));
     else if (move) fly(closeup(i, heading()), FOV);
   }
   function goOverview() {
@@ -871,7 +886,7 @@ export function mount(root, items, opts = {}) {
     const p = eyePose(walk.k, walk.s); camera.position.copy(p.cam); controls.target.copy(p.target); marker.position.set(p.target.x, 0.004, p.target.z); dirty = true; placeTag(); showPos(); showWalk();
   }
   function stepWalk(dt) {
-    if (!walk || anim) return;
+    if (!walk || anim || solo.dangXem) return;
     const d = wrapD(walk.t - walk.s);
     if (Math.abs(d) < 1e-4 && Math.abs(walk.v) < 1e-4) { if (walk.s !== walk.t) { walk.s = walk.t; walk.v = 0; applyWalk(); } return; }
     // Lò xo tắt dần tới hạn, tích phân theo bước nhỏ để ổn định ở mọi tốc độ khung hình
@@ -978,7 +993,7 @@ export function mount(root, items, opts = {}) {
     wake();
     if (solo.dangXem) {
       const q = { ArrowLeft: [-.18, 0], ArrowRight: [.18, 0], ArrowUp: [0, -.16], ArrowDown: [0, .16] }[e.key];
-      if (q) { e.preventDefault(); solo.quay(...q); } else if (e.key === 'Escape') { e.preventDefault(); raRieng(); }
+      if (q) { e.preventDefault(); solo.quay(...q); } else if (e.key === 'Escape') { e.preventDefault(); veHoSo(); }
       return;
     }
     const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -1084,7 +1099,8 @@ export function mount(root, items, opts = {}) {
   function frameFree(snap) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     viewTo.x = 0; viewTo.y = w < h ? h * (walk ? 0.06 : 0.1) : 0; viewTo.z = 1;
-    if (!ui.card.hidden) {
+    if (solo.dangXem) viewTo.y = 0;   // xem riêng: bảng hồ sơ đã lắng đi, cây đứng giữa màn hình
+    else if (!ui.card.hidden) {
       // Đo hộp bố cục (offset*), không đo hộp đang trượt vào (transform của hoạt ảnh m-rise): số đúng ngay từ đầu
       const c = { left: canvas.offsetLeft, top: canvas.offsetTop }, r = { left: ui.card.offsetLeft, top: ui.card.offsetTop };
       if (side) viewTo.x = w / 2 - side.A;
@@ -1132,7 +1148,11 @@ export function mount(root, items, opts = {}) {
     // Quán tính giống nhau trên màn 60 Hz hay 120 Hz
     controls.dampingFactor = 1 - Math.pow(1 - DAMP, dt * 60);
     // Khi đi dọc vòng, OrbitControls tạm nghỉ: máy quay tự hướng về điểm nhìn (kể cả trong lúc bay vào / bay ra)
-    if (walk) { if (dirty) camera.lookAt(controls.target); }
+    // Vừa rời chỗ xem riêng (ngang tầm mắt): giới hạn góc thấp trở lại dần theo máy quay, không giật
+    const thap = Math.acos(THREE.MathUtils.clamp((camera.position.y - controls.target.y) / (camera.position.distanceTo(controls.target) || 1), -1, 1));
+    controls.maxPolarAngle = solo.dangXem ? Math.PI : Math.max(MAX_PHI, Math.min(controls.maxPolarAngle, thap + 1e-4));
+    if (solo.dangXem && !anim) { /* xem-rieng.js giữ máy quay */ }
+    else if (walk) { if (dirty) camera.lookAt(controls.target); }
     else if (controls.update(dt)) dirty = true;
     if (dirty) { dirty = false; solo.ve(); }
   }
@@ -1214,7 +1234,8 @@ export function mount(root, items, opts = {}) {
 
   const api = {
     show() { if (visible) return; visible = true; lastT = 0; idleAt = performance.now(); resize(); begin(); dirty = true; raf = requestAnimationFrame(loop); },
-    hide() { visible = false; cho = null; solo.boNgay(); cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; setSound(false); },
+    hide() { visible = false; cho = null;
+      if (solo.dangXem) { stopAnim(); camera.position.copy(veRieng.cam); controls.target.copy(veRieng.target); fovTo = veRieng.fov; setFov(fovTo); restPose = null; } solo.boNgay(); frameFree(true); cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; setSound(false); },
     // Dữ liệu mới từ Google Sheets: pháp khí mới mọc lên, mô hình mới được tải, phần còn lại giữ nguyên
     update(data) {
       const sig = a => a.map(d => [d.n, d.name, d.the, d.model, d.giai, d.ung, d.ke, hasSpin(d)].join('|')).sort().join('\n');

@@ -1,10 +1,11 @@
 /* La Quán Tiêu · Phòng 3D: xem riêng một cây tiêu, ngay trong phòng.
-   Không mở khung hay hộp nào: cây rời chỗ đứng, bay tới trước mắt; phòng lắng tối phía sau. Kéo ngang để xoay, kéo dọc để lật tới
-   miệng hoặc đáy và nhìn suốt lòng ống; thôi xem thì cây bay về đúng chỗ cũ.
-   Phòng vẽ trước (không có cây này), rồi tới lớp tối, rồi tới cây bằng máy quay riêng (góc nhìn hẹp dần để nhìn sâu được vào lòng ống).
-   Lúc e = 0 tư thế của cây trên màn hình trùng khít chỗ nó đang đứng trong phòng, nên đi và về đều liền mạch. */
+   Cây đứng yên tại chỗ, người xem đi tới: máy quay hạ ngang tầm mắt, bước tới trước mặt cây; phòng lắng tối, chỉ còn cây sáng.
+   Kéo ngang là đi vòng quanh cây; kéo xuống là vòng lên trên, cúi nhìn vào miệng; kéo lên là nhìn từ dưới vào đáy, suốt lòng ống.
+   Phòng luôn xoay cùng một góc với cây nên cây không bao giờ rời chỗ đứng.
+   Phòng vẽ trước (không có cây này), rồi tới lớp tối, rồi tới cây bằng máy quay riêng: góc nhìn hẹp hơn để nhìn sâu được vào lòng ống,
+   và tới gần được miệng ống. kp là mức chuyển từ máy quay của phòng (0: trùng khít) sang máy quay riêng (1). */
 import * as THREE from './vendor/three/three.module.min.js';
-import { SANG, gocDung, longOng, vatLieu, anhDau } from './long-ong.js?v=20261228f';
+import { SANG, gocDung, longOng, vatLieu, anhDau } from './long-ong.js?v=20261228g';
 
 const FOV = 16, NGANG = Math.PI / 2, LOP = 1, Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const kep = (v, a, b) => Math.min(b, Math.max(a, v)), em = t => (1 - Math.cos(Math.PI * t)) / 2;
@@ -59,7 +60,7 @@ function moNet(o, ve) {   // ảnh nét của hai mặt cắt: chỉ mở khi xe
   }))).catch(e => console.warn('Không mở được ảnh mặt cắt', e));
 }
 
-/* p: { renderer, scene, camera, controls, canvas, reduce, nen: màu nền (THREE.Color), lay(n) → { m, chan, cao, h } hoặc null, dangBay(), ve(), doi(trạng thái) } */
+/* p: { renderer, scene, camera, controls, canvas, reduce, nen: màu nền (THREE.Color), lay(n) → { m, chan, cao, h } hoặc null, dangBay(), ve(), doi(trạng thái) }; e: phòng tối tới đâu */
 export function tao(p) {
   const { renderer, scene, camera, controls, canvas, reduce } = p, cam = new THREE.PerspectiveCamera(FOV, 1, .05, 60); cam.layers.set(LOP);
   scene.traverse(o => { if (o.isLight) o.layers.enable(LOP); });
@@ -67,12 +68,12 @@ export function tao(p) {
   const man = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: toi, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `uniform float e, tl; uniform vec3 nen; varying vec2 vP;
-void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * mix(.8, .96, smoothstep(.1, 1.3, r)));
+void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * mix(.7, .95, smoothstep(.15, 1.25, r)));
   #include <colorspace_fragment>
 }` }));
   man.frustumCulled = false; man.renderOrder = -10; man.layers.set(LOP); man.visible = false; scene.add(man);
 
-  let s = null;   // { n, o, e, huong: 1 đang tới / -1 đang về, yaw, pitch, gan, vYaw, bay, dau, goc: tư thế máy quay của phòng }
+  let s = null;   // { n, o, e, kp, huong: 1 đang tới / -1 đang về, yaw, pitch, gan, vYaw, bay, dau }
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), c = new THREE.Vector3();
   const han = d => s.o.dau[d] ? NGANG : 1;   // đầu chưa có ảnh chụp thì chỉ nghiêng để thấy
   const bay = (y1, p1, d) => { s.vYaw = 0; if (reduce) { s.yaw = y1; s.pitch = p1; s.gan = 1; s.bay = null; } else s.bay = { t: 0, d, y0: s.yaw, y1, p0: s.pitch, p1, g0: s.gan }; p.ve(); };
@@ -96,7 +97,7 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
   function ve() {
     const x = s && p.lay(s.n);
     if (!x) { renderer.render(scene, camera); return; }
-    const { m, chan, cao, h } = x, w = m.wrap, k = em(s.e), tl = canvas.clientWidth / canvas.clientHeight, S = m.scale;
+    const { m, chan, cao, h } = x, w = m.wrap, ke = em(s.e), k = em(s.kp), tl = canvas.clientWidth / canvas.clientHeight, S = m.scale;
     const cu = { p: w.position.clone(), q: w.quaternion.clone() };
     w.visible = false; renderer.render(scene, camera); w.visible = true;
     // Chỗ đang đứng trong phòng, tính theo màn hình: độ lớn và vị trí
@@ -104,11 +105,12 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
     const s0 = camera.zoom / (sau * Math.tan(camera.fov * Math.PI / 360)), t = Math.tan(FOV * Math.PI / 360), C = dung(S), s1 = 1 / (-C.z * t);
     const lon = Math.pow(s0, 1 - k) * Math.pow(s1, k), f = THREE.MathUtils.lerp(camera.fov, FOV, k), tf = Math.tan(f * Math.PI / 360), D = 1 / (lon * tf);
     const nx = THREE.MathUtils.lerp(nd.x * tl, C.x * s1, k), ny = THREE.MathUtils.lerp(nd.y, C.y * s1, k);
+    s.hinh = [nx, ny, lon * cao];   // chỗ và độ lớn của cây trên màn hình
     const Q = camera.quaternion.clone().invert().slerp(q, k);
     cam.position.copy(camera.position); cam.quaternion.copy(camera.quaternion); cam.fov = f; cam.aspect = tl; cam.near = Math.max(.02, (D - cao) * .4); cam.far = D + cao * 2; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     w.quaternion.copy(camera.quaternion).multiply(Q); w.scale.setScalar(S * Math.max(1e-4, h));
     w.position.set(nx / lon, ny / lon, -D).applyQuaternion(camera.quaternion).add(camera.position).sub(v.copy(s.o.giua).multiplyScalar(S).applyQuaternion(w.quaternion));
-    s.o.u.hdSang.value = k; toi.e.value = k; toi.tl.value = tl; man.visible = true;
+    s.o.u.hdSang.value = ke; toi.e.value = ke; toi.tl.value = tl; man.visible = true;
     if (s.o.ong) { s.o.ong.visible = true; s.o.u.hdMo.value = 1; s.o.nap[0].visible = s.pitch < 0; s.o.nap[1].visible = s.pitch >= 0; s.o.nguoc.value = s.pitch < 0 ? 1 : 0; }
     const nen = scene.background; scene.background = null; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, cam); renderer.autoClear = true; scene.background = nen;
     // Trả cây về trạng thái của phòng
@@ -120,17 +122,27 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
     if (!s) return;
     if (!p.lay(s.n)) { xong(); return; }
     const e1 = s.huong > 0 ? 1 : 0;
-    if (s.e !== e1) { s.e = reduce ? e1 : kep(s.e + s.huong * dt / (s.huong > 0 ? 2.4 : 1.8), 0, 1); p.ve(); if (!s.e && s.huong < 0) { datPhong(0); xong(); return; } }
+    if (s.e !== e1) { s.e = reduce ? e1 : kep(s.e + s.huong * dt / (s.huong > 0 ? 2.6 : 1.8), 0, 1); p.ve(); }
+    // Tới nơi rồi mới đổi sang máy quay riêng (lúc đó hai hình trùng nhau); về thì trả lại ngay trong lúc lùi ra
+    const k1 = s.huong > 0 && !p.dangBay() ? 1 : s.huong > 0 ? s.kp : 0;
+    if (s.kp !== k1) { s.kp = reduce ? k1 : kep(s.kp + s.huong * dt / .8, 0, 1); p.ve(); }
+    if (s.huong < 0 && !s.e && !s.kp) { xong(); return; }
     if (s.bay) {
       const b = s.bay; b.t = Math.min(1, b.t + dt / b.d); const k = em(b.t); s.yaw = b.y0 + (b.y1 - b.y0) * k; s.pitch = b.p0 + (b.p1 - b.p0) * k; s.gan = b.g0 + (1 - b.g0) * k; if (b.t >= 1) s.bay = null; p.ve();
     } else if (s.vYaw && !tay.size) { s.yaw += s.vYaw * dt * 1000; s.vYaw *= Math.exp(-dt / .45); if (Math.abs(s.vYaw) < 2e-5) s.vYaw = 0; p.ve(); }
-    datPhong(em(s.e)); dau();
+    datPhong(); dau();
   }
-  // Phòng phía sau đưa nhẹ theo tay người xoay cây
-  function datPhong(k) {
-    if (p.dangBay()) { s.goc = null; return; }
-    if (!s.goc) s.goc = { c: camera.position.clone(), t: controls.target.clone() };
-    camera.position.copy(s.goc.c).sub(s.goc.t).applyAxisAngle(Y, -Math.sin(s.yaw) * .16 * k).add(s.goc.t); camera.lookAt(s.goc.t); camera.updateMatrixWorld();
+  // Chỗ đứng xem: ngang tầm mắt, trước mặt cây (phía hàng lỗ bấm), cây cao khoảng 4/5 màn hình
+  function choDung(n, fov) {
+    const x = p.lay(n), tl = canvas.clientWidth / canvas.clientHeight, t = Math.tan(fov * Math.PI / 360), xa = x.cao / 2 * (tl < 1 ? 1.48 : 1.28) / t;
+    return { giua: new THREE.Vector3(x.chan.x, x.chan.y - x.nhac + x.cao / 2, x.chan.z), xa, ha: tl < 1 ? .12 * xa * t : 0 };
+  }
+  // Máy quay của phòng đi vòng quanh cây cùng một góc với tay người xem
+  function datPhong() {
+    if (p.dangBay() || s.huong < 0) return;
+    const d = choDung(s.n, camera.fov);
+    camera.quaternion.setFromAxisAngle(Y, s.o.goc - s.yaw).multiply(q2.setFromAxisAngle(X, -kep(s.pitch, -1.5, 1.5)));
+    camera.position.set(0, -d.ha, d.xa).applyQuaternion(camera.quaternion).add(d.giua); controls.target.copy(d.giua); controls.target.y -= d.ha; camera.updateMatrixWorld();
   }
   function xong() { if (!s) return; const n = s.n; s = null; tay.clear(); p.ve(); p.doi({ xong: n }); }
 
@@ -139,7 +151,7 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
   const cach = () => { const [a, b] = [...tay.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const song = () => s && s.huong > 0;
   const nghe = {
-    pointerdown(e) { if (!song() || e.button) return; tay.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} s.vYaw = 0; nha = { x: e.clientX, y: e.clientY, keo: tay.size > 1 }; if (tay.size === 2) chum = cach() / s.gan; canvas.style.cursor = 'grabbing'; },
+    pointerdown(e) { if (!song() || e.button || p.dangBay()) return; tay.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} s.vYaw = 0; nha = { x: e.clientX, y: e.clientY, keo: tay.size > 1 }; if (tay.size === 2) chum = cach() / s.gan; canvas.style.cursor = 'grabbing'; },
     pointermove(e) {
       const t = song() && tay.get(e.pointerId); if (!t) return; const dx = e.clientX - t.x, dy = e.clientY - t.y;
       if (!nha.keo && Math.hypot(e.clientX - nha.x, e.clientY - nha.y) < 6) return; if (!nha.keo) { nha.keo = true; p.doi({ cham: true }); }
@@ -153,7 +165,7 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
       // Buông tay gần cuối chặng thì cây tự lật nốt, để nhìn thẳng vào lòng ống
       const a = Math.abs(s.pitch), h = han(s.pitch < 0 ? 1 : 0);
       if (a > .95 && a < h) bay(s.yaw, Math.sign(s.pitch) * h, .7); else if (a && a < .3) { const vy = s.vYaw; bay(s.yaw + vy * 450, 0, .7); } },
-    wheel(e) { if (!song()) return; e.preventDefault(); s.bay = null; s.gan = kep(s.gan * Math.exp(-kep(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160) * .0015), 1, 3.5); p.ve(); }
+    wheel(e) { if (!song()) return; e.preventDefault(); if (p.dangBay()) return; s.bay = null; s.gan = kep(s.gan * Math.exp(-kep(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160) * .0015), 1, 3.5); p.ve(); }
   };
   nghe.pointercancel = nghe.pointerup;
   for (const k in nghe) canvas.addEventListener(k, nghe[k], { passive: false });
@@ -162,19 +174,21 @@ void main(){ float r = length(vP * vec2(tl, 1.)); gl_FragColor = vec4(nen, e * m
     const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height;
     if (Math.abs(x) * r.width < Math.max(70, r.width * .08)) { if (y < .4) xem('mieng'); else if (y > .6) xem('goc'); }
   }
-  function quay(dx, dy) { if (!s) return; s.bay = null; s.yaw += dx; s.pitch = kep(s.pitch + dy, -han(1), han(0)); p.ve(); }
-  function xem(d) { if (!song()) return; p.doi({ cham: true }); bay(tron(s.yaw), d === 'mieng' ? han(0) : d === 'goc' ? -han(1) : 0, 1.8); }
+  function quay(dx, dy) { if (!song() || p.dangBay()) return; s.bay = null; s.yaw += dx; s.pitch = kep(s.pitch + dy, -han(1), han(0)); p.ve(); }
+  function xem(d) { if (!song() || p.dangBay()) return; p.doi({ cham: true }); bay(tron(s.yaw), d === 'mieng' ? han(0) : d === 'goc' ? -han(1) : 0, 1.8); }
   return {
     ve, buoc, quay, xem,
     get n() { return s ? s.n : null; }, get dangXem() { return !!song(); },
-    vao(n, o) {
+    vao(n, o) {   // trả về tư thế để máy quay của phòng đi tới
       if (s && s.n !== n) xong();
       moNet(o, p.ve);
-      if (s) s.huong = 1; else s = { n, o, e: 0, huong: 1, yaw: reduce ? 0 : -2.6, pitch: 0, gan: 1, vYaw: 0, bay: null, dau: 'than', goc: null };
-      bay(0, 0, 3.4); canvas.style.cursor = 'grab'; p.doi({ vao: n });
+      s = { n, o, e: s ? s.e : 0, kp: s ? s.kp : 0, huong: 1, yaw: 0, pitch: 0, gan: 1, vYaw: 0, bay: null, dau: 'than' };
+      canvas.style.cursor = 'grab'; p.doi({ vao: n });
+      const d = choDung(n, 35), t = d.giua.clone(); t.y -= d.ha;
+      return { target: t, cam: t.clone().add(new THREE.Vector3(Math.sin(o.goc), 0, Math.cos(o.goc)).multiplyScalar(d.xa)) };
     },
-    ra() { if (!song()) return false; s.huong = -1; tay.clear(); canvas.style.cursor = 'grab'; bay(tron(s.yaw), 0, 1.5); p.doi({ ra: s.n }); return true; },
-    boNgay() { if (s) { if (s.goc) { s.e = 0; datPhong(0); } xong(); } },
-    tt: () => s && { n: s.n, e: s.e, yaw: s.yaw, pitch: s.pitch, gan: s.gan, dau: s.dau, bay: !!s.bay || s.e !== (s.huong > 0 ? 1 : 0), suot: s.o.suot, net: s.o.u.hdNet.value.toArray() }
+    ra() { if (!song()) return false; s.huong = -1; s.bay = null; s.vYaw = 0; tay.clear(); canvas.style.cursor = 'grab'; p.ve(); p.doi({ ra: s.n }); return true; },
+    boNgay() { if (s) xong(); },
+    tt: () => s && { n: s.n, e: s.e, kp: s.kp, yaw: s.yaw, pitch: s.pitch, gan: s.gan, dau: s.dau, hinh: s.hinh, bay: !!s.bay || s.huong < 0 || s.e < 1 || s.kp < 1, suot: s.o.suot, net: s.o.u.hdNet.value.toArray() }
   };
 }
