@@ -59,7 +59,7 @@ async function xoay(browser) {
     const t = `xoay[${vp.name}, ${motion}]: `, page = await open(browser, vp, { reducedMotion: motion });
     await page.route(/docs\.google\.com/, r => r.abort());
     await page.route(/fake-img/, r => r.fulfill({ contentType: 'image/png', body: PNG }));
-    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
+    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.find(r=>+r[12]===66)[9]='${BASE}assets/360/066/mo-hinh.glb';window.TIEU_SNAPSHOT.find(r=>+r[12]===45)[9]='';window.TIEU_SNAPSHOT.find(r=>+r[12]===104)[9]='${BASE}assets/360/104/mo-hinh.glb';window.TIEU_SPIN=${JSON.stringify(spin)};` }));
     await page.goto(BASE + '?test3d#khong-gian-3d');
     await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
     if (motion === 'no-preference') {
@@ -83,6 +83,22 @@ async function xoay(browser) {
     ok(t + 'Esc chỉ đóng hộp xoay, trở lại đúng nút', await page.evaluate(() => !document.querySelector('.g3d-360[open]') && !document.querySelector('.g3d-card').hidden && document.activeElement.matches('[data-spin]')), '');
     await page.click('.g3d-card [data-spin]'); await page.evaluate(() => { location.hash = '#danh-muc'; }); await page.waitForTimeout(500);
     ok(t + 'rời phòng thì hộp xoay đóng', !(await page.$('.g3d-360[open]')), '');
+    // Xem riêng một cây: mô hình xoay, lật được; nhìn từ hai đầu thấy suốt lòng ống
+    await page.evaluate(() => { location.hash = '#khong-gian-3d'; }); await page.waitForTimeout(500); await settle(page); await focus(104);
+    ok(t + 'cây có mô hình: nút "Xem riêng cây này"', (await page.textContent('.g3d-card [data-spin]')) === 'Xem riêng cây này', '');
+    const mo = async () => { await page.click('.g3d-card [data-spin]'); await page.waitForSelector('.g3d-360 .tieu3d.ok', { timeout: 45000 }); await page.waitForTimeout(600); };
+    await mo(); await page.screenshot({ path: path.join(SHOTS, `rieng-${vp.name}-than.png`) });
+    for (const [dau, ten] of [['mieng', 'miệng'], ['goc', 'đáy']]) {
+      await page.click(`.g3d-360 [data-dau=${dau}]`); await page.waitForTimeout(2500);
+      const r = await (await page.$('.g3d-360 .t3-khung canvas')).boundingBox(), hinh = (await page.screenshot({ clip: { x: r.x + r.width / 2 - 60, y: r.y + r.height / 2 - 60, width: 120, height: 120 } })).toString('base64');
+      const d = await page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 120, 120); const p = x.getImageData(0, 0, 120, 120).data; let s = 0, t = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 200) s++; if (p[i] < 60) t++; } return [s, t]; }, hinh);
+      ok(t + 'xem riêng, từ ' + ten + ': thấy suốt lòng ống', d[0] > 15 && d[0] < 5000 && d[1] > 1500, d.join(' sáng / ') + ' tối');
+      await page.screenshot({ path: path.join(SHOTS, `rieng-${vp.name}-${dau}.png`) });
+    }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    ok(t + 'Esc: đóng xem riêng, gỡ khung 3D, hồ sơ trong phòng vẫn mở', await page.evaluate(() => !document.querySelector('.g3d-360[open]') && !document.querySelector('.t3-khung') && !document.querySelector('.g3d-card').hidden && document.activeElement.matches('[data-spin]')), '');
+    await mo(); await page.evaluate(() => { location.hash = '#phap-khi-104'; }); await page.waitForSelector('#stage .tieu3d.ok', { timeout: 45000 }); await page.waitForTimeout(400);
+    ok(t + 'từ xem riêng sang hồ sơ cây đó: khung 3D vẫn chạy', await page.evaluate(() => !document.querySelector('.g3d-360[open]') && document.querySelectorAll('.t3-khung canvas').length === 1), '');
     ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
     await page.close();
   }

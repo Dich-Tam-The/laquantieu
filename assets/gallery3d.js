@@ -138,6 +138,7 @@ export function mount(root, items, opts = {}) {
   let list = [], pos = [], world = new THREE.Group(); scene.add(world);
   let rods, proxies, bases, pools, hall = -1, hover = -1, sel = -1;
   const hasSpin = d => !!(opts.onSpin && d.spin && d.spin.length);   // có chuỗi ảnh xoay (trang Anh360)
+  const rieng = d => !!(opts.onSpin && opts.rieng && opts.rieng(d.model));   // mô hình xoay, lật được trong hộp xem riêng
   let models = new Map();                   // số hiệu → { wrap, scale, i }
   const known = new Set();                  // số hiệu đã có mặt (để chỉ pháp khí MỚI mới mọc lên khi cập nhật)
   // Trạng thái từng trụ: hiện tại (cur) và đích (tgt); lịch thay đổi (plan) để tạo nhịp
@@ -724,7 +725,7 @@ export function mount(root, items, opts = {}) {
       <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span><button type="button" class="g3d-close" data-close aria-label="Đóng hồ sơ" title="Đóng hồ sơ">×</button></div>
       <h2>${esc(d.name)}</h2>${d.the ? `<p class="g3d-the">${esc(d.the)}</p>` : ''}
       <div class="g3d-body">${body}</div>
-      ${hasSpin(d) ? '<button type="button" class="g3d-spin" data-spin aria-haspopup="dialog">Xoay 360°</button>' : ''}
+      ${hasSpin(d) || rieng(d) ? `<button type="button" class="g3d-spin" data-spin aria-haspopup="dialog">${rieng(d) ? 'Xem riêng cây này' : 'Xoay 360°'}</button>` : ''}
       <div class="g3d-act"><button type="button" class="g3d-more" data-expand aria-expanded="${open}">${open ? 'Thu gọn' : 'Đọc hồ sơ'}</button><a class="go" href="${esc(d.href)}">Xem hồ sơ đầy đủ</a></div>`;
     ui.card.classList.remove('in'); void ui.card.offsetWidth; ui.card.classList.add('in');
     layoutCard();
