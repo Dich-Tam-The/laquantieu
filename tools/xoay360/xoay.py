@@ -269,7 +269,9 @@ if ANH:
             KHE = [v if o else khe(im, (int(p - h_ / 150), int(p + h_ / 150)), kieu) for v, o, im, p in zip(KHE, ok, thang, doan)]; tv = [np.median([v[c] for v in KHE if v[1]]) for c in (2, 4, 5)]
             KHE = [v if v[1] else (0, int(p), tv[0], 0, *tv[1:]) for v, p in zip(KHE, doan)]; ro_ = np.median([v[0] for v in KHE])
             print('theo vòng xoay: đúng', int(ok.sum()), 'ảnh, dò lại', [i + 1 for i in range(N) if not ok[i]], '->', [v[1] for v in KHE])
-            if ro_ > (.4, .85, .4)[kieu] and la_de(thang, KHE, 9 if kieu == 2 else ro_): break
+            # ảnh thiếu sáng làm đường bóng nhạt đi: hơi mờ mà vẫn khớp vòng xoay ở đa số ảnh, bên dưới lại đúng là đế rộng, thì vẫn nhận
+            mo_ = kieu == 0 and ro_ > .3 and ok.sum() >= N * 3 // 4
+            if (ro_ > (.4, .85, .4)[kieu] or mo_) and la_de(thang, KHE, 9 if kieu == 2 else ro_): break
             KHE = None
         if KHE:
             Y_ = int(np.median([v[1] for v in KHE]))
