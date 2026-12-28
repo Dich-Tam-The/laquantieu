@@ -407,7 +407,7 @@ async function media(browser) {
   await page.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(rows)};window.TIEU_SPIN=${JSON.stringify(spin)};` }));
   // Mô hình của máy dựng: tệp thật trong repo; số 12 trỏ tới tệp hỏng
   const G = 'https://dich-tam-the.github.io/laquantieu/assets/360/';
-  row(194)[9] = G + '194/mo-hinh.glb?v=bec5fef6aa6'; row(12)[9] = G + '012/mo-hinh.glb'; spin[12] = spin[1];
+  row(194)[9] = G + '194/mo-hinh.glb?v=bec5fef6aa6'; row(194)[7] = `http://127.0.0.1:${port}/fake-img-1.webp https://drive.google.com/file/d/FAKEMIENG/view https://drive.google.com/file/d/FAKEGOC/view`; row(12)[9] = G + '012/mo-hinh.glb'; spin[12] = spin[1];
   await page.ctx.route(/laquantieu\/assets\/360\/\d+\/mo-hinh\.glb/, r => { const f = path.join(__dirname, '..', 'assets/360', r.request().url().match(/360\/(\d+)/)[1], 'mo-hinh.glb'); r.fulfill({ body: fs.existsSync(f) ? fs.readFileSync(f) : 'hỏng', contentType: 'model/gltf-binary', headers: { 'access-control-allow-origin': '*' } }); });
   const muc = () => page.$$eval('#v-detail dt', x => x.map(e => e.textContent).join('|'));
   await go(page, '#phap-khi-010', 900);
@@ -441,6 +441,7 @@ async function media(browser) {
   await go(page, '#phap-khi-194', 500); await page.waitForSelector('.tieu3d.ok', { timeout: 20000 });
   const dau = () => page.$eval('.t3-dau [aria-pressed=true]', b => b.dataset.dau), k3 = await page.$eval('.t3-khung', e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, h: r.height }; });
   ok(t + 'mô hình 3D thay cho ảnh xoay, chỉ một ô 360°', (await page.$$('.thumbs .t360')).length <= 1 && !(await page.$('#stage model-viewer, #stage .spin')) && (await dau()) === 'than', '');
+  ok(t + 'có mô hình: ảnh chụp hai đầu không hiện riêng', (await page.$$(SEL.thumbs)).length === 2 && !/FAKEMIENG|FAKEGOC/.test(await page.innerHTML('#v-detail')), (await page.$$(SEL.thumbs)).length);
   const lat = async s => { await page.mouse.move(k3.x, k3.y); await page.mouse.down(); await page.mouse.move(k3.x, k3.y + s * k3.h * .45, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500); return dau(); };
   const l1 = await lat(1), l2 = await lat(-1), l3 = await lat(-1);
   ok(t + 'kéo xuống thấy miệng, kéo lên về thân rồi tới đáy', l1 === 'mieng' && l2 === 'than' && l3 === 'goc', [l1, l2, l3].join(' → '));

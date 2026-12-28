@@ -285,9 +285,11 @@ function tieu3dView(st,d,url,title){
 function renderDetail(n){
   const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
-  const items=links(d.anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
   // Ảnh xoay 360° đặt lên đầu: đây là cách xem hiện vật đầy đủ nhất
   const v=links(d.v360)[0]||'';
+  // Cây đã có mô hình lật xem được miệng, đáy: ảnh chụp hai đầu (link Drive script thêm vào cột J) không hiện riêng nữa
+  const anh=links(d.anh),may=laTieu3d(v)?anh.filter(u=>!driveId(u)):anh;
+  const items=(may.length?may:anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
   if(laTieu3d(v))items.unshift({k:'x3d',u:v,t:'Xoay mọi phía'});
   else if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
   if(v&&!laTieu3d(v))items.push({k:'v360',u:v,t:'Góc nhìn 360°'});

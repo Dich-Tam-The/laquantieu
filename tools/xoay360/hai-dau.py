@@ -4,6 +4,7 @@
 
 cx,cy,rx,ry: bầu dục phỏng chừng quanh viền ngoài (điểm ảnh); script tự dò viền thật ở gần đó.
 độ: hướng trên ảnh (0 = phải, 90 = trên) nằm thẳng hàng lỗ bấm; ở miệng là phía có khuyết thổi.
+Bóng đèn trong lòng ống và vệt loá trên mặt tre tự khử; còn sót thì thêm --dom, --can.
 Mặt cắt nắn tròn theo viền rồi ghi vào hai chỗ của mô hình: ảnh vân chung 512 px (Phòng 3D dùng) và bản 1024 px để riêng
 trong extras.haiDau: chỉ khung xem ở trang hồ sơ (assets/tieu3d.js) đọc, Phòng 3D không tốn thêm bộ nhớ hình.
 """
@@ -32,6 +33,69 @@ def do_vien(A, cx, cy, rx, ry):
     for i in range(len(D) - 1, 0, -1): v[i - 1] = np.clip(B[i][v[i]], 0, n - 1)
     q = e * k[v[NT:2 * NT]]; return np.convolve(np.r_[q[-3:], q, q[:3]], np.ones(7) / 7, 'valid')
 
+LUM = np.array([.2126, .7152, .0722])
+def mo(v, k):   # làm mờ một lớp số thực: ba lượt trung bình trượt, gần như Gauss
+    r = max(1, round((np.sqrt(4 * k * k + 1) - 1) / 2)); v = np.asarray(v, np.float64)
+    for _ in range(3):
+        for ax in (0, 1):
+            w = np.moveaxis(v, ax, 0); c = np.cumsum(np.concatenate([np.repeat(w[:1], r + 1, 0), w, np.repeat(w[-1:], r, 0)]), 0); v = np.moveaxis((c[2 * r + 1:] - c[:-2 * r - 1]) / (2 * r + 1), 0, ax)
+    return v
+def co_gian(v, n): return np.asarray(Image.fromarray(v.astype(np.float32)).resize((n, n), Image.BILINEAR))
+def lap(a, m):
+    """Lấp chỗ m bằng màu xung quanh, từ gần tới xa."""
+    ra = a.copy(); con = m.copy(); g = (~m).astype(np.float32)
+    for k in (3, 6, 12, 24, 48, 96):
+        w = mo(g, k); q = np.stack([mo(a[..., c] * g, k) for c in range(3)], 2) / np.maximum(w, 1e-6)[..., None]; du = con & (w > (.15 if k < 96 else 1e-6)); ra[du] = q[du]; con &= ~du
+    w = np.clip(mo(m.astype(np.float32), 2) * 1.6, 0, 1)[..., None]; return a * (1 - w) + ra * w
+
+def khu_bong(im, can=False, dom=()):
+    """Bỏ bóng đèn trên mặt cắt đã nắn tròn: đốm sáng lơ lửng trong lòng ống, vệt loá trắng xanh trên mặt tre.
+    can: san đều vệt sáng rộng (chỉ khi mặt cắt không có mặt vát sáng thật). dom: các đốm chỉ tay, (x, y, r) theo phần của cạnh ảnh."""
+    a = (np.asarray(im) / 255.) ** 2.2; n = 256; y, x = np.mgrid[0:n, 0:n]; p = np.hypot(x - n / 2 + .5, y - n / 2 + .5) / (n / 2)
+    # 1. Lòng ống: ánh sáng thật chỉ tắt dần từ miệng vào. Chỗ nào phải băng qua khoảng tối mới tới được thì là bóng đèn: hạ xuống bằng khoảng tối đó
+    Y = co_gian(mo(a @ LUM, 2), n); vanh = np.median(Y[(p > .72) & (p < .92)]); s = np.where(p > .85, Y, 0)
+    while True:
+        t = np.asarray(Image.fromarray(s.astype(np.float32)).filter(ImageFilter.MaxFilter(3))); t = np.maximum(s, np.minimum(np.where(t < vanh * .3, t * .93, t), Y))   # càng vào sâu càng tối, nên đốm dính sát thành ống cũng tắt
+        if np.abs(t - s).max() < 1e-6: break
+        s = t
+    toi = s < vanh * .3; long_ = np.zeros((n, n), bool); long_[p < .12] = toi[p < .12]
+    while True:   # phần tối liền với giữa ảnh
+        t = (np.asarray(Image.fromarray((long_ * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3))) > 0) & toi
+        if (t == long_).all(): break
+        long_ = t
+    k = np.where(long_, np.minimum(1, (s + 2e-4) / (Y + 2e-4)), 1); a = a * np.clip(co_gian(mo(k, 1.2), TO), 0, 1)[..., None]
+    L = co_gian(long_.astype(np.float32), TO) > .3; yy, xx = np.mgrid[0:TO, 0:TO] / TO; m = np.zeros((TO, TO), bool)
+    for u, v, q in dom:   # trong lòng ống thì tắt đi, trên mặt tre thì lấp bằng màu quanh đó
+        d = np.hypot(xx - u, yy - v)
+        if L[d < q].mean() > .25: a = a * (1 - .93 * np.clip((q - d) / (q * .35), 0, 1))[..., None]
+        else: m |= d < q
+    if m.any(): a = lap(a, m)
+    # 2. Mặt tre: loá đèn vừa sáng hơn vừa nhạt màu hơn mặt tre cùng vòng
+    P = np.hypot(xx - .5, yy - .5) * 2; Y = a @ LUM; Ym = mo(Y, 2); am = (mo(a[..., 0], 2) - mo(a[..., 2], 2)) / (mo(a[..., 0], 2) + .004); m = np.zeros((TO, TO), bool); nen = np.ones((TO, TO))
+    for r0 in np.arange(.2, 1.02, .04):
+        v = (P >= r0) & (P < r0 + .04); d = v & ~L & (P < 1)
+        if d.sum() < 500: continue
+        yr, ar = np.median(Ym[d]), np.median(am[d]); m |= v & ~L & (Ym > yr * 1.15 + .004) & (am < ar * .72); nen[v] = yr
+    m = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(13))) > 0
+    m &= ~L; gan = np.clip(mo(m, 8) * 6, 0, 1)[..., None]; a = a * (1 - gan) + lap(a, m | (P > .975)) * gan   # không lấy màu nền ngoài viền để vá
+    if can:
+        w = (~L & (P < 1)).astype(np.float32); t = mo((a @ LUM) * w, 28) / np.maximum(mo(w, 28), 1e-3) / np.maximum(mo(nen, 14), 1e-4); a = np.where(L[..., None], a, a * ((1.12 / np.maximum(t, 1.12)) ** .85)[..., None])
+    return Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255).round().astype('uint8'))
+
+def vien_den(im):
+    """Mép miệng trên vân thân: chỗ lấy nhầm nền đen thì kéo màu tre ngay dưới lên."""
+    a = np.asarray(im).copy(); t = a[:70].max(2) < 14; den = np.logical_and.accumulate(np.asarray(Image.fromarray((t * 255).astype('uint8')).filter(ImageFilter.MaxFilter(7))) > 0, 0).sum(0)
+    for x in np.where((den > 0) & (den < 60))[0]: a[:den[x] + 3, x] = a[den[x] + 3, x]
+    print('mép miệng lấp', int((den > 0).sum()), 'cột'); return Image.fromarray(a)
+
+def am_lai(a, ref=None):
+    """Bỏ ánh xanh tím hắt lên thân tre vàng (a tuyến tính): giữ độ sáng, đưa sắc về màu ấm của chính cây đó."""
+    R_ = a[..., 0] + 1e-5; g, b, Y = a[..., 1] / R_, a[..., 2] / R_, a @ LUM
+    if ref is None: v = Y > .01; ref = np.percentile(g[v], 55), np.percentile(b[v], 40)
+    x = np.clip((b - ref[1]) / .05, 0, 1); x = np.maximum(x, np.clip(mo(x, 2) * 1.5, 0, 1)); o = np.stack([R_, R_ * np.clip(g, ref[0] * .85, ref[0]), R_ * np.minimum(b, ref[1])], 2)
+    Yo = np.where(b > ref[1] + .08, np.minimum(Y, mo(Y, 10)), Y); o = o * (Yo / (o @ LUM + 1e-6))[..., None]; x = (x * np.clip((Y - .004) / .008, 0, 1))[..., None]   # chữ mực để yên
+    return a * (1 - x) + o * x, ref
+
 def nan(arg):
     """Mặt cắt nắn tròn TO x TO, hướng lỗ bấm lên trên; kèm ảnh cắt để xem lại viền."""
     f, *v = arg.rsplit(',', 5); cx, cy, rx, ry, do = map(float, v); im = ImageOps.exif_transpose(Image.open(f)).convert('RGB')
@@ -45,7 +109,7 @@ def nan(arg):
     for s in np.linspace(-1, 1, 3): z[np.clip(cy - (q + s) * np.sin(t), 0, im.height - 1).astype(int), np.clip(cx + (q + s) * np.cos(t), 0, im.width - 1).astype(int)] = [0, 255, 255]
     return ra, Image.fromarray(z)
 
-def ghi(f, so, mat, sang=2.4, huong=None):
+def ghi(f, so, mat, sang=2.4, huong=None, am=False):
     """mat: {'mieng': ảnh nắn, 'goc': ảnh nắn}; đầu nào không có thì giữ như cũ."""
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); B = b[28 + n:]
     raw = lambda i: B[js['bufferViews'][i].get('byteOffset', 0):][:js['bufferViews'][i]['byteLength']]
@@ -54,6 +118,9 @@ def ghi(f, so, mat, sang=2.4, huong=None):
     than = ROW * VONG; assert len(P) == than + 8 * VONG, 'không phải mô hình do mo-hinh.py tạo ra'
     cu = Image.open(io.BytesIO(raw(js['images'][0]['bufferView']))); W, H = cu.size; co = H > THAN + O; Hm = THAN + NHO + O
     tam = Image.new('RGB', (W, Hm)); tam.paste(cu.crop((0, 0, W, THAN + NHO * co)), (0, 0)); tam.paste(cu.crop((0, H - O, W, H)), (0, Hm - O))
+    tren = vien_den(tam.crop((0, 0, W, THAN)))
+    if am: tren = Image.fromarray((np.clip(am_lai((np.asarray(tren) / 255.) ** 2.2)[0], 0, 1) ** (1 / 2.2) * 255).round().astype('uint8'))
+    tam.paste(tren, (0, 0))
     if not co: y = UV[:, 1] * H; UV[:, 1] = np.where(y > THAN, y + NHO, y) / Hm
     huong = np.radians(huong if huong is not None else ((so - 1) % 50) * 7.2 if 1 <= so <= 150 else 0)   # như mo-hinh.py: hàng lỗ bấm quay về hướng này
     ex = js.setdefault('extras', {}).setdefault('haiDau', {}); moi = {}
@@ -80,10 +147,13 @@ def ghi(f, so, mat, sang=2.4, huong=None):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
-    ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default=''); ap.add_argument('--xem', default='', help='ghi ảnh viền đã dò và mặt cắt đã nắn để xem lại'); ap.add_argument('--sang', type=float, default=2.4); a = ap.parse_args()
-    kq = {t: nan(v) for t, v in (('mieng', a.mieng), ('goc', a.goc)) if v}
+    ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default=''); ap.add_argument('--xem', default='', help='ghi ảnh viền đã dò và mặt cắt đã nắn để xem lại'); ap.add_argument('--sang', type=float, default=2.4)
+    ap.add_argument('--can', default='', help='mieng, goc hoặc mieng,goc: san đều vệt sáng rộng trên mặt cắt'); ap.add_argument('--dom', action='append', default=[], help='mieng:x,y,r: chỉ tay một đốm loá, theo phần của cạnh ảnh đã nắn')
+    ap.add_argument('--am', action='store_true', help='thân bị ánh xanh tím hắt vào: đưa về màu ấm'); a = ap.parse_args()
+    dom = {t: [tuple(map(float, d.split(':')[1].split(','))) for d in a.dom if d.startswith(t)] for t in ('mieng', 'goc')}
+    kq = {t: (lambda z: (khu_bong(z[0], t in a.can, dom[t]), z[1]))(nan(v)) for t, v in (('mieng', a.mieng), ('goc', a.goc)) if v}
     if a.xem and kq:
         W = Image.new('RGB', (800, 400 * len(kq)))
         for i, (ra, vien) in enumerate(kq.values()): W.paste(vien.resize((400, 400)), (0, 400 * i)); W.paste(ra.resize((400, 400)), (400, 400 * i))
         W.save(a.xem)
-    if kq: ghi(f'{a.ra}/{a.so:03d}/mo-hinh.glb', a.so, {t: v[0] for t, v in kq.items()}, a.sang)
+    if kq: ghi(f'{a.ra}/{a.so:03d}/mo-hinh.glb', a.so, {t: v[0] for t, v in kq.items()}, a.sang, am=a.am)
