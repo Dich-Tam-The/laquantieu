@@ -17,6 +17,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
+import { tao as taoRieng, chuanBi, boDi } from './xem-rieng.js?v=20261228f';
 
 // Bảng màu Sacred Zen: nền, gỗ tối, đồng cổ, vàng ấm, ngà ấm. Không neon, không ánh trắng lạnh.
 // Bản 24/12/2026: cùng màu với toàn web. Nền đúng --bg #0D0E0A; đá, tường và ánh sáng là vàng hổ phách đậm, không ngả xanh (25/12/2026).
@@ -91,7 +92,7 @@ export function mount(root, items, opts = {}) {
     card: root.querySelector('.g3d-card'), tag: root.querySelector('.g3d-tag'),
     halls: root.querySelector('.g3d-halls'), find: root.querySelector('.g3d-find input'), fail: root.querySelector('.g3d-fail'),
     tools: root.querySelector('.g3d-tools'), bar: root.querySelector('.g3d-bar'), walk: root.querySelector('.g3d-walk'), open: root.querySelector('[data-walk-open]'),
-    tint: root.querySelector('.g3d-tint'), pos: root.querySelector('.g3d-pos'), prog: root.querySelector('.g3d-prog')
+    tint: root.querySelector('.g3d-tint'), rieng: root.querySelector('.g3d-rieng'), pos: root.querySelector('.g3d-pos'), prog: root.querySelector('.g3d-prog')
   };
   const act = a => ui.bar.querySelector(`[data-act="${a}"]`);
 
@@ -137,8 +138,9 @@ export function mount(root, items, opts = {}) {
   /* ---------- Bố cục ---------- */
   let list = [], pos = [], world = new THREE.Group(); scene.add(world);
   let rods, proxies, bases, pools, hall = -1, hover = -1, sel = -1;
+  const hong = new Set();                   // link mô hình hỏng: không thử lại mãi
   const hasSpin = d => !!(opts.onSpin && d.spin && d.spin.length);   // có chuỗi ảnh xoay (trang Anh360)
-  const rieng = d => !!(opts.onSpin && opts.rieng && opts.rieng(d.model));   // mô hình xoay, lật được trong hộp xem riêng
+  const rieng = d => !!(opts.rieng && !hong.has(d.model) && opts.rieng(d.model));   // mô hình của máy dựng: xem riêng được
   let models = new Map();                   // số hiệu → { wrap, scale, i }
   const known = new Set();                  // số hiệu đã có mặt (để chỉ pháp khí MỚI mới mọc lên khi cập nhật)
   // Trạng thái từng trụ: hiện tại (cur) và đích (tgt); lịch thay đổi (plan) để tạo nhịp
@@ -325,7 +327,7 @@ export function mount(root, items, opts = {}) {
     world.clear(); plan = [];
     list = data.slice().sort((a, b) => a.n - b.n);
     const L = layout(list); pos = list.map(d => { const q = L.get(d.n); return new THREE.Vector3(q.x, d.n === 0 ? 0.3 : 0, q.z); });
-    for (const [n, m] of models) { const d = list.find(x => x.n === n); if (!d || d.model !== m.url) models.delete(n); }
+    for (const [n, m] of models) { const d = list.find(x => x.n === n); if (!d || d.model !== m.url) { models.delete(n); boDi(m.rieng); } }
     const rings = Math.min(RINGS, Math.max(1, ...list.map(d => ringOf(d) + 1)));
     rFar = Math.max(R0 + (rings - 1) * GAP, ...pos.map(p => Math.hypot(p.x, p.z)));
     const rMax = rFar;
@@ -469,6 +471,33 @@ export function mount(root, items, opts = {}) {
       o.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
     });
   }
+  /* ---------- Xem riêng một cây (xem-rieng.js) ----------
+     Vẫn ở trạng thái detail: bảng hồ sơ và các nút lắng đi, cây bay tới trước mắt. Mọi lần đổi trạng thái đều cho cây về chỗ. */
+  let cho = null;                            // bấm xem riêng khi mô hình còn đang tải: tải xong thì vào
+  const solo = taoRieng({
+    renderer, scene, camera, controls, canvas, reduce, nen: scene.background, ve: () => { dirty = true; }, dangBay: () => !!anim,
+    lay(n) { const m = models.get(n), i = m ? list.findIndex(d => d.n === n) : -1; if (i < 0 || !m.rieng) return null; const c = cur[i], p = pos[i]; return { m, cao: heightOf(list[i]), h: c.h, chan: V.set(p.x, p.y + c.lift, p.z) }; },
+    doi(x) {
+      if (x.vao != null) {
+        const d = list.find(y => y.n === x.vao), dong = (the, cls, chu) => { if (!chu) return; const e = document.createElement(the); e.className = cls; e.textContent = chu; loi.append(e); }, loi = ui.rieng.querySelector('.g3d-loi');
+        loi.replaceChildren(); dong('h2', '', d.name); dong('p', 'g3d-the', d.the); dong('p', 'g3d-ke', d.ke); loi.style.setProperty('--dong', String(d.ke || '').split('\n').length);
+        ui.rieng.hidden = false; void ui.rieng.offsetWidth; root.dataset.rieng = 'than'; ui.rieng.classList.remove('cham'); controls.enabled = false; setHover(-1); canvas.focus({ preventScroll: true });
+      }
+      if (x.dau && solo.dangXem) root.dataset.rieng = x.dau;
+      if (x.cham) ui.rieng.classList.add('cham');   // đã biết cách xoay: lời dẫn lui đi
+      if (x.ra != null || x.xong != null) { delete root.dataset.rieng; controls.enabled = !walk; }
+      if (x.xong != null) { ui.rieng.hidden = true; if (mode === 'detail' && document.activeElement === canvas) ui.card.querySelector('[data-rieng]')?.focus({ preventScroll: true }); }
+    }
+  });
+  function vaoRieng() {
+    const d = list[sel]; if (!d || mode !== 'detail' || !rieng(d)) return false; const m = models.get(d.n);
+    if (m && !m.rieng) return false;
+    if (m) { cho = null; solo.vao(d.n, m.rieng); } else cho = d.n;
+    return true;
+  }
+  const raRieng = () => { cho = null; return solo.ra(); };
+  ui.rieng.querySelector('.g3d-ve').addEventListener('click', () => { wake(); raRieng(); canvas.focus({ preventScroll: true }); });
+  ui.rieng.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); raRieng(); canvas.focus({ preventScroll: true }); } });
   const loader = new GLTFLoader(), loading = new Set();
   // Mỗi mô hình khoảng 1 MB và tốn nhiều bộ nhớ hình: chỉ giữ những cây gần chỗ đang xem, cây khác hiện trụ. Có ít mô hình thì tải hết.
   const GIU = matchMedia('(pointer: coarse)').matches ? 6 : 12;
@@ -483,14 +512,13 @@ export function mount(root, items, opts = {}) {
     if (simT - modelAt < 0.4) return; modelAt = simT;
     const giu = ganNhat(GIU + 2);   // dư hai cây để không tải rồi bỏ liên tục khi đứng giữa hai vùng
     for (const [n, m] of models) {
-      if (giu.has(n)) continue;
-      world.remove(m.wrap); models.delete(n); dirty = true;
+      if (giu.has(n) || solo.n === n) continue;
+      world.remove(m.wrap); models.delete(n); dirty = true; boDi(m.rieng);
       m.wrap.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const q of [].concat(o.material)) { if (q.map) { q.map.dispose(); if (q.map.image && q.map.image.close) q.map.image.close(); } q.dispose(); } } });
       const i = list.findIndex(d => d.n === n); if (i >= 0) { applyOne(i); rods.instanceMatrix.needsUpdate = true; }
     }
     loadModels();
   }
-  const hong = new Set();   // link hỏng: không thử lại mãi
   function loadModels() {
     const can = ganNhat(GIU);
     list.forEach((d, i) => {
@@ -507,11 +535,13 @@ export function mount(root, items, opts = {}) {
         const wrap = new THREE.Group(); wrap.add(obj);
         const b2 = new THREE.Box3().setFromObject(wrap), s2 = b2.getSize(new THREE.Vector3()), c2 = b2.getCenter(new THREE.Vector3());
         obj.position.sub(new THREE.Vector3(c2.x, b2.min.y, c2.z));
-        world.add(wrap); models.set(d.n, { wrap, url, scale: heightOf(d) / (s2.y || 1) });
+        let r = null; if (rieng(d)) try { r = chuanBi(d.n, g, wrap); } catch (e) { console.warn('Không xem riêng được pháp khí số ' + d.n, e); }
+        world.add(wrap); models.set(d.n, { wrap, url, scale: heightOf(d) / (s2.y || 1), rieng: r });
+        if (cho === d.n && sel === idx) vaoRieng();
         // Trụ thu xuống, mô hình mọc lên thay chỗ
         if (!reduce) { cur[idx].h = 0; tgt[idx].h = 0; schedule(idx, { h: 1 }, 0.15); }
         applyOne(idx); rods.instanceMatrix.needsUpdate = true; dirty = true;
-      }, undefined, e => { loading.delete(d.n + url); hong.add(url); console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e); });
+      }, undefined, e => { loading.delete(d.n + url); hong.add(url); if (list[sel] && list[sel].n === d.n) { cho = null; showCard(sel); } console.warn('Không tải được mô hình 3D của pháp khí số ' + d.n, e); });
     });
   }
 
@@ -690,6 +720,7 @@ export function mount(root, items, opts = {}) {
     placeMarker();
   }
   function setMode(m) {
+    raRieng();
     mode = m; root.dataset.state = m; controls.enabled = !walk;
     if (!walk) { shownSlot = -1; root.dataset.walk = ''; liftWalk(); } else { shownSlot = -1; showWalk(); }
     syncBar();
@@ -725,7 +756,7 @@ export function mount(root, items, opts = {}) {
       <span class="g3d-nav"><button type="button" data-step="-1" aria-label="Pháp khí trước">←</button><button type="button" data-step="1" aria-label="Pháp khí sau">→</button></span><button type="button" class="g3d-close" data-close aria-label="Đóng hồ sơ" title="Đóng hồ sơ">×</button></div>
       <h2>${esc(d.name)}</h2>${d.the ? `<p class="g3d-the">${esc(d.the)}</p>` : ''}
       <div class="g3d-body">${body}</div>
-      ${hasSpin(d) || rieng(d) ? `<button type="button" class="g3d-spin" data-spin aria-haspopup="dialog">${rieng(d) ? 'Xem riêng cây này' : 'Xoay 360°'}</button>` : ''}
+      ${hasSpin(d) || rieng(d) ? rieng(d) ? '<button type="button" class="g3d-spin" data-rieng>Xem riêng cây này</button>' : '<button type="button" class="g3d-spin" data-spin aria-haspopup="dialog">Xoay 360°</button>' : ''}
       <div class="g3d-act"><button type="button" class="g3d-more" data-expand aria-expanded="${open}">${open ? 'Thu gọn' : 'Đọc hồ sơ'}</button><a class="go" href="${esc(d.href)}">Xem hồ sơ đầy đủ</a></div>`;
     ui.card.classList.remove('in'); void ui.card.offsetWidth; ui.card.classList.add('in');
     layoutCard();
@@ -884,7 +915,7 @@ export function mount(root, items, opts = {}) {
     if (list.length) recolor(false);
   }
 
-  function wake() { idleAt = performance.now(); controls.autoRotate = false; spin = 0; if (!walk) stopAnim(); }
+  function wake() { idleAt = performance.now(); controls.autoRotate = false; spin = 0; if (!walk && !solo.dangXem) stopAnim(); }
 
   // Cuộn chuột: không nhảy theo từng nấc mà trôi dần tới khoảng cách đích.
   // Bắt sự kiện ở phần tử cha (pha bắt) để thao tác thu phóng bằng hai ngón trên màn cảm ứng vẫn do OrbitControls lo.
@@ -893,8 +924,10 @@ export function mount(root, items, opts = {}) {
   const Z = new THREE.Vector3();
   canvas.parentElement.addEventListener('wheel', e => {
     if (e.target !== canvas) return;
+    if (solo.dangXem) return;   // xem riêng: cuộn là tới gần cây (xem-rieng.js)
     e.preventDefault(); e.stopPropagation();
     idleAt = performance.now(); controls.autoRotate = false; spin = 0;
+    if (solo.dangXem) return;
     if (walk) { const now = performance.now(); if (Math.abs(e.deltaY) > 2 && now - wheelAt > 450) { wheelAt = now; walkStep(Math.sign(e.deltaY)); syncDetail(); } return; }
     stopAnim(); restPose = null;
     const dy = THREE.MathUtils.clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160);
@@ -913,11 +946,13 @@ export function mount(root, items, opts = {}) {
   // Kéo ngang khi khám phá: 90 px (chuột) hoặc 60 px (chạm) cho một ô, kéo sang trái là đi tới; thả tay thì dừng ở ô gần nhất
   let down = null;
   canvas.addEventListener('pointerdown', e => {
+    if (solo.dangXem) { idleAt = performance.now(); return; }
     down = { x: e.clientX, y: e.clientY, px: e.pointerType === 'mouse' ? 90 : 60, t: walk ? walk.t : 0, id: e.pointerId };
     if (walk) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
     wake();
   });
   canvas.addEventListener('pointermove', e => {
+    if (solo.dangXem) return;
     if (walk && down && e.pointerId === down.id && !anim) {
       const ds = (down.x - e.clientX) / down.px;
       if (Math.abs(down.x - e.clientX) > 6) { walk.t = ((down.t + ds) % PER_RING + PER_RING) % PER_RING; walk.vmax = WALK_VMAX * 2; walk.soft = false; down.moved = true; if (reduce) { walk.s = walk.t; applyWalk(); } }
@@ -932,7 +967,8 @@ export function mount(root, items, opts = {}) {
     if (walk && down.moved) { walkTo(Math.round(walk.t) % PER_RING); syncDetail(); }
     if (!moved && e.type === 'pointerup') { const i = pick(e); if (i >= 0) {
       // Khám phá: chạm cây kế bên thì đi tới cây đó; chạm cây trước mặt thì mở hồ sơ
-      if (mode === 'explore' && list[i].n !== 0 && slotOf(list[i]) !== walkSlot()) walkTo(slotOf(list[i])); else goDetail(i);
+      if (mode === 'explore' && list[i].n !== 0 && slotOf(list[i]) !== walkSlot()) walkTo(slotOf(list[i]));
+      else if (!(mode === 'detail' && i === sel && vaoRieng())) goDetail(i);   // chạm lần nữa vào cây đang mở: xem riêng
     } }
     down = null;
   };
@@ -940,6 +976,11 @@ export function mount(root, items, opts = {}) {
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('keydown', e => {
     wake();
+    if (solo.dangXem) {
+      const q = { ArrowLeft: [-.18, 0], ArrowRight: [.18, 0], ArrowUp: [0, -.16], ArrowDown: [0, .16] }[e.key];
+      if (q) { e.preventDefault(); solo.quay(...q); } else if (e.key === 'Escape') { e.preventDefault(); raRieng(); }
+      return;
+    }
     const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (k && mode === 'explore') { e.preventDefault(); walkStep(k); }
     else if (k) { e.preventDefault(); goDetail(((sel < 0 ? 0 : sel + k) + list.length) % list.length); }
@@ -952,6 +993,7 @@ export function mount(root, items, opts = {}) {
     const b = e.target.closest('[data-step]');
     if (b) { const st = b.dataset.step; wake(); goDetail((sel + +st + list.length) % list.length); if (had) ui.card.querySelector(`[data-step="${st}"]`)?.focus({ preventScroll: true }); return; }
     if (e.target.closest('[data-close]')) { wake(); goBack(); if (had) canvas.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-rieng]')) { wake(); vaoRieng(); return; }
     if (e.target.closest('[data-spin]')) { wake(); opts.onSpin(list[sel].n); return; }
     const x = e.target.closest('[data-expand]');
     if (x) { const o = recOpen = ui.card.classList.toggle('open'); x.setAttribute('aria-expanded', o); x.textContent = o ? 'Thu gọn' : 'Đọc hồ sơ'; layoutCard(); }
@@ -1080,6 +1122,7 @@ export function mount(root, items, opts = {}) {
     stepZoom(dt);
     stepView(dt);
     stepModels();
+    solo.buoc(dt);
     // Đứng yên lâu ở toàn cảnh (không chọn pháp khí nào): phòng bắt đầu xoay, tăng tốc dần trong vài giây
     const want = !reduce && !anim && mode === 'overview' && !zoomTo && now - idleAt > IDLE_MS ? SPIN : 0;
     spin += (want - spin) * (1 - Math.exp(-dt * 0.7));
@@ -1091,7 +1134,7 @@ export function mount(root, items, opts = {}) {
     // Khi đi dọc vòng, OrbitControls tạm nghỉ: máy quay tự hướng về điểm nhìn (kể cả trong lúc bay vào / bay ra)
     if (walk) { if (dirty) camera.lookAt(controls.target); }
     else if (controls.update(dt)) dirty = true;
-    if (dirty) { renderer.render(scene, camera); dirty = false; }
+    if (dirty) { dirty = false; solo.ve(); }
   }
 
   build(items, true);
@@ -1100,6 +1143,7 @@ export function mount(root, items, opts = {}) {
   if (/[?&]test3d\b/.test(location.search)) window.__g3d = {
     THREE, scene, renderer, camera, controls,
     modelNs: () => [...models.keys()],
+    rieng: () => solo.tt(),
     state: () => ({ mode: root.dataset.state, sel: sel >= 0 && list[sel] ? list[sel].n : null, cam: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, anim: !!anim, simT, tint, mixing: !!mix, viewing: Math.abs(viewTo.x - view.x) + Math.abs(viewTo.y - view.y) > 0.5,
       back: back.length, walk: walk && { k: walk.k, s: walk.s, t: walk.t, n: walk.k * PER_RING + walkSlot() + 1 } }),
     // Toạ độ màn hình (−1…1) của điểm giữa pháp khí số n theo máy quay hiện tại; z > 1 là ở sau lưng máy quay
@@ -1170,7 +1214,7 @@ export function mount(root, items, opts = {}) {
 
   const api = {
     show() { if (visible) return; visible = true; lastT = 0; idleAt = performance.now(); resize(); begin(); dirty = true; raf = requestAnimationFrame(loop); },
-    hide() { visible = false; cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; setSound(false); },
+    hide() { visible = false; cho = null; solo.boNgay(); cancelAnimationFrame(raf); setHover(-1); controls.autoRotate = false; setSound(false); },
     // Dữ liệu mới từ Google Sheets: pháp khí mới mọc lên, mô hình mới được tải, phần còn lại giữ nguyên
     update(data) {
       const sig = a => a.map(d => [d.n, d.name, d.the, d.model, d.giai, d.ung, d.ke, hasSpin(d)].join('|')).sort().join('\n');
