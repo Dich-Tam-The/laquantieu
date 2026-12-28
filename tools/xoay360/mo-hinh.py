@@ -59,13 +59,15 @@ def doc_glb(f):
         t, m = p['attributes'], js['materials'][p['material']]['pbrMetallicRoughness']
         manh.append((ac(t['POSITION']), ac(t['NORMAL']), ac(p['indices']), ac(t['TEXCOORD_0']) if 'TEXCOORD_0' in t else None, m['baseColorTexture']['index'] if 'baseColorTexture' in m else m['baseColorFactor']))
     return manh, anh
-TAU = 2 * np.pi
+TAU = 2 * np.pi; y0t = None; kx = kz = chan = 0.   # độ nghiêng lúc chụp, trả lại ở cuối
 def muot(v, k): return np.convolve(np.pad(v, k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid')
 if a.van:   # vân sạch và hình học đo từ ảnh gốc (sach-bong.py --van): không ghép lại lần nữa từ 36 góc, khỏi nhòe chữ
     v_ = np.load(a.van); y0, y1, phi, G = int(v_['y0']), int(v_['y1']), v_['phi'], v_['G']; rad = muot(G, 1)
     M = np.c_[np.cos(phi), -np.sin(phi), np.ones(len(phi))]; bx, bz = (muot(v, 12) for v in np.linalg.lstsq(M, v_['C'][:, y0:y1 + 1], rcond=None)[0][:2])
+    if 'K' in v_: kx, kz = np.linalg.lstsq(M, v_['K'], rcond=None)[0][:2]; chan = float(v_['chan'])
+    y0t = max(0, int(y0 - 2.2 * rad[y0] * min(.5, np.hypot(kx, kz) + .06))) if kx or kz else y0   # vân lấy lên quá hàng y0 một chút: miệng cắt vuông góc với thân nên phía cao nằm trên hàng này
     t_ = v_['T']; n_ = t_.shape[1]; k_ = t_.shape[0] / len(G)
-    t_ = np.concatenate([t_[:, -8:], t_, t_[:, :8]], 1)[round(y0 * k_):round((y1 + 1) * k_)]; q_ = TW / n_
+    t_ = np.concatenate([t_[:, -8:], t_, t_[:, :8]], 1)[round(y0t * k_):round((y1 + 1) * k_)]; q_ = TW / n_
     lin = np.asarray(Image.fromarray(t_).resize((round(t_.shape[1] * q_), TH), Image.LANCZOS, box=(0, 0, t_.shape[1], t_.shape[0])))[:, round(8 * q_):round(8 * q_) + TW]; lin = (lin / 255.) ** 2.2
     print('dùng vân sạch', t_.shape, 'thân cong tối đa', np.hypot(bx - bx.mean(), bz - bz.mean()).max().round(1), 'bán kính', rad[y0].round(1), '→', rad[y1].round(1))
 else:
@@ -197,15 +199,21 @@ huong = a.huong if a.huong is not None else ((a.so - 1) % 50) * 7.2 if 1 <= a.so
 rot = np.radians(huong) - a.mat * TAU; bx, bz = bx * np.cos(rot) + bz * np.sin(rot), bz * np.cos(rot) - bx * np.sin(rot)
 cx, cz, r = (bx[yr - y0] - bx.mean()) * sc, (bz[yr - y0] - bz.mean()) * sc, rad[yr] * sc; Y = (y1 - yr) * sc
 sn, cs = np.sin(th + rot), np.cos(th + rot)
-pos = np.stack([cx[:, None] + r[:, None] * sn, np.repeat(Y[:, None], SEG + 1, 1), cz[:, None] + r[:, None] * cs], 2)
+y0t = y0 if y0t is None else y0t; YL = np.repeat(Y[:, None], SEG + 1, 1); sx = sz = 0.
+if kx or kz:   # miệng ống cắt vuông góc với trục thân ở ngọn: hướng trục trong tư thế lúc chụp = độ nghiêng cộng độ cong
+    m_ = ROW // 12; kx, kz = kx * np.cos(rot) + kz * np.sin(rot), kz * np.cos(rot) - kx * np.sin(rot); sx, sz = np.polyfit(Y[:m_], cx[:m_], 1)[0] - kx, np.polyfit(Y[:m_], cz[:m_], 1)[0] - kz
+def vat(q): return np.minimum(r[0] * np.hypot(sx, sz) - q * (sx * sn + sz * cs), (y0 - y0t) * sc)   # vành bán kính q nằm cao hơn hàng y0 bao nhiêu
+YL = YL + vat(r[0])[None] * np.clip(1 - np.arange(ROW) / (ROW / 12), 0, 1)[:, None]
+dcx, dcz = ((lambda g: np.where(YL > Y[0], (YL - Y[0]) * g, 0))(np.polyfit(Y[:ROW // 12], v[:ROW // 12], 1)[0]) for v in (cx, cz)); tam_ = lambda v, d: np.interp(YL, Y[::-1], v[::-1]) + d
+pos = np.stack([tam_(cx, dcx) + r[:, None] * sn, YL, tam_(cz, dcz) + r[:, None] * cs], 2)
 dr = -np.gradient(r, Y); nor = np.stack([np.tile(sn, (ROW, 1)), np.repeat(dr[:, None], SEG + 1, 1), np.tile(cs, (ROW, 1))], 2)
 nor /= np.linalg.norm(nor, axis=2, keepdims=True)
-uv = np.stack(np.meshgrid(th / TAU, (yr - y0) / (y1 - y0)), 2)
+uv = np.stack([np.tile(th / TAU, (ROW, 1)), (y1 - YL / sc - y0t) / (y1 - y0t)], 2)
 def luoi(n, m, dao=False):
     i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing='ij'); p = (i * m + j).ravel(); q = p + m
     f = np.stack([p, q, p + 1, p + 1, q, q + 1], 1); return (f[:, ::-1] if dao else f).ravel()
 def vanh(i, ri, ro, y, up, y2=None):   # vành phẳng từ bán kính ri tới ro
-    p = np.concatenate([np.stack([cx[i] + q * sn, np.full(SEG + 1, yy), cz[i] + q * cs], 1) for q, yy in ((ri, y if y2 is None else y2), (ro, y))])
+    p = np.concatenate([np.stack([cx[i] + q * sn, yy + (vat(q) if up > 0 else np.zeros(SEG + 1)), cz[i] + q * cs], 1) for q, yy in ((ri, y if y2 is None else y2), (ro, y))])
     return p, np.tile([0, up, 0], (len(p), 1)), luoi(2, SEG + 1, dao=up < 0)
 prims = [(pos.reshape(-1, 3), nor.reshape(-1, 3), luoi(ROW, SEG + 1), 0, uv.reshape(-1, 2))]
 # Hai mặt cắt: ảnh thật nếu có, nằm cạnh nhau trong một ảnh vân 1024x512
@@ -232,6 +240,14 @@ for i, y, up, arg in ((0, Y[0], 1, a.mieng), (ROW - 1, Y[-1], -1, a.goc)):
         u = (px - [X0 - h, Y0 - h]) / (2 * h); u[:, 0] = (u[:, 0] * 512 + o) / 1024
     prims += [(*vanh(i, r[i] * tl, r[i], y, up), m, u), (*vanh(i, 1e-5, r[i] * tl, y, up, y - up * .06), 2, None)]
 
-rim = (np.median(T[4:20], (0, 1)) / 255) ** 2.2
+# Vân và trục thân đo trên hình đã xê dịch từng hàng cho đứng: trả lại độ nghiêng thật rồi xoay cả khối cho đứng thẳng, để độ cong, vòng đốt và hai đầu đúng như cây ngoài
+if kx or kz:
+    yc = (y1 - chan) * sc; u_ = np.array([-kx, 1, -kz]) / np.sqrt(1 + kx * kx + kz * kz)
+    v_x = np.cross(u_, [0, 1, 0]); S_ = np.array([[0, -v_x[2], v_x[1]], [v_x[2], 0, -v_x[0]], [-v_x[1], v_x[0], 0]]); Rq = np.eye(3) + S_ + S_ @ S_ / (1 + u_[1]); Sh = np.array([[1, -kx, 0], [0, 1, 0], [0, -kz, 1.]])
+    def dung_(p, n):
+        t = np.maximum(p[:, 1] - yc, 0); m = Rq @ np.linalg.inv(Sh).T; n = np.where((p[:, 1] > yc)[:, None], n @ m.T, n @ Rq.T); return (p + np.stack([-kx * t, 0 * t, -kz * t], 1)) @ Rq.T, n / np.linalg.norm(n, axis=1, keepdims=True)
+    prims = [(*dung_(p, n), *x) for p, n, *x in prims]; p = prims[0][0]; g_ = p.reshape(ROW, SEG + 1, 3)[:, :-1].mean(1); lo_, cao_ = p[:, 1].min(), np.ptp(p[:, 1]); goc_ = np.array([g_[:, 0].mean(), lo_, g_[:, 2].mean()])
+    prims = [((p - goc_) / cao_, *x) for p, *x in prims]; print('trả độ nghiêng', np.degrees(np.arctan(np.hypot(kx, kz))).round(1), 'độ rồi xoay đứng')
+rim = (np.median(T[4 + round((y0 - y0t) / (y1 - y0t) * TH):][:16], (0, 1)) / 255) ** 2.2
 mau_ = [None, [*map(float, rim)], [.012, .008, .005], None]
 ghi_glb(f'{d}/mo-hinh.glb', [(p, n, ix, u, {0: 0, 3: 1}.get(m, mau_[m])) for p, n, ix, m, u in prims], [tex] + [Image.fromarray(MC)] * co)

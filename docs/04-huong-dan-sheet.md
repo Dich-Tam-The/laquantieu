@@ -89,6 +89,12 @@ Trang `Anh360` đã được tạo sẵn trong bảng tính (21/12/2026) với 1
 - Khi dựng, máy tự làm: tính góc nhìn chếch ở đỉnh và gốc (vòng đốt trong ảnh hơi võng) để vòng đốt liền, không gãy khúc; chỉ làm nét nhẹ để vân không bị xoăn.
 - Trước khi đưa một cách dựng mới lên website: đặt cạnh ảnh chụp cùng góc, so vòng đốt và vân ở gần miệng, giữa thân và gần gốc.
 
+**Dáng cong phải đúng như cây thật:** áp dụng cho mọi cây.
+
+- Cây cong đứng trên đế sẽ tự nghiêng, có cây tới 15°. Cứ đặt tự nhiên cho vững, không cần kê cho thẳng.
+- Khi dựng, máy tự làm: xoay cả hình cho đứng (không xô ngang từng hàng), để độ cong, vòng đốt, miệng và gốc đúng như ảnh gốc. Gốc cây cong vì vậy hơi nghiêng trên trang, đúng dáng thật. Mọi góc xoay dùng chung một chiều cao, tiêu không dài ra ngắn lại khi xoay. Mô hình Phòng 3D cũng theo dáng này.
+- Trước khi đưa một cách dựng mới lên website: xoay ảnh gốc cho thân đứng rồi đặt cạnh ảnh dựng cùng góc, so độ cong, độ nghiêng của vòng đốt và gốc.
+
 **Đang dùng bản script cũ:** thay cả tệp `appsscript.json` (thêm quyền `script.external_request`), dán đè toàn bộ tệp mới rồi chạy lại `anh360CaiDat` một lần (lịch chạy đã đổi tên hàm).
 
 1. Mở bảng tính → **Tiện ích mở rộng → Apps Script**.

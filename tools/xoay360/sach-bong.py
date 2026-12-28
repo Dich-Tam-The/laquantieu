@@ -8,12 +8,14 @@
 khung hình, màu chụp = độ sáng đèn x màu tre + bóng; so nhiều góc với nhau thì tách được bóng ra.
 Mỗi điểm trên thân sau đó gộp từ nhiều góc nhìn nên nét và ít nhiễu hơn một khung hình.
 """
-import argparse, glob, os
+import argparse, glob, json, os
 from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('vao'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
 ds = sorted(glob.glob(a.vao + '/[0-9]*.png')); N, TAU = len(ds), 2 * np.pi; RA = 36; cv2.setNumThreads(1); pool = ThreadPoolExecutor(os.cpu_count()); moi = lambda f: list(pool.map(f, range(N)))
+try: NG = json.load(open(a.vao + '/nghieng.json')); KN_, CHAN, TAMX = np.array(NG['k']), NG['chan'], NG['x']   # độ nghiêng lúc chụp mà xoay.py đã xê dịch hàng đi (hình cũ không có tệp này: coi như đứng thẳng)
+except OSError: KN_, CHAN, TAMX = np.zeros(N), 0., None
 raw = [cv2.imread(f, cv2.IMREAD_UNCHANGED) for f in ds]; assert N >= 8, 'cần ít nhất 8 hình'
 Z = np.stack(raw).astype(np.float32) / 255; AL = Z[..., 3]; I = Z[..., :3] ** 2.2; H, W = AL.shape[1:]
 B = AL > .5; UP = 2 if H < 3000 else 1; q_ = 2 // UP                                       # vân trải gấp đôi độ mịn theo chiều dọc
@@ -58,7 +60,7 @@ def do_buoc(thu):   # độ khớp và bước góc giữa các hình liền nha
 xuoi, nguoc = list(range(N)), [0] + list(range(N - 1, 0, -1)); (step, d1), (s2, d2) = do_buoc(xuoi), do_buoc(nguoc)
 print('độ khớp theo thứ tự ảnh', d1.round(2), ', theo thứ tự ngược', d2.round(2))
 if d2 > d1:   # bàn xoay chiều ngược lại: đảo thứ tự hình
-    print('-> đảo thứ tự hình'); step = s2; P, V, AL, I, C, L, R, hp = (x[nguoc] for x in (P, V, AL, I, C, L, R, hp))
+    print('-> đảo thứ tự hình'); step = s2; P, V, AL, I, C, L, R, hp, KN_ = (x[nguoc] for x in (P, V, AL, I, C, L, R, hp, KN_))
 
 # Thân cong hoặc hơi nghiêng thì mỗi góc xoay một lúc gần, một lúc xa máy: cùng một mắt tre nằm cao thấp khác nhau giữa các ảnh, ghép thẳng
 # hàng ngang thì chữ chồng đôi. Độ lệch ở mỗi độ cao đi theo vòng xoay (a cos + b sin), a và b tìm sao cho vân các ảnh liền nhau trùng nhất
@@ -224,7 +226,16 @@ rows = yy[:, 0]; TW = np.concatenate([TT, TT[:, :8]], 1).astype(np.float32)
 def mep(k, y, d):   # hàng thân đầu tiên (cuối cùng) mà ảnh k phủ kín bề ngang
     c, g = int(C[k][y]), int(G[y] * .8); q = np.where(AL[k][:, c - g:c + g].min(1) > .5)[0][d]; return YO[k][q]
 y0 = int(np.max([mep(k, min(H - 1, int(np.where(np.isfinite(L[k]))[0][0]) + 20 * q_), 0) for k in range(N)])) + 2 * q_; y1 = int(np.min([mep(k, yb - 30 * q_, -1) for k in range(N)])) - 2 * q_
-if a.van: np.savez(a.van, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, C=np.stack([np.interp(YA[k], HA, C[k]) for k in range(N)]), phi=np.radians(phi), y0=y0, y1=y1)
+# Dáng thật: lúc chụp cây cong đứng nghiêng, ngọn lúc ngả về phía máy (to, dài ra) lúc ngả ra xa (nhỏ, ngắn lại). Mọi góc ra dùng chung một chiều cao và bề ngang G;
+# trục thân trả lại độ nghiêng thật, chia hệ số to nhỏ, rồi cả hình được XOAY cho đứng thẳng (hàm xoay), nên độ cong, vòng đốt, miệng và gốc đúng như cây ngoài
+CS = np.stack([np.interp(YA[k], HA, C[k]) for k in range(N)]).astype(np.float64); TAMX = float(np.median(CS)) if TAMX is None else TAMX
+tn = HA / H; HM = np.stack([np.polyval(np.polyfit(tn[v0:v1], h[v0:v1], 2), tn) for h in hs_])   # xa gần đổi đều theo chiều cao; số đo từng hàng gợn lên xuống sẽ làm thân lượn sóng
+CS = (CS - TAMX + KN_[:, None] * np.minimum(YA - CHAN, 0)) / HM; tr_ = np.arange(y0, max(y0 + 50, min(y1, int(CHAN) or y1)))
+KX = np.zeros(N)
+if KN_.any():
+    for k in range(N): KX[k], c_ = np.polyfit(tr_ - CHAN, CS[k][tr_], 1); CS[k] -= KX[k] * np.minimum(HA - CHAN, 0) + c_
+CS += TAMX; print('nghiêng lúc chụp', np.degrees(np.arctan(KN_)).round(1).tolist())
+if a.van: np.savez(a.van, K=KX, chan=CHAN, T=(TT[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8), G=G, C=CS, phi=np.radians(phi), y0=y0, y1=y1)
 print('dùng vân gộp từ hàng', y0, 'đến', y1, 'trên', H)
 # 36 góc ra; góc nằm giữa hai hình chụp thì lấy hình học trung gian của hai hình đó
 goc_ra = phi if N == RA else np.arange(RA) * 360 / RA; E_ = L, R
@@ -245,11 +256,11 @@ def vien_day(k):   # đường viền đáy, cũng theo u: hàng thân cuối c�
     co_ = cv2.remap(AL[k], X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) > .5; v = np.where(co_.any(0), r0[0] + len(r0) - co_[::-1].argmax(0), r0[0]).astype(float); v[:3] = v[3:6].min(); v[-3:] = v[-6:-3].min()
     return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v, 3, 'edge'), 7), 1)
 DAY = moi(vien_day)
-YO_, GK_ = (np.stack([np.interp(rows, HA, v) for v in q]) for q in (YO, GK))
+GR, CR = np.interp(rows, HA, G)[:, None], np.stack([np.interp(rows, HA, v) for v in CS]); HR = [ra_ngoai(rows, k) for k in range(N)]; HINH = [None] * RA; KR = np.zeros(RA)
 def dung(n):
     j = int(np.searchsorted(phi, goc_ra[n] + 1e-6, 'right') - 1); j2 = (j + 1) % N; kc = (phi[j2] - phi[j]) % 360 or 360; w = (goc_ra[n] - phi[j]) / kc; cap = [(j, 1 - w)] + ([(j2, w)] if w > 1e-3 else [])
-    tron = lambda A: sum(A[k] * v for k, v in cap); Gy = tron(GK_)[:, None]; yo = tron(YO_)[:, None]; 
-    ha = {k: ra_ngoai(yo[:, 0], k) if len(cap) > 1 else rows for k, v in cap}; noi = lambda A: sum(np.interp(ha[k], HA, A[k]) * v for k, v in cap)[:, None]; Ck = noi(C)
+    Gy = GR; yo = rows[:, None]; Ck = sum(CR[k] * v for k, v in cap)[:, None]; KR[n] = sum(KX[k] * v for k, v in cap)
+    noi = lambda A: Ck + sum((np.interp(HR[k], HA, A[k]) - np.interp(HR[k], HA, C[k])) / np.interp(HR[k], HA, GK[k]) * v for k, v in cap)[:, None] * Gy   # mép đo trên ảnh k -> cùng bề ngang chung
     u = ((xx - Ck) / Gy).clip(-.995, .995); t = np.degrees(np.arcsin(u)); YY = np.repeat(yo, w2, 1)   # hàng thân ứng với mỗi điểm của hình ra: vòng ngang quanh thân hiện thành cung, đúng như mắt nhìn
     for _ in range(3): YY = np.interp(yy - np.interp(YY, HA, VA) * (np.sqrt(1 - u ** 2) - 1) - np.interp(YY, HA, VB) * u, rows, yo[:, 0])
     cy = (YY * UP).astype(np.float32)
@@ -260,7 +271,7 @@ def dung(n):
     src, al, ws = 0, 0, 0
     for k, v in cap:
         lech = np.radians(((goc_ra[n] - phi[k] + 180) % 360) - 180); un = np.where(np.abs(lech) < 1e-4, (xx - Ck) / Gy, np.sin((np.arcsin(u) + lech).clip(-1.5, 1.5)))
-        yk = ha[k]; X = (np.interp(yk, HA, C[k])[:, None] + un * np.interp(yk, HA, GK[k])[:, None]).astype(np.float32); Y = np.repeat(yk[:, None], w2, 1).astype(np.float32)
+        yk = HR[k]; X = (np.interp(yk, HA, C[k])[:, None] + un * np.interp(yk, HA, GK[k])[:, None]).astype(np.float32); Y = np.repeat(yk[:, None], w2, 1).astype(np.float32)
         a_ = cv2.remap(AL[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT).clip(0, 1); wa = (v * (a_ ** 2 + 1e-4))[..., None]; al = al + v * a_   # màu chỉ lấy từ hình có tiêu ở chỗ đó
         src = src + wa * cv2.remap(I[k], X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0, 1); ws = ws + wa
     src = (src / ws) ** (1 / 2.2); g_ = np.abs(u) < .8
@@ -270,7 +281,17 @@ def dung(n):
     al = ((al - .5) * (1.5 if len(cap) == 1 else 6) + .45).clip(0, 1)   # góc trung gian: cắt dứt khoát, không để bóng mờ của hai hình chồng nhau
     if N != RA:   # góc trung gian: viền thân tính từ mép đo được, cho sắc
         l, r_ = noi(EL), noi(ER); th_ = (np.minimum(xx - l, r_ - xx) * k_ + .5).clip(0, 1); al = np.where((YY - y0 > Gy) & (y1 - YY > Gy), th_, np.where(YY < H / 2, np.minimum(th_, ((YY - sum(np.interp(u, UM, MIENG[k]) * v for k, v in cap)) * k_ + .5).clip(0, 1)), np.minimum(th_, ((sum(np.interp(u, UM, DAY[k]) * v for k, v in cap) - yo) * k_ + .5).clip(0, 1))))
-    cv2.imwrite(f'{out}/{n + 1:02d}.webp', (np.dstack([im.clip(0, 1), al]) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    HINH[n] = np.dstack([im.clip(0, 1), al]).astype(np.float32)
 list(pool.map(dung, range(RA)))
+# Trả độ nghiêng rồi xoay quanh chân thân; mọi góc cùng một khung, cao đúng --cao
+px_, py_ = TAMX * k_, CHAN * k_
+def bien(n):
+    y, x = np.where(HINH[n][..., 3] > .16); q = np.hypot(1, KR[n]); c, s_ = 1 / q, KR[n] / q; y = y - py_; x = x - px_ + KR[n] * np.minimum(y, 0); X, Y = x * c - y * s_, x * s_ + y * c; return X.min(), Y.min(), X.max(), Y.max()
+bb = np.array(list(pool.map(bien, range(RA)))); le = a.cao / 200; bx0, by0, bx1, by1 = bb[:, 0].min() - le, bb[:, 1].min() - le, bb[:, 2].max() + le, bb[:, 3].max() + le; tl = a.cao / (by1 - by0)
+def xoay(n):
+    X, Y = np.meshgrid(np.arange(round((bx1 - bx0) * tl)) / tl + bx0, np.arange(a.cao) / tl + by0); q = np.hypot(1, KR[n]); c, s_ = 1 / q, KR[n] / q; y = Y * c - X * s_; x = (X * c + Y * s_ - KR[n] * np.minimum(y, 0) + px_).astype(np.float32); y = (y + py_).astype(np.float32)
+    im = cv2.remap(HINH[n][..., :3], x, y, cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE).clip(0, 1); al = cv2.remap(HINH[n][..., 3], x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    HINH[n] = None; cv2.imwrite(f'{out}/{n + 1:02d}.webp', (np.dstack([im, al]) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
+list(pool.map(xoay, range(RA)))
 if a.thu: cv2.imwrite(a.thu, (TT[::2] * 255).clip(0, 255).astype(np.uint8))
 print('xong', out)

@@ -16,7 +16,7 @@ Chỉ lưu hình tách nền vào --lon, bước sau là sach-bong.py. Dùng lam
 Góc tính từ ngọn tiêu: cây hơi nghiêng nên khi bàn xoay đều, ngọn đi theo hình sin.
 Cây dựng thẳng tuyệt đối thì không đo được cách này, script sẽ dừng và báo.
 """
-import argparse, glob, hashlib, os, subprocess, sys, tempfile
+import argparse, glob, hashlib, json, os, subprocess, sys, tempfile
 import cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageFilter
@@ -294,7 +294,8 @@ if still:
         z[..., :3] = np.clip(c3 @ INV.T, 0, 255).round(); return Image.fromarray(z)
     spin = [tone(im) for im in spin]
 
-# 4. Dựng thẳng: đế giữ nguyên, thân tiêu xê dịch từng hàng theo độ nghiêng (vài độ, nên hình dáng không đổi)
+# 4. Dựng thẳng: đế giữ nguyên, thân tiêu xê dịch từng hàng theo độ nghiêng. Xê dịch hàng không phải là xoay: vòng đốt, miệng và gốc còn xiên
+# đúng bằng độ nghiêng, cây cong đứng nghiêng tới 15° nên thấy rõ. Vì vậy ghi lại độ nghiêng (nghieng.json) để sach-bong.py, mo-hinh.py xoay về dáng thật
 ax = np.array([axis(im) for im in spin]); sm = (lambda v: v) if ANH else lambda v: (np.roll(v, 1) + v + np.roll(v, -1)) / 3
 print('nghiêng', np.degrees(np.arctan(ax[:, 0])).round(1).tolist(), 'chân thân lệch', np.ptp(ax[:, 1]).round(1))
 K, C, F = sm(ax[:, 0]), sm(ax[:, 1]), np.median(ax[:, 2])
@@ -372,9 +373,9 @@ if ANH: spin = [lien(im) for im in spin]
 bb = np.array([im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox() for im in spin])
 b = (max(0, bb[:, 0].min() - 8), max(0, bb[:, 1].min() - 8), min(spin[0].width, bb[:, 2].max() + 8), min(spin[0].height, bb[:, 3].max() + 8))
 k = min(1.5, 1600 / (b[3] - b[1]))
-if ANH and a.nguoc: spin = spin[:1] + spin[:0:-1]
+if ANH and a.nguoc: spin = spin[:1] + spin[:0:-1]; K = np.r_[K[:1], K[:0:-1]]
 if a.lon:
-    os.makedirs(a.lon, exist_ok=True)
+    os.makedirs(a.lon, exist_ok=True); json.dump(dict(k=[float(v) for v in K], chan=float(F - b[1]), x=float(C.mean() - b[0])), open(a.lon + '/nghieng.json', 'w'))   # độ nghiêng từng hình, hàng chân thân, tâm chân thân
     for i, im in enumerate(spin, 1): im.crop([int(v) for v in b]).save(f'{a.lon}/{i:02d}.png')
 for i, im in enumerate([] if ANH else spin, 1):
     im = im.crop([int(v) for v in b]); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
