@@ -399,9 +399,10 @@ a.vit{display:block}
    app.js đo chỗ của chữ: --b1 trên dòng chữ đầu, --b2 dưới hai nút, --b3 và --b4 là mép trên và dưới của lời mời cuộn.
    Giọt sáng trôi dọc theo vệt do app.js vẽ (.rings) */
 .hall .halo::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;translate:0 calc(var(--py,0px) * .4);opacity:var(--po,1); /* không lùi nửa điểm ảnh: màn hình thường sẽ mất nét */
-  --s:rgba(222,203,158,.46);--o:rgba(222,203,158,0);
-  background:linear-gradient(180deg,rgba(222,203,158,.26) 0,var(--s) calc(var(--b1) * .45),var(--o) calc(var(--b1) - 10px),var(--o) calc(var(--b2) + var(--py,0px) + 10px),var(--s) calc(var(--b3) - 14px),var(--o) calc(var(--b3) - 6px),var(--o) calc(var(--b4) + 6px),var(--s) calc(var(--b4) + 14px),var(--o) 100%)}
-.hall:not([style*="--b1"]) .halo::before{display:none}
+  --s:rgba(228,208,160,.66);--o:rgba(222,203,158,0);
+  background:linear-gradient(180deg,rgba(228,208,160,.42) 0,var(--s) calc(var(--b1) * .45),var(--o) calc(var(--b1) - 10px),var(--o) calc(var(--b2) + var(--py,0px) + 10px),var(--s) calc(var(--b3) - 14px),var(--o) calc(var(--b3) - 6px),var(--o) calc(var(--b4) + 6px),var(--s) calc(var(--b4) + 14px),var(--o) 100%)}
+/* Chỗ ước chừng theo lề của sảnh khi app.js chưa đo: vệt sáng luôn hiện, không phụ thuộc app.js */
+.hall{--b1:clamp(48px,6.5vw,96px);--b2:calc(100% - 118px);--b3:calc(100% - 79px);--b4:calc(100% - 68px)}
 .motion .hall .halo::before{animation:m-beam 2.6s var(--ease) .1s both}
 @keyframes m-beam{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 /* Quầng sáng sau tiêu đề */
