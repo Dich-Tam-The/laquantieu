@@ -115,7 +115,7 @@ async function data(browser) {
     await page.waitForFunction(h => location.hash === h && !document.querySelector('#v-detail').hidden, '#phap-khi-' + pad(n), { timeout: 4000 }).catch(() => {});
     const h1 = (await page.textContent(SEL.recTitle).catch(() => '')) || '';
     const core = String(r[1]).trim().replace(/\(.*$/, '').replace(/^\.\s*/, '').trim();
-    if (!h1.includes(core)) bad.push(n + ':' + h1);
+    if (!h1.normalize('NFC').toLowerCase().includes(core.normalize('NFC').toLowerCase())) bad.push(n + ':' + h1);   // web viết hoa đầu mỗi từ, Sheet có thể gõ thường
   }
   ok(t + 'mọi hồ sơ mở đúng danh xưng', !bad.length, bad.slice(0, 5).join(' | '));
   await go(page, '#phap-khi-000');
@@ -241,7 +241,7 @@ async function shell(browser) {
   ok(t + 'desktop: chiều cao đầu trang 73px như cũ (--mh)', (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mh').trim())) === '73px', await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mh')));
   await page.click(SEL.panelBtn); await page.waitForTimeout(150);
   ok(t + 'bấm Bộ sưu tập → mở bảng, aria-expanded', (await vis(SEL.panel)) && (await page.getAttribute(SEL.panelBtn, 'aria-expanded')) === 'true', '');
-  ok(t + 'bảng có 4 gian', (await page.$$('#lq-panel [data-hall]')).length === 4, (await page.$$('#lq-panel [data-hall]')).length);
+  ok(t + 'bảng có đủ gian (50 số mỗi gian)', (await page.$$('#lq-panel [data-hall]')).length === Math.ceil((ROWS.length - 1) / 50), (await page.$$('#lq-panel [data-hall]')).length);
   await page.keyboard.press('Escape'); await page.waitForTimeout(100);
   ok(t + 'Esc đóng bảng, tiêu điểm về nút', !(await vis(SEL.panel)) && await page.evaluate(s => document.activeElement === document.querySelector(s), SEL.panelBtn), '');
   await page.click(SEL.panelBtn); await page.mouse.click(700, 800); await page.waitForTimeout(100);
@@ -344,7 +344,7 @@ async function halls(browser) {
   const page = await open(browser);
   await go(page, '#danh-muc', 700);
   const tabs = await page.$$(SEL.hallTab);
-  ok(t + 'có 4 gian', tabs.length === 4, tabs.length);
+  ok(t + 'có đủ gian (50 số mỗi gian)', tabs.length === Math.ceil((ROWS.length - 1) / 50), tabs.length);
   const sizes = [];
   for (let i = 0; i < tabs.length; i++) { await (await page.$$(SEL.hallTab))[i].click(); await page.waitForTimeout(200); sizes.push((await page.$$(SEL.results)).length); }
   ok(t + 'mỗi gian 50 pháp khí, gian cuối phần còn lại', sizes.join('/') === Array.from({ length: Math.ceil((ROWS.length - 1) / 50) }, (_, i) => Math.min(50, ROWS.length - 1 - i * 50)).join('/'), sizes.join('/'));

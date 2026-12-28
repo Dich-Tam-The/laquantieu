@@ -23,7 +23,7 @@ Bảng tính phải giữ chế độ chia sẻ **“Bất kỳ ai có đường
 | M | Trạng thái: còn thiếu gì | **Tự động** |
 | N | Bộ (cũ): **website không dùng nữa**, để trống. Không xoá cột, vì các cột sau sẽ lệch | |
 | O | Nhóm chức năng: chính là **Bộ** trên website. **Tự lọc từ cột G** (xem “Tự xếp bộ” bên dưới), gõ tay đè lên được. Một cây có thể thuộc nhiều bộ, cách nhau bằng dấu `;` (ví dụ `Cầu an; Chữa lành`) và có mặt ở từng bộ. Viết hoa hay thường đều được, nhưng dấu phải giống nhau | Người quản trị |
-| P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Năm cây Shaku Hachi thêm sau mang số 190–194; mọi cây thêm mới từ dòng 197 (kể cả Shaku Hachi) nhận số kế tiếp, từ 195 | **Tự động** |
+| P | Số hiệu trên website: Tú Ban Tiêu = 0, các cây khác 1, 2, 3… Như Hạ mang số 190, Lôi Vũ Tuỳ Phong 191; các cây khác theo thứ tự dòng và chừa hai số đó; cây thêm mới ở cuối bảng nhận số kế tiếp | **Tự động** |
 
 Ba cột tự động (I, M, P) được bảo vệ ở chế độ cảnh báo: gõ vào sẽ hiện thông báo nhắc.
 
