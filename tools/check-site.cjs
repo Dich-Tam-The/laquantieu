@@ -509,8 +509,8 @@ async function indexes(browser) {
   await go(page, '#ke', 400);
   const leads = await page.$$eval('#ke-list a', a => a.filter(x => x.querySelector('.nm').textContent === x.querySelector('.kl').textContent).length);
   ok(t + 'Kệ: câu mở đầu không lặp lại danh xưng', leads === 0, leads);
-  const seals = await page.$$eval('#ke-list .ke-seal path', p => new Set(p.map(x => x.getAttribute('d'))).size);
-  ok(t + 'Kệ: mỗi bài một ấn riêng, không trùng', seals === KE, seals);
+  const nos = await page.$$eval('#ke-list a', a => a.filter(x => !x.querySelector('svg') && +x.querySelector('.no').textContent === +x.hash.slice(4)).length);
+  ok(t + 'Kệ: mục lục chỉ để số hiệu, không hình; trang đọc có một vòng trăng', nos === KE && await page.locator('#ke-read .ke-trang').count() === 1, nos);
   await page.fill('#ke-q', 'thac no'); await page.waitForTimeout(150);
   const kq = await page.$$eval('#ke-list a', a => a.map(x => x.hash + x.querySelector('.kl').textContent).join());
   ok(t + 'Kệ: tìm một câu không dấu → đúng bài, hiện đúng câu', kq === '#ke-104Ào ào như thác nở', kq);

@@ -1051,7 +1051,7 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .index-head .lede{text-wrap:pretty}
 
 /* ---------- Kệ: mục lục bên trái; bên phải là không gian đọc, tràn tới mép màn hình ----------
-   Mỗi bài có một ấn vẽ từ chính bài kệ (keSeal trong app.js), dùng ở mục lục, trang đọc và lối sang bài kề. */
+   Mục lục chỉ có số hiệu; ở trang đọc, số hiệu nằm trong một vòng trăng (KE_TRANG trong app.js). */
 #v-ke{padding-bottom:0;background-image:none}
 .ke-room{display:grid;grid-template-columns:minmax(0,clamp(330px,31vw,430px)) minmax(0,1fr);gap:clamp(28px,3.4vw,56px);align-items:start;padding-left:max(var(--gutter),calc((100% - var(--max))/2 + var(--gutter)))}
 .ke-toc{position:sticky;top:var(--mh,73px);display:flex;flex-direction:column;height:calc(100svh - var(--mh,73px));padding-top:clamp(24px,3.4vw,44px)}
@@ -1063,36 +1063,28 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .ke-tools select option{background:#10120D;color:var(--tx-l)}
 .ke-list{flex:1;min-height:0;list-style:none;margin:0;padding:var(--s1) 0 var(--s5);overflow-y:auto;scrollbar-width:none;-webkit-mask:linear-gradient(#000 calc(100% - 72px),transparent);mask:linear-gradient(#000 calc(100% - 72px),transparent)}
 .ke-list::-webkit-scrollbar{display:none}
-.ke-list a{display:grid;grid-template-columns:64px minmax(0,1fr) auto;column-gap:16px;row-gap:2px;align-items:baseline;padding:10px 14px 10px 8px;border-radius:12px;transition:background-color .4s ease}
-.ke-list .no{grid-row:1/3;align-self:center;position:relative;display:grid;place-items:center;width:64px;height:64px;color:var(--tx-l3);transition:color .4s ease}
-.ke-list .no b{position:absolute;font:400 15px/1 var(--sans);color:var(--tx-l);transition:color .4s ease}
-.ke-seal{display:block;width:100%;height:100%;overflow:visible;stroke-width:1.3;stroke-linecap:round}
-.ke-seal .dot{fill:var(--accent-l);stroke:none}
-.ke-list .ke-seal,.ke-nav .ke-seal{stroke-width:2;transition:rotate 1.1s var(--ease)}
-.ke-list .nm{align-self:end;font:400 20px/1.3 var(--serif);color:var(--tx-l);transition:color .4s ease}
+.ke-list a{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:14px;row-gap:2px;align-items:baseline;padding:10px 14px 10px 8px;border-radius:12px;transition:background-color .4s ease}
+.ke-list .no{grid-row:1;font:400 15px/1.3 var(--sans);font-variant-numeric:tabular-nums lining-nums;color:var(--tx-l3);transition:color .4s ease}
+.ke-list .nm{font:400 20px/1.3 var(--serif);color:var(--tx-l);transition:color .4s ease}
 .ke-list .kl{grid-column:2/4;align-self:start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:italic 400 17px/1.45 var(--serif);color:var(--tx-l2)}
-.ke-list small{grid-column:3;grid-row:1;align-self:end;padding-bottom:4px;font:400 13px/1.4 var(--sans);color:var(--tx-l3)}
+.ke-list small{grid-column:3;grid-row:1;font:400 13px/1.4 var(--sans);color:var(--tx-l3)}
 .ke-list a:focus-visible{outline-offset:-2px}
 .ke-none{margin:0;padding:var(--s3) 0;font:400 16px/1.5 var(--sans);color:var(--tx-l2)}
 .ke-none:empty{display:none}
 .ke-none:not(:empty){order:1}.ke-none:not(:empty)~*{order:2}
 @media(hover:hover) and (pointer:fine){
-  .ke-list a:hover :is(.nm,.no),.ke-nav a:hover :is(b,.ke-seal){color:var(--accent-l)}
-  .motion :is(.ke-list,.ke-nav) a:hover .ke-seal{rotate:24deg}
+  .ke-list a:hover :is(.nm,.no),.ke-nav a:hover  b{color:var(--accent-l)}
 }
-/* Không gian đọc: vách đá xanh sâu, ánh vàng sau ấn, ánh ấm hắt lên từ chân */
+/* Không gian đọc: vách đá xanh sâu, ánh vàng sau vòng trăng, ánh ấm hắt lên từ chân */
 .ke-read{position:relative;min-width:0;min-height:calc(100svh - var(--mh,73px));display:flex;flex-direction:column;align-items:center;padding:clamp(40px,4.4vw,68px) clamp(20px,5vw,88px) clamp(28px,3vw,44px);text-align:center;
   border-left:1px solid rgba(107,87,51,.5);
   background:radial-gradient(420px 380px at 50% 190px,rgba(199,164,71,.15),rgba(199,164,71,.045) 55%,transparent),radial-gradient(70% 240px at 50% 100%,rgba(176,142,58,.09),transparent),radial-gradient(75% 620px at 100% 24%,#17323A,transparent),radial-gradient(70% 700px at 0% 78%,#12292F,transparent),#0A1518}
 .ke-back{display:none}
 .ke-an{position:relative;width:clamp(210px,19vw,270px);aspect-ratio:1;margin:0 auto;display:grid;place-items:center;color:var(--accent-l)}
-.ke-an .ke-seal{position:absolute;inset:0}
-.ke-an .rim{stroke:var(--accent);stroke-width:.5;opacity:.6}
-.ke-an path{opacity:.8;transition:opacity .35s ease,stroke-width .35s ease}
-.ke-an.lit path{opacity:.3}
-.ke-an.lit path.on{opacity:1;stroke-width:2.2}
-.motion .ke-read:not(.still) .ke-an path{animation:ke-ve .9s ease calc(.15s + var(--i)*.06s) backwards}
-@keyframes ke-ve{from{opacity:0}}
+.ke-trang{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 9px rgba(199,164,71,.4))}
+.ke-trang circle{stroke-dasharray:1.02 1.02}
+.motion .ke-read:not(.still) .ke-trang circle{animation:ke-ve 2.2s cubic-bezier(.45,.05,.25,1) .15s backwards}
+@keyframes ke-ve{from{stroke-dashoffset:1.02}}
 .ke-an .no{margin:0;font:300 clamp(48px,4.6vw,66px)/1 var(--disp);font-variant-numeric:lining-nums;letter-spacing:-.02em;color:var(--tx-l)}
 .ke-read h2{margin-top:clamp(18px,1.8vw,26px);font:400 clamp(32px,3.3vw,48px)/1.15 var(--disp);letter-spacing:-.01em;color:var(--tx-l);text-wrap:balance}
 .ke-read h2:focus{outline:0}
@@ -1111,17 +1103,13 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .ke-read dd a:hover{color:var(--accent-l)}
 .ke-read .go{margin:var(--s4) 0 var(--s5)}
 .ke-nav{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);width:100%;margin-top:auto;padding-top:var(--s3);border-top:1px solid var(--line-l)}
-.ke-nav a{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:14px;align-items:center;text-align:left;color:var(--tx-l3)}
-.ke-nav .ke-seal{grid-row:1/3;width:56px;height:56px}
-.ke-nav span{align-self:end;font:400 14px/1.4 var(--sans)}
-.ke-nav b{align-self:start;font:400 20px/1.3 var(--serif);color:var(--tx-l);transition:color .3s ease}
-.ke-nav .next{grid-template-columns:minmax(0,1fr) 56px;text-align:right}
-.ke-nav .next .ke-seal{grid-column:2}
-.ke-nav .next :is(span,b){grid-column:1}
-.ke-nav .next span{grid-row:1}.ke-nav .next b{grid-row:2}
+.ke-nav a{display:grid;align-content:start;text-align:left;color:var(--tx-l3)}
+.ke-nav span{font:400 14px/1.4 var(--sans)}
+.ke-nav b{font:400 20px/1.3 var(--serif);color:var(--tx-l);transition:color .3s ease}
+.ke-nav .next{text-align:right}
 @media(min-width:900px){
   .ke-list a[aria-current]{background:rgba(199,164,71,.1)}
-  .ke-list a[aria-current] :is(.no,.no b,.nm){color:var(--accent-l)}
+  .ke-list a[aria-current] :is(.no,.nm){color:var(--accent-l)}
 }
 /* Điện thoại: mục lục và trang đọc là hai màn hình */
 @media(max-width:899.98px){
@@ -1135,6 +1123,6 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 }
 @media(max-width:520px){
   .ke-read .verse{font-size:20px}.ke-read .verse p:first-child .ln:first-child{font-size:1.25em}
-  .ke-nav a,.ke-nav .next{grid-template-columns:1fr}.ke-nav .ke-seal{display:none}.ke-nav .next :is(span,b){grid-column:1}.ke-nav b{font-size:18px}
+  .ke-nav b{font-size:18px}
 }
 @media print{.ke-toc,.ke-nav,.ke-back,.ke-vid{display:none!important}.ke-room{display:block}.ke-read{background:none;border:0}.ke-read .verse,.ke-read .verse .ln,.ke-read h2,.ke-an .no{color:#000}}
