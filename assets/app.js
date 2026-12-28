@@ -275,7 +275,7 @@ function tieu3dView(st,d,url,title){
   const hong=e=>{if(tieu3d!==o)return;console.warn('Không hiện được mô hình 3D, dùng ảnh xoay',e);tieu3dStop();const s=$('stage');if(!s||!s.contains(box))return;
     if(d.spin.length)spinStop=spinView(s,d.spin,title);else{s.innerHTML=poster?mediaHTML(poster,'img',title):'';}
     $('viscap').textContent=d.spin.length?'Góc nhìn 360° · kéo để xoay':''};
-  import('./tieu3d.js?v=20261228a').then(m=>{if(tieu3d!==o)return;
+  import('./tieu3d.js?v=20261228c').then(m=>{if(tieu3d!==o)return;
     v=m.mount(k,{url,so:d.n,reduce:REDUCE,onReady:()=>{box.classList.add('ok');nut.hidden=false},
       onMove:x=>nut.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dau===x))});
     return v.ready}).catch(hong);

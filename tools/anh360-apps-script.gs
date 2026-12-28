@@ -15,6 +15,8 @@
  *   4. Ảnh chụp thẳng hai đầu tiêu: thả vào thư mục con "Hai đầu" (script tự tạo trong thư mục của mỗi cây), không cần
  *      đặt tên. Script thêm link vào cuối cột J của Sheet1 để hồ sơ trên website hiện ảnh; cột AQ ghi đã đủ hay còn thiếu.
  *      Mỗi ảnh chỉ thêm một lần: bạn xoá link khỏi cột J thì script không thêm lại.
+ *      Ảnh nhìn suốt lòng ống (đầu kia hướng về chỗ sáng) thả vào thư mục con "Suốt ống", ảnh từ miệng trước, từ đáy sau;
+ *      cột AR ghi đã đủ hay còn thiếu. Ảnh này không vào cột J và không làm máy dựng lại cây.
  *   5. TỰ ĐỘNG DỰNG ẢNH 360: thư mục có đúng 12 ảnh quanh thân (mỗi vạch bàn xoay một ảnh, ảnh đầu có hàng lỗ bấm quay
  *      thẳng vào máy) thì script ghi cây đó vào trang "HangCho360". Máy của GitHub đọc trang này, tách nền, khử bóng, dựng
  *      36 góc xoay và mô hình Phòng 3D; ảnh trong "Hai đầu" dùng làm mặt cắt miệng và gốc. Xong thì script điền link vào
@@ -47,6 +49,8 @@ var ANH360 = {
   COL_IMAGES: 10,  // Sheet1 cột J: link ảnh, ảnh đầu tiên là ảnh chính
   COL_MODEL: 12,   // Sheet1 cột L: link mô hình .glb/.gltf
   ENDS_FOLDER: 'Hai đầu',
+  THROUGH_FOLDER: 'Suốt ống',   // ảnh nhìn suốt lòng ống: 1 từ miệng, 1 từ đáy
+  COL_THROUGH: 44,      // AR: đã có mấy ảnh suốt ống (chỉ ghi chữ)
   SO_ANH: 12,           // số ảnh quanh thân để máy tự dựng = số vạch trên bàn xoay
   QUEUE: 'HangCho360',
   SITE: 'https://dich-tam-the.github.io/laquantieu/assets/360/',
@@ -285,6 +289,9 @@ function anh360AnhTrongThuMuc_(folder) {
   var doc = anh360DocAnh_(folder), con = folder.getFoldersByName(ANH360.ENDS_FOLDER), dau = [];
   if (con.hasNext()) dau = anh360Xep_(anh360DocAnh_(con.next()).anh);
   else folder.createFolder(ANH360.ENDS_FOLDER);
+  var ts = folder.getFoldersByName(ANH360.THROUGH_FOLDER), suot = 0;
+  if (ts.hasNext()) suot = anh360DocAnh_(ts.next()).anh.length;
+  else folder.createFolder(ANH360.THROUGH_FOLDER);
   // Ảnh nằm ngoài nhưng tên ghi rõ "đầu thổi", "đầu gốc" vẫn được nhận
   dau = doc.anh.filter(function (x) { return anh360Dau2_(x.name); }).concat(dau);
   var xs = doc.anh.filter(function (x) { return !anh360Dau2_(x.name); });
@@ -294,7 +301,7 @@ function anh360AnhTrongThuMuc_(folder) {
   anh360Xep_(xs);
   var n = xs.length, max = ANH360.PHOTOS;
   if (n > max) xs = Array.from({ length: max }, function (_, i) { return xs[Math.floor(i * n / max)]; });
-  return { links: xs.map(function (x) { return 'https://drive.google.com/file/d/' + x.id + '/view'; }), video: doc.video, dau: dau, tho: tho };
+  return { links: xs.map(function (x) { return 'https://drive.google.com/file/d/' + x.id + '/view'; }), video: doc.video, dau: dau, tho: tho, suot: suot };
 }
 
 // Tên có ghi là ảnh đầu tiêu không. "góc" là góc xoay, không phải "gốc".
@@ -325,11 +332,12 @@ function anh360ThemHaiDau_(ss, n, dau, anhDau, props) {
 function anh360DienAnh_(ss, folderByNumber, limit) {
   var sh = ss.getSheetByName(ANH360.TAB), last = sh.getLastRow(), props = PropertiesService.getDocumentProperties();
   if (last < 2) return { filled: 0, left: 0 };
-  if (sh.getMaxColumns() < ANH360.COL_ENDS) sh.insertColumnsAfter(sh.getMaxColumns(), ANH360.COL_ENDS - sh.getMaxColumns());
+  if (sh.getMaxColumns() < ANH360.COL_THROUGH) sh.insertColumnsAfter(sh.getMaxColumns(), ANH360.COL_THROUGH - sh.getMaxColumns());
   if (sh.getRange(1, ANH360.COL_VIDEO).getValue() !== 'Video') sh.getRange(1, ANH360.COL_VIDEO).setValue('Video');
   if (sh.getRange(1, ANH360.COL_ENDS).getValue() !== 'Hai đầu') sh.getRange(1, ANH360.COL_ENDS).setValue('Hai đầu');
+  if (sh.getRange(1, ANH360.COL_THROUGH).getValue() !== 'Suốt ống') sh.getRange(1, ANH360.COL_THROUGH).setValue('Suốt ống');
   var total = last - 1, start = (+props.getProperty('anh360_viTri') || 0) % total, t0 = Date.now(), k = 0;
-  var values = sh.getRange(2, 1, total, ANH360.COL_ENDS).getValues(), filled = 0;
+  var values = sh.getRange(2, 1, total, ANH360.COL_THROUGH).getValues(), filled = 0;
   var hang = anh360DocHangCho_(ss), dem = { hang: 0, xong: 0 }, uuTien = [], daXem = {}, moi = Date.now() - 24 * 3600 * 1000;
   if (limit !== Infinity) values.forEach(function (v, i) {   // xem trước: cây đang chờ, thư mục vừa thay đổi
     var f = v[0] === '' ? null : folderByNumber[+v[0]], q = hang.rows[+v[0]];
@@ -345,6 +353,8 @@ function anh360DienAnh_(ss, folderByNumber, limit) {
     if (String(v[ANH360.COL_VIDEO - 1]) !== co) sh.getRange(i + 2, ANH360.COL_VIDEO).setValue(co);
     var hai = tm.dau.length > 1 ? 'Đủ hai đầu' : tm.dau.length ? 'Thiếu một đầu' : '';
     if (String(v[ANH360.COL_ENDS - 1]) !== hai) sh.getRange(i + 2, ANH360.COL_ENDS).setValue(hai);
+    var so = tm.suot > 1 ? 'Đủ ảnh suốt ống' : tm.suot ? 'Thiếu một ảnh' : '';
+    if (String(v[ANH360.COL_THROUGH - 1]) !== so) sh.getRange(i + 2, ANH360.COL_THROUGH).setValue(so);
     var ten = String(v[1]), tuDung = anh360XepHang_(ss, hang, { n: +v[0], name: ten }, tm, i + 2, now, sig === props.getProperty(key), dem);
     anh360ThemHaiDau_(ss, +v[0], tm.dau, tuDung ? '' : now.join('') ? now.filter(String)[0].split(/\s+/)[0] : want[0], props);
     if (tuDung) continue;   // máy sẽ dựng: không điền ảnh chụp thô vào dãy xoay
