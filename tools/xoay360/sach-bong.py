@@ -273,10 +273,11 @@ def do_mieng():
         if that: v[:] = [m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]; ra.append(m)
     # lỗ bị rọi sáng gần hết thì chưa có trong LO: dò dọc theo hàng lỗ (từ ba lỗ thẳng hàng trở lên), chỉ nhận vòng cùng cỡ, viền sắc
     lech = lambda a, b: (a - b + NB / 2) % NB - NB / 2; nhom = max(([m for m in ra if abs(lech(m['cx'], u['cx'])) < 7 * PD] for u in ra), key=len, default=[])
+    roi = np.median([m['t'] for m in ra] or [0]) > .017   # cả bộ ảnh bị đèn rọi vào lòng lỗ thì mới nới điều kiện; thân đen chụp rõ thì đốm nào cũng giống vòng lỗ
     if len(nhom) >= 3:
         c0 = nhom[0]['cx']; cx = (c0 + np.median([lech(m['cx'], c0) for m in nhom])) % NB; h_, w_ = RC * UP, RC / RONG; y = np.sort([m['cy'] for m in nhom]); xa = np.diff(y).max() * 1.1
         for m in sorted((m for m in pool.map(lambda cy: mieng_lo(cy, cx, h_, w_, RC, .6), np.arange(max(y[0] - xa, .27 * H * UP), min(y[-1] + xa, .9 * H * UP), h_)) if m), key=lambda m: -m['diem']):
-            if m['diem'] > .55 and m['vien'] > .6 and .9 < m['r'] / RC < 1.12 and abs(lech(m['cx'], cx)) < 7 * PD and all(abs(m['cy'] - q['cy']) > 1.8 * h_ or abs(lech(m['cx'], q['cx'])) > 1.8 * w_ for q in ra):
+            if ((roi and m['diem'] > .55 and m['vien'] > .6 and .9 < m['r'] / RC < 1.12) or (m['diem'] > .8 and m['t'] < .1 and .92 < m['r'] / RC < 1.08)) and abs(lech(m['cx'], cx)) < 7 * PD and all(abs(m['cy'] - q['cy']) > 1.8 * h_ or abs(lech(m['cx'], q['cx'])) > 1.8 * w_ for q in ra):
                 ra.append(m); LO.append([m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]); print('thêm lỗ bị rọi sáng', int(m['cy'] / UP), int(m['cx'] / PD), {k: round(float(m[k]), 2) for k in ('t', 'toi', 'diem', 'vien', 'r')})
     print('nhận miệng', len(ra), 'lỗ, bán kính chung', round(RC, 1), 'hàng:', sorted((int(m['cy'] / UP), int(m['cx'] / PD)) for m in ra)); return ra
 ML = do_mieng()
