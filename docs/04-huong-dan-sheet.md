@@ -150,6 +150,8 @@ Pháp khí có từ 8 ảnh xoay trong trang `Anh360` thì bảng hồ sơ trong
 
 **Làm từ 12 ảnh (nên dùng, nét hơn video):** chạy [`tools/xoay360/lam-anh.py`](../tools/xoay360/lam-anh.py) với thư mục 12 ảnh và số hiệu; ra đủ 36 góc xoay, ảnh chính diện và mô hình Phòng 3D. Cách chụp ghi ở đầu tệp.
 
+Ảnh chụp thiếu sáng thì máy tự nâng sáng vừa phải, giữ nguyên sắc màu; chụp đủ sáng vẫn đẹp hơn nhiều. Củ rễ lồi lõm mà đáy còn dính mặt đế thì chạy lại với `--got-de` rồi xem lại hình (đã dùng cho cây 179); gốc nhẵn hoặc sẫm màu thì đừng bật, sẽ gọt lẹm vào tiêu.
+
 **Khử bóng đèn:** chạy `xoay.py` với `--lon <thư mục>`, rồi [`tools/xoay360/sach-bong.py`](../tools/xoay360/sach-bong.py) để xoá vết bóng và làm nét 36 góc (`--mau` lấy màu theo ảnh chụp không bóng).
 
 **Mô hình dựng từ video:** sau khi có 36 góc xoay, chạy [`tools/xoay360/mo-hinh.py`](../tools/xoay360/mo-hinh.py) để tạo `assets/360/<số>/mo-hinh.glb`, rồi dán link tệp đó vào cột L. Có ảnh chụp thẳng miệng ống và gốc tiêu thì thêm `--mieng`, `--goc` để hai đầu là mặt cắt thật. Công cụ tự khử vệt đèn trên thân; mô hình cũ chỉ cần thay vân thì thêm `--chi-van`.

@@ -18,6 +18,7 @@ ap.add_argument('anh'); ap.add_argument('so', type=int); ap.add_argument('--ra',
 ap.add_argument('--khung', default='', help='X0,Y0,X1,Y1 quanh cây tiêu và đế; bỏ trống thì tự tìm')
 ap.add_argument('--giu-de', action='store_true', help='không xoá đế'); ap.add_argument('--mau', default='', help='ảnh tách nền để lấy màu; thường không cần')
 ap.add_argument('--mat', default='0', help='xem mo-hinh.py; 0 khi ảnh số 1 chụp chính diện hàng lỗ bấm')
+ap.add_argument('--got-de', action='store_true', help='xem xoay.py')
 ap.add_argument('--cao', default='2400'); ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default='')
 ap.add_argument('--lon', default='', help='thư mục 12 hình đã tách nền sẵn (xoay.py --lon): bỏ qua bước tách nền'); a = ap.parse_args()
 def tim_vong(f):
@@ -60,7 +61,7 @@ def chay(ten, *v): print('==', ten, flush=True); subprocess.run([sys.executable,
 them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]
 try:
     if a.lon: shutil.copytree(a.lon, tam, dirs_exist_ok=True)
-    else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']))
+    else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []))
     chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau))
     d = os.path.join(a.ra, f'{a.so:03d}'); shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')
     chay('mo-hinh.py', str(a.so), '--ra', a.ra, '--mat', a.mat, '--van', f'{tam}/van.npz', *them(mieng=a.mieng, goc=a.goc))
