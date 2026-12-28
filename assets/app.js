@@ -139,10 +139,7 @@ function renderHall(){
   const all=DATA,c=k=>all.filter(d=>d[k]).length;
   const cells=[[all.filter(d=>kind(d)==='Tiêu').length,'Cây tiêu'],[all.filter(d=>kind(d)!=='Tiêu').length,'Shaku Hachi'],[c('the'),'Thể tánh'],[c('ke'),'Kệ']];
   $('ledger').innerHTML=cells.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-  const z=ZERO(),el=$('zero'),obj=$('hall-object');
-  // Ảnh trung tâm của sảnh: chỉ dùng ảnh thật của pháp khí số 0 nếu đã có trong dữ liệu.
-  const zp=z&&firstImg(z);
-  obj.hidden=!zp;obj.innerHTML=zp?`<img src="${esc(imgSrc(zp,1600))}" srcset="${esc(imgSet(zp,[800,1200,1600,2400]))}" sizes="(max-width:800px) 90vw, 760px" alt="${esc(dname(z))}" decoding="async">`:'';
+  const z=ZERO(),el=$('zero');
   if(!z){el.hidden=true;return}
   const stanza=z.ke.split(/\n\s*\n/)[0]||'';
   el.hidden=false;
