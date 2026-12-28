@@ -181,8 +181,17 @@ s0 = bw(sum(wn))[..., None] + 1e-4; sy = bw(sum(q * u for q, u in zip(QN, wn))) 
 def tin(E, T0, W): return lambda k, c: W[k] * np.exp(-((E[k] - T0[:, c[k]]).mean(2) / (.10 * T0[:, c[k]].mean(2) + .004)).clip(0) ** 2)
 # Vết bóng = chỗ sáng hơn mức thường của mỗi hàng ở mọi góc xoay. Chia cho độ sáng thừa ấy (không trừ, trừ quá tay thành dải sẫm), và chỗ dính
 # bóng thì nhường cho ảnh khác không dính. Lớp sáng dịu phủ khắp thân là màu tự nhiên của nước tre, nước sơn nên giữ nguyên
-muc = cv2.GaussianBlur(np.percentile(sy[:, mid], 40, axis=1).astype(np.float32), (1, 0 + 9), 2)[:, None] + 1e-5; D = (sy / muc).clip(.35, 4).astype(np.float32); D = np.where(D.mean(2, keepdims=True) < 1, D.mean(2, keepdims=True), D)
-to_v = lambda x: cv2.resize(x, (NB, H * UP), interpolation=cv2.INTER_LINEAR); cc = [cot(k) for k in range(N)]; D = to(D); ne = np.maximum(D.mean(2), 1) ** -a.ne; E = moi(lambda k: (Q[k] / D).clip(0, 1)); WV = moi(lambda k: WV[k] * ne); T0 = gop(E, WV); f = tin(E, T0, WV); WF = moi(lambda k: f(k, cc)); T = gop(E, WF)
+muc = cv2.GaussianBlur(np.percentile(sy[:, mid], 40, axis=1).astype(np.float32), (1, 0 + 9), 2)[:, None] + 1e-5; D = (sy / muc).clip(.2, 6).astype(np.float32)   # tính riêng từng màu và liền mạch: đổi cách tính giữa chừng thì mỗi ảnh để lại một sọc dọc trên thân
+to_v = lambda x: cv2.resize(x, (NB, H * UP), interpolation=cv2.INTER_LINEAR); cc = [cot(k) for k in range(N)]; D = to(D); ne = np.maximum(D.mean(2), 1) ** -a.ne; E = moi(lambda k: (Q[k] / D).clip(0, 1)); WV = moi(lambda k: WV[k] * ne);
+# Cây cong nên đèn chiếu mỗi ảnh một khác: phần sáng tối rộng còn lệch của từng ảnh thì san theo bản gộp, để chỗ nối hai ảnh không thành sọc
+to4 = lambda x: cv2.resize(x, (nt // 4, H * UP // 8), interpolation=cv2.INTER_AREA); diu = lambda x: cv2.GaussianBlur(x, (0, 0), 5, sigmaY=16)
+for _ in range(3):
+    TG = gop(E, WV)
+    def san(k):
+        w = to4(WV[k]) + 1e-7; d = np.log(to4(TG[:, cc[k]]) + .004) - np.log(to4(E[k]) + .004); g = diu(d * w[..., None]) / diu(w)[..., None]
+        return (E[k] * np.exp(cv2.resize(g, (nt, H * UP), interpolation=cv2.INTER_LINEAR)).clip(.5, 2)).clip(0, 1)
+    E = moi(san)
+T0 = gop(E, WV); f = tin(E, T0, WV); WF = moi(lambda k: f(k, cc)); T = gop(E, WF)
 
 # Nét chữ, vân nhỏ: mỗi chỗ lấy từ một ảnh rõ nhất (gần chính diện, không dính bóng) thay vì trộn nhiều ảnh; mảng màu lớn vẫn theo bản gộp nên không lộ chỗ nối
 WF = moi(lambda k: cv2.GaussianBlur(WF[k], (0, 0), 5 * PD, sigmaY=20 * UP) * (WV[k] > 1e-6)); nhat = np.full((H * UP, NB), 1e-6, np.float32)
