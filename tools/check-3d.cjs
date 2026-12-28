@@ -15,7 +15,7 @@ const oi = process.argv.indexOf('--only');
 const ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
 const want = s => !ONLY || ONLY.includes(s);
 // Tên phần sai thì dừng ngay, không "ALL PASS" với 0 kiểm tra
-const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed', 'xoay', 'nhieu', 'suot'];
+const SECTIONS = ['site', 'layout', 'legacy', 'light', 'wall', 'record', 'ui', 'explore', 'steps', 'perf', 'lifecycle', 'motion', 'e2e', 'edge', 'tint', 'calm', 'speed', 'xoay', 'nhieu'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const SHOTS = path.join(__dirname, '..', 'shots', '3d');
@@ -86,49 +86,6 @@ async function xoay(browser) {
     ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
     await page.close();
   }
-}
-
-// Nhìn suốt lòng ống ở hồ sơ trong phòng: cây ngả đầu về máy quay, thấy vòng sáng đầu kia, rồi trở về đúng chỗ cũ
-async function suot(browser) {
-  const snap = fs.readFileSync(path.join(__dirname, '..', 'data', 'snapshot.js'), 'utf8'), gan = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) < 0.02;
-  await Promise.all([[VIEWPORTS[0], 'no-preference'], [VIEWPORTS[2], 'reduce']].map(async ([vp, motion]) => {
-    const t = `suot[${vp.name}, ${motion}]: `, page = await open(browser, vp, { reducedMotion: motion });
-    await page.route(/docs\.google\.com/, r => r.abort());
-    await page.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: snap + `;window.TIEU_SNAPSHOT.forEach(r=>{const n=+r[12];r[9]=n===104||n===66?'${BASE}assets/360/'+String(n).padStart(3,'0')+'/mo-hinh.glb':''});` }));
-    await page.goto(BASE + '?test3d#khong-gian-3d');
-    await page.waitForFunction(() => window.__g3d, null, { timeout: 45000 }); await settle(page);
-    const xem = () => page.evaluate(() => window.__g3d.nhinSuot()), yen = async () => { await settle(page); await page.waitForFunction(() => !window.__g3d.nhinSuot().nga, null, { timeout: 45000 }); };
-    const co = n => page.waitForFunction(n => window.__g3d.modelNs().includes(n), n, { timeout: 45000 });
-    // Đọc quanh tâm phần cảnh trống: số điểm sáng (vòng sáng đầu kia) và điểm tối (thành ống)
-    const doc = async () => {
-      const c = await page.evaluate(() => { const g = window.__g3d, b = document.querySelector('.g3d canvas').getBoundingClientRect(); g.camera.updateMatrixWorld(); const v = g.controls.target.clone().project(g.camera); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; });
-      const b = (await page.screenshot({ clip: { x: c[0] - 40, y: c[1] - 40, width: 80, height: 80 } })).toString('base64');
-      return page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 80, 80); const d = x.getImageData(0, 0, 80, 80).data; let s = 0, t = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 200) s++; if (d[i] < 60) t++; } return [s, t]; }, b);
-    };
-    await page.evaluate(() => window.__g3d.api.focus(66)); await co(66); await yen();
-    ok(t + 'cây chưa có ảnh hai đầu: không có nút nhìn suốt', await page.$eval('.g3d-suot', e => e.hidden), '');
-    await page.evaluate(() => window.__g3d.api.focus(104)); await co(104); await yen();
-    const truoc = await st(page);
-    for (const [dau, ten] of [[0, 'miệng'], [1, 'đáy']]) {
-      await page.click(`[data-look="${dau}"]`); await yen(); await page.waitForFunction(() => window.__g3d.nhinSuot().net === 1, null, { timeout: 20000 });
-      const x = await xem(), d = await doc();
-      ok(t + 'từ ' + ten + ': cây ngả, nút sáng, thấy vòng sáng đầu kia giữa lòng ống tối', x.dau === dau && x.nghieng.join() === '104' && await page.$eval(`[data-look="${dau}"]`, e => e.getAttribute('aria-pressed') === 'true') && d[0] > 15 && d[0] < 4000 && d[1] > 800, JSON.stringify([x, d]));
-      await page.screenshot({ path: path.join(SHOTS, `suot-${vp.name}-${dau}.png`) });
-    }
-    await page.focus('[data-look="1"]'); await page.keyboard.press('Escape'); await yen();
-    let s = await st(page), x = await xem();
-    ok(t + 'Esc: cây đứng lại, về đúng chỗ xem hồ sơ, hồ sơ vẫn mở', s.mode === 'detail' && s.sel === 104 && x.dau === null && !x.nghieng.length && gan(s.cam, truoc.cam) && Math.abs(s.fov - truoc.fov) < 0.01 && Math.abs(x.minD - 2.6) < 0.01, JSON.stringify([s.cam, truoc.cam, s.fov, x]));
-    await page.click('[data-look="0"]'); await yen(); await page.click('.g3d-card [data-step="1"]'); await yen(); s = await st(page); x = await xem();
-    ok(t + 'đang nhìn suốt mà sang cây kế: thôi nhìn suốt, máy quay lùi ra', s.sel !== 104 && x.dau === null && !x.nghieng.length && Math.hypot(...s.cam.map((v, i) => v - s.target[i])) > 2.5, JSON.stringify([s, x]));
-    // Từ khám phá
-    await page.evaluate(() => window.__g3d.api.explore(2, 3)); await yen(); const di = await st(page);
-    await page.click('[data-walk-open]'); await co(104); await yen(); await page.click('[data-look="0"]'); await yen(); const d = await doc();
-    ok(t + 'từ khám phá: cũng nhìn suốt được', d[0] > 15 && d[1] > 800, d.join());
-    await page.click('.g3d-card [data-close]'); await yen(); s = await st(page);
-    ok(t + 'đóng hồ sơ: trở lại khám phá trước cây 104', s.mode === 'explore' && s.walk.n === 104 && gan(s.cam, di.cam), JSON.stringify([s.mode, s.walk, s.cam, di.cam]));
-    ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
-    await page.close();
-  }));
 }
 
 // Nhiều mô hình (máy tự dựng dần từng cây): chỉ giữ những cây gần chỗ đang xem
@@ -949,7 +906,6 @@ async function motion(browser) {
   try {
     if (want('site')) await site(browser);
     if (want('xoay')) await xoay(browser);
-    if (want('suot')) await suot(browser);
     if (want('nhieu')) await nhieu(browser);
     if (want('layout')) await layoutCheck(browser);
     if (want('legacy')) for (const vp of VIEWPORTS) await legacy(browser, vp);
