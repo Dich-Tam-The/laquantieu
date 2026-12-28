@@ -207,7 +207,11 @@ if a.mau:
     pp = np.linspace(2, 98, 25); ga = np.clip(yr.std() / yt.std(), .9, 1.15); dr, dt = (r - yr[:, None]).mean(0) / yr.mean(), (t - yt[:, None]).mean(0) / yt.mean(); sat = np.clip(np.sqrt((dr ** 2).sum() / (dt ** 2).sum()), .7, 1.4) * yr.mean() / yt.mean(); print('màu ảnh / màu vân', (r.mean(0) / yr.mean()).round(2), (t.mean(0) / yt.mean()).round(2))
     print('chỉnh theo ảnh: tương phản', ga.round(2), 'độ đậm', sat.round(2), 'độ sáng', yt.mean().round(3), '->', yr.mean().round(3))
     def chinh(g): y = g.mean(-1, keepdims=True); return ((y - yt.mean()) * ga + yr.mean() + (g - y) * sat).clip(0, 1)
-else: chinh = lambda g: g
+else:
+    chinh = lambda g: g
+    # Ảnh chụp thiếu sáng: nhân đều cả ba màu như mở thêm khẩu độ, sắc màu giữ nguyên; có giới hạn để tiêu nước sẫm vẫn sẫm. Bộ ảnh đủ sáng không đổi
+    p95 = np.percentile(T[int(.05 * len(T)):int(.9 * len(T)), ::2].mean(2), 95) ** (1 / 2.2); nang = float(np.clip(.33 / p95, 1, 1.55))
+    if nang > 1.02: T = (T * nang ** 2.2).clip(0, 1); print('ảnh thiếu sáng, nâng', round(nang, 2), 'lần')
 
 print('bóng: sáng hơn mức thường', np.percentile(D.mean(2)[100 * UP:-200 * UP, np.abs(np.degrees(th)) < 55], [50, 90, 99.5]).round(2))
 

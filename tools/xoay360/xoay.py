@@ -28,6 +28,7 @@ for k in ('khung', 'ngon', 'vong'): ap.add_argument('--' + k, default='')
 ap.add_argument('--anh', default=''); ap.add_argument('--khunganh', default=''); ap.add_argument('--giu', default='', help='số thứ tự ảnh chụp cần lưu làm ảnh rời, vd 3,7')
 ap.add_argument('--nguoc', action='store_true', help='dùng khi nét chữ, lỗ bấm đi từ trái sang phải trong video')
 ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
+ap.add_argument('--got-de', action='store_true', help='củ rễ lồi lõm còn dính đế ở đáy: gọt phần xám lạnh; xem lại hình sau khi gọt')
 ap.add_argument('--nguong', type=float, default=.38, help='độ ấm (đỏ trừ xanh, chia độ sáng) tối thiểu của tiêu khi bỏ đế')
 ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--lon', default='', help='thư mục lưu thêm 36 hình cỡ gốc, không nén, cho sach-bong.py')
@@ -207,6 +208,20 @@ def cat_khe(im, y, vong, ngh, mid, half):   # bỏ mọi thứ dưới đường
     k0, g0 = ngh * half, (l + r) / 2; b0 = (r - l) / 2; t = np.clip((X - g0) / b0, -1, 1)
     day = y - h / 900 + k0 * (g0 - mid) / half - vong * half * (1 - np.sqrt(1 - t ** 2)) + ngh * b0 * t
     k = np.clip(day[None] - Y + .5, 0, 1); k[y1:] *= np.clip(np.minimum(X[None] - xl[y1:, None], xr[y1:, None] - X[None]) + 1, 0, 1); z[..., 3] = (z[..., 3] * k).round(); return Image.fromarray(z)
+def got_de(ims):
+    """Củ rễ lồi lõm: giữa các rễ và ở hai góc đáy còn hở ra mặt đế, màu xám lạnh trong khi rễ màu ấm. Gọt phần lạnh nối liền với mép đáy.
+    Chỉ bật (--got-de) sau khi xem hình thấy còn dính đế, và xem lại kết quả: gốc tiêu nhẵn hoặc sẫm màu thì hàm này gọt lẹm vào tiêu."""
+    ra, dem = [], []
+    for im in ims:
+        z = np.array(im); h = len(z); al = z[..., 3]; d = np.where((al > 128).any(1))[0][-1]; y0 = d - h // 22; v = z[y0:d + 1].astype(np.float32); o = v[..., 3] > 128
+        c = np.stack([cv2.GaussianBlur(v[..., i] * o, (0, 0), h / 1000) for i in range(3)], 2) / np.maximum(cv2.GaussianBlur(o.astype(np.float32), (0, 0), h / 1000), 1e-3)[..., None]; m = (c[..., 0] - c[..., 2]) / (c.max(2) + 25)
+        lanh = (o & (m < .59 * np.median(m[:h // 60][o[:h // 60]]))).astype(np.uint8); n, lb = cv2.connectedComponents(lanh)
+        cot = np.where(o.any(0))[0]; day = len(o) - 1 - o[::-1, cot].argmax(0); hat = {int(q) for e in range(h // 500 + 1) for q in lb[np.maximum(day - e, 0), cot]} - {0}; bo = np.isin(lb, list(hat)) if hat else np.zeros_like(o)
+        for x in cot:   # chỉ gọt đoạn liền từ đáy lên, không khoét vào khe tối giữa các rễ
+            q = np.where(o[:, x] & ~bo[:, x])[0]; bo[:q[-1] + 1 if q.size else 0, x] = False
+        r = 2 * (h // 1400) + 1; giu = cv2.morphologyEx((o & ~bo).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
+        k = np.clip(cv2.GaussianBlur(giu.astype(np.float32), (0, 0), 1.2) * 2 - .6, 0, 1); k[:h // 200] = 1; dem.append(bo.sum() / max(1, o.sum())); z[y0:d + 1, :, 3] = (v[..., 3] * k).round(); ra.append(Image.fromarray(z))
+    print('gọt đế còn hở dưới gốc', [f'{q:.0%}' for q in dem]); return ra
 def la_de(ims, ks, ro):   # dưới đường bóng có đúng là đế không: đế rộng gần gấp đôi gốc tiêu. Củ rễ phình ra thì không rộng tới vậy, và đường thắt trên củ rễ không rõ bằng
     h = ims[0].height; v = []
     for im, k in zip(ims, ks):
@@ -349,6 +364,7 @@ if a.bo_de:
     if KHE:
         print('đường gốc sau khi căn', [v[1] for v in ks]); vg = float(np.median([v[2] for v in ks]))
         spin = [cat_khe(im, v[1], vg, *v[3:]) for im, v in zip(spin, ks)]
+        if a.got_de: spin = got_de(spin)
     elif ANH:   # máy và đế đứng yên nên chỗ cắt đáy giống nhau ở mọi góc: lấy ý kiến chung, một góc đoán sai (gốc sẫm như đế) không hỏng hình
         ft = int(np.median([axis(im)[2] for im in spin])); z_ = [np.array(im) for im in spin]; h = len(z_[0]); d_ = []
         for z in z_:   # gốc hơi cong nên đảo qua lại khi xoay: xếp các góc trùng tâm trước khi so
