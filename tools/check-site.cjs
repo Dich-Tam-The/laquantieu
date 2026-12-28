@@ -390,6 +390,7 @@ async function media(browser) {
   await page.ctx.route(/fake-img|lh3\.googleusercontent\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   const rows = JSON.parse(JSON.stringify(ROWS));
   const row = n => rows.find(r => +r[12] === n);
+  rows.forEach(r => { r[9] = ''; });   // Sheet thật thêm mô hình dần: xoá hết để bài kiểm tra chỉ dùng mô hình tự đặt bên dưới
   row(1)[7] = 'https://drive.google.com/file/d/FAKEID123/view, http://127.0.0.1:' + port + '/fake-img-2.png';
   row(2)[7] = 'javascript:alert(1)';
   row(2)[8] = 'javascript:alert(2)';
