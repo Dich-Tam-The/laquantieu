@@ -350,8 +350,8 @@ def dung(n):
         g = (t_ + 1e-6) / (d_ + 1e-6); x_ = np.arange(w2); keo = lambda v: np.stack([np.interp(x_, co, v[co, c]) for c in range(3)], 1)[None].astype(np.float32); g3 = keo(g).clip(.15, 2); gs = g3.mean(2, keepdims=True)
         return g3, keo((t_ + 1e-6) / (lam(np.repeat(n_, 3, 2)) + 1e-6)), ((.8 - gs / np.median(gs[0, co])) / .2).clip(0, 1)   # hệ số, màu thân ngay dưới, cột dính bóng tới đâu
     g3, mau_t, dinh_ = cot_mieng()
-    # cột ở rìa được nâng sáng nhiều; lòng ống hở ra ở khe miệng vốn đã sáng hơn thân thì chỉ nâng như giữa thân, không thì cháy vàng
-    if np.ndim(g3): sg = src.mean(2, keepdims=True) * g3.mean(2, keepdims=True); w_ = ((sg / (mau_t.mean(-1, keepdims=True) + 1e-3) - 1.1) / .3).clip(0, 1); g3 = g3 * (1 - w_) + np.minimum(g3, np.median(g3, 1, keepdims=True)) * w_
+    # cột ở rìa được nâng sáng nhiều; lòng ống hở ra ở khe miệng vốn đã sáng hơn thân thì chỉ nâng như giữa thân, không thì cháy vàng (chỉ ở rìa: mặt vát sáng giữa thân thì giữ)
+    if np.ndim(g3): sg = src.mean(2, keepdims=True) * g3.mean(2, keepdims=True); w_ = ((sg / (mau_t.mean(-1, keepdims=True) + 1e-3) - 1.1) / .3).clip(0, 1) * ((np.abs(u) - .45) / .2).clip(0, 1)[..., None]; g3 = g3 * (1 - w_) + np.minimum(g3, np.median(g3, 1, keepdims=True)) * w_
     old = np.where(yy[..., None] < H / 2, src * g3, src * hs(y1 - 25 * q_, y1 - 3 * q_)); old = np.where(old > .75, .75 + (old - .75) * .4, old)
     old = np.where(yy[..., None] < H / 2, old * (1 - dinh_) + np.minimum(old, mau_t * 1.1) * dinh_, old)   # cột dính bóng: mép còn loá thì không cho sáng hơn thân
     # mặt vát miệng hắt đèn thành mảng trắng xanh, xanh tím. Tre, sơn, sừng không ngả xanh sáng như vậy: lấp bằng màu ngay quanh đó
