@@ -1306,8 +1306,12 @@ if(MOTION){
     // Giọt sáng: một đoạn sáng hơn, mảnh như chính vệt sáng, trôi đều từ trên xuống; lặn sau khối chữ, qua chấm vàng đúng lúc vòng sáng lan ra, rồi hiện lại bên dưới
     if(RAY){const[b1,b2,b3,b4]=RAY,v=h/4.2,p=parseFloat(HALL.style.getPropertyValue('--py'))||0,L=Math.min(120,h*.14);
       const see=y=>y<b1-10?clamp((b1-10-y)/(b1*.5)):y<b2+p+10?0:y<b3-6?clamp((y-b2-p-10)/Math.max(1,b3-b2-p-20)):y<b4+6?0:clamp((h-y)/Math.max(1,h-b4-10));
+      const cx0=Math.round(w/2)+.5,G=sx.createLinearGradient(cx0-13,0,cx0+13,0);
+      for(const[q,a]of[[0,0],[.25,.05],[.4,.2],[.5,.6],[.6,.2],[.75,.05],[1,0]])G.addColorStop(q,`rgba(255,226,160,${a})`);
       for(const t of[rt-next,rt-next+BREATH]){const y=Y+t*v;if(y<0||y-L>h)continue;
-        for(let d=0;d<L;d+=2){const a=.8*(1-d/L)**2*see(y-d);if(a>.01){sx.fillStyle=`rgba(255,243,214,${a.toFixed(3)})`;sx.fillRect(Math.round(w/2),y-d,1,2)}}}}
+        for(let d=-10;d<L;d+=2){const a=(d<0?1+d/10:(1-d/L)**2)*see(y-d);if(a<.01)continue;   // đầu giọt tan mềm, đuôi kéo dài; có ánh tỏa hẹp quanh lõi
+          sx.globalAlpha=a*.8;sx.fillStyle=G;sx.fillRect(cx0-13,y-d,26,2);sx.globalAlpha=a;sx.fillStyle='#FFF8E6';sx.fillRect(cx0-.5,y-d,1,2)}}
+      sx.globalAlpha=1}
     if(rt>=next){rg.push({x:X,y:Y,r:0,R:Math.hypot(Math.max(X,w-X),Math.max(Y,h-Y)),a:.17});next=rt+BREATH}
     rg=rg.filter(g=>(g.r+=(small?62:104)*dt)<g.R);
     rg.forEach(g=>{const q=g.r/g.R,a=g.a*clamp(g.r/90)*(1-q),b=10+q*46,r0=Math.max(0,g.r-b),r1=g.r+b;if(a<.003)return;

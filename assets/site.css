@@ -399,12 +399,19 @@ a.vit{display:block}
    app.js đo chỗ của chữ: --b1 trên dòng chữ đầu, --b2 dưới hai nút, --b3 và --b4 là mép trên và dưới của lời mời cuộn.
    Giọt sáng trôi dọc theo vệt do app.js vẽ (.rings) */
 .hall .halo::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;translate:0 calc(var(--py,0px) * .4);opacity:var(--po,1); /* không lùi nửa điểm ảnh: màn hình thường sẽ mất nét */
-  --s:rgba(228,208,160,.66);--o:rgba(222,203,158,0);
-  background:linear-gradient(180deg,rgba(228,208,160,.42) 0,var(--s) calc(var(--b1) * .45),var(--o) calc(var(--b1) - 10px),var(--o) calc(var(--b2) + var(--py,0px) + 10px),var(--s) calc(var(--b3) - 14px),var(--o) calc(var(--b3) - 6px),var(--o) calc(var(--b4) + 6px),var(--s) calc(var(--b4) + 14px),var(--o) 100%)}
+  --s:rgba(250,236,202,.88);--o:rgba(222,190,120,0);
+  background:linear-gradient(180deg,rgba(240,220,172,.5) 0,var(--s) calc(var(--b1) * .45),var(--o) calc(var(--b1) - 10px),var(--o) calc(var(--b2) + var(--py,0px) + 10px),var(--s) calc(var(--b3) - 14px),var(--o) calc(var(--b3) - 6px),var(--o) calc(var(--b4) + 6px),var(--s) calc(var(--b4) + 14px),var(--o) 100%)}
 /* Chỗ ước chừng theo lề của sảnh khi app.js chưa đo: vệt sáng luôn hiện, không phụ thuộc app.js */
 .hall{--b1:clamp(48px,6.5vw,96px);--b2:calc(100% - 118px);--b3:calc(100% - 79px);--b4:calc(100% - 68px)}
 .motion .hall .halo::before{animation:m-beam 2.6s var(--ease) .1s both}
 @keyframes m-beam{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+/* Ánh tỏa quanh vệt sáng: sát lõi thì ấm và rõ, ra ngoài tan rất nhanh, nên vệt vẫn mảnh; sáng dịu theo nhịp thở 9 giây */
+.hall .breath{display:block;position:absolute;left:50%;top:0;bottom:0;width:41px;margin-left:-20px;z-index:0;pointer-events:none;opacity:var(--po,1);
+  --m:linear-gradient(180deg,rgba(0,0,0,.45) 0,#000 calc(var(--b1) * .5),transparent calc(var(--b1) - 6px),transparent calc(var(--b2) + var(--py,0px) + 6px),#000 calc(var(--b3) - 18px),transparent calc(var(--b3) - 2px),transparent calc(var(--b4) + 2px),#000 calc(var(--b4) + 18px),transparent 100%);
+  -webkit-mask-image:var(--m);mask-image:var(--m)}
+.hall .breath::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(214,176,92,.03) 20%,rgba(222,186,104,.1) 36%,rgba(236,204,130,.24) 45%,rgba(250,226,166,.5) 50%,rgba(236,204,130,.24) 55%,rgba(222,186,104,.1) 64%,rgba(214,176,92,.03) 80%,transparent)}
+.motion .hall .breath::before{animation:m-beam 2.6s var(--ease) .1s both,m-glow 9s ease-in-out 2.6s infinite}
+@keyframes m-glow{0%,100%{opacity:1}50%{opacity:.55}}
 /* Quầng sáng sau tiêu đề */
 .hall .halo{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;transform:translate3d(0,calc(var(--py,0px) * -.4),0)}
 .hall .halo::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;width:min(34vw,420px);translate:-50% 0;
@@ -970,7 +977,7 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .motion .nghe-wave{display:block;width:100%;height:clamp(72px,9vw,120px);margin-top:var(--s4)}
 .track-play::before,.track-play::after{content:"";position:absolute;inset:-1px;border:1px solid var(--accent);border-radius:50%;opacity:0;pointer-events:none}
 @keyframes t-ring{0%{opacity:.75;scale:1}100%{opacity:0;scale:2.3}}
-@media print{.motion .rings,.motion .nghe-wave{display:none}}
+@media print{.hall .breath,.motion .rings,.motion .nghe-wave{display:none}}
 
 /* ---------- Bộ: mỗi bộ một khoảng lặng. Tên bộ bên trái, pháp khí bên phải; bộ đang xem có quầng sáng tròn mờ như ở trang đầu ---------- */
 #v-bo .bo-group{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(40px,6vw,96px);padding:clamp(44px,5vw,72px) 0}
