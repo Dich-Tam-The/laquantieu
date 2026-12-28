@@ -395,6 +395,13 @@ a.vit{display:block}
 .hall .lede{margin:clamp(24px,3.6svh,34px) auto 0;max-width:44ch;font-size:clamp(18px,1.45vw,22px)}
 .hall .acts{display:flex;justify-content:center;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:clamp(24px,3.6svh,34px)}
 .hall .acts .cta{margin:0}
+/* Vệt sáng dọc: như một cây tiêu bằng ánh sáng, rọi từ trên xuống và dừng ngay trên dòng chữ đầu, không cắt ngang chữ.
+   Neo vào khối chữ nên khổ màn hình nào cũng dừng đúng chỗ. Giọt sáng rơi dọc theo vệt do app.js vẽ (.rings) */
+.hall .wrap::before,.hall .wrap::after{content:"";position:absolute;left:50%;bottom:calc(100% + 20px);height:100vh;translate:-50% 0;pointer-events:none}
+.hall .wrap::before{width:1.5px;border-radius:1px;background:linear-gradient(0deg,#F0DDA6 0,rgba(214,182,98,.9) 28px,rgba(199,164,71,.5) 90px,rgba(220,215,202,.28) 180px)}
+.hall .wrap::after{width:72px;bottom:calc(100% - 8px);background:radial-gradient(36px 28px at 50% calc(100% - 28px),rgba(228,200,130,.26),rgba(199,164,71,.08) 50%,transparent),radial-gradient(22px 150px at 50% calc(100% - 28px),rgba(214,182,98,.2),rgba(199,164,71,.06) 55%,transparent);-webkit-mask-image:linear-gradient(0deg,transparent,#000 34px);mask-image:linear-gradient(0deg,transparent,#000 34px)}
+.motion .hall .wrap::before,.motion .hall .wrap::after{animation:m-beam 1.8s var(--ease) .1s both}
+@keyframes m-beam{from{clip-path:inset(0 0 200px 0);opacity:0}to{clip-path:inset(0);opacity:1}}
 /* Quầng sáng sau tiêu đề */
 .hall .halo{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;transform:translate3d(0,calc(var(--py,0px) * -.4),0)}
 .hall .halo::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;width:min(34vw,420px);translate:-50% 0;
@@ -517,7 +524,7 @@ a.vit{display:block}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
   .hall .wrap,.hall .halo{transform:none!important;opacity:1!important}
 }
-@media print{.mast,.tools,.filterbar,.halls,.pager,.foot,.breath,.halo{display:none}body,.record,.verse-room,#v-bo,#v-ke{background:#fff;color:#000}}
+@media print{.mast,.tools,.filterbar,.halls,.pager,.foot,.breath,.halo{display:none}body,.record,.verse-room,#v-bo,#v-ke{background:#fff;color:#000}.hall .wrap::before,.hall .wrap::after{display:none}}
 
 /* ============================================================
    LỚP HIỆU ỨNG KHI RÊ CHUỘT (theo số đo của Taste Skill)
