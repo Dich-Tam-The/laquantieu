@@ -209,3 +209,4 @@ if __name__ == '__main__':
         for i, (ra, vien) in enumerate(kq.values()): W.paste(vien.resize((400, 400)), (0, 400 * i)); W.paste(ra.resize((400, 400)), (400, 400 * i))
         W.save(a.xem)
     if kq: ghi(f'{a.ra}/{a.so:03d}/mo-hinh.glb', a.so, {t: v[0] for t, v in kq.items()}, a.sang, am=a.am)
+    if kq: ghi_long(f'{a.ra}/{a.so:03d}/mo-hinh.glb')   # cây dựng sau này cũng nhìn được suốt ống
