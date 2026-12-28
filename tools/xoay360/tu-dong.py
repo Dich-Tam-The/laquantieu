@@ -56,6 +56,8 @@ def dung(n, ma, ids):
         gc = []
         if 'CẢNH BÁO' in p.stdout: gc.append('Nên xem lại: các ảnh khớp nhau chưa tốt, có thể thiếu ảnh hoặc sai thứ tự')
         if '(không rõ, bỏ qua)' in p.stdout: gc.append('Không nhận ra vòng tròn trong ảnh miệng hoặc gốc nên dựng phỏng chừng đầu đó')
+        xau = re.findall(r'^CHỤP LẠI (miệng|đáy) (.+)$', p.stdout, re.M)   # trang CanChupLai của bảng tính đọc đúng mẫu câu này
+        if xau: gc.append(f"Nên chụp lại {' và '.join(x[0] for x in xau)}: {'; '.join(' '.join(x) for x in xau)}")
         if gc: kq['ghi_chu'] = '. '.join(gc)
     except Exception as e: kq['loi'] = str(e)[:200] if isinstance(e, RuntimeError) else 'máy không dựng được bộ ảnh này, xem nhật ký trên GitHub'; kq['lan'] = lan; print('LỖI', n, repr(e), flush=True)
     finally: shutil.rmtree(tam, ignore_errors=True)

@@ -121,6 +121,13 @@ def nan(arg):
     for s in np.linspace(-1, 1, 3): z[np.clip(cy - (q + s) * np.sin(t), 0, im.height - 1).astype(int), np.clip(cx + (q + s) * np.cos(t), 0, im.width - 1).astype(int)] = [0, 255, 255]
     return ra, Image.fromarray(z)
 
+def cham(im):
+    """Ảnh chụp có đủ tốt không (đo trên mặt cắt chưa sửa): trả về lý do cần chụp lại, hoặc rỗng. Ngưỡng đặt theo 23 cây đã xem bằng mắt."""
+    Y = (np.asarray(im) / 255.) ** 2.2 @ LUM; y, x = np.mgrid[0:TO, 0:TO]; p = np.hypot(x - TO / 2 + .5, y - TO / 2 + .5) / (TO / 2); w = (p > .74) & (p < .94)
+    l = np.log(Y + .003); sang, net = np.median(Y[w]), np.percentile(np.abs(mo(l, 2) - mo(l, 8))[w], 75)
+    if sang < .0065 and net < .12: return 'quá tối'
+    return 'mờ hoặc tối, ít thấy vân tre' if net < .06 else ''
+
 def ghi(f, so, mat, sang=2.4, huong=None, am=False):
     """mat: {'mieng': ảnh nắn, 'goc': ảnh nắn}; đầu nào không có thì giữ như cũ."""
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); B = b[28 + n:]
@@ -165,7 +172,10 @@ if __name__ == '__main__':
     ap.add_argument('--am', action='store_true', help='thân bị ánh xanh tím hắt vào: đưa về màu ấm'); a = ap.parse_args()
     dom = {t: [tuple(map(float, d.split(':')[1].split(','))) for d in a.dom if d.startswith(t)] for t in ('mieng', 'goc')}
     so = lambda ds, t, m: next((float(d.split(':')[1]) for d in ds if d.startswith(t)), m)
-    kq = {t: (lambda z: (khu_bong(z[0], t in a.can, dom[t], so(a.deu, t, 0), so(a.do_sang, t, 1)), z[1]))(nan(v)) for t, v in (('mieng', a.mieng), ('goc', a.goc)) if v}
+    nan_ = {t: nan(v) for t, v in (('mieng', a.mieng), ('goc', a.goc)) if v}
+    for t, z in nan_.items():
+        if cham(z[0]): print('CHỤP LẠI', {'mieng': 'miệng', 'goc': 'đáy'}[t], cham(z[0]))   # tu-dong.py đưa câu này vào bảng tính
+    kq = {t: (lambda z: (khu_bong(z[0], t in a.can, dom[t], so(a.deu, t, 0), so(a.do_sang, t, 1)), z[1]))(z) for t, z in nan_.items()}
     if a.xem and kq:
         W = Image.new('RGB', (800, 400 * len(kq)))
         for i, (ra, vien) in enumerate(kq.values()): W.paste(vien.resize((400, 400)), (0, 400 * i)); W.paste(ra.resize((400, 400)), (400, 400 * i))
