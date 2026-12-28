@@ -7,6 +7,7 @@ chữ tên, vân, lỗ bấm và mặt cắt vẫn phải nhìn bằng mắt.
 """
 import argparse, io, json, os, struct, sys
 from concurrent.futures import ProcessPoolExecutor
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -87,6 +88,15 @@ def ghi_chu(do, loi=()):   # câu ngắn để đưa vào bảng tính; rỗng n
 def kem_di(moi, cu):
     """Các mặt bản mới kém bản cũ rõ rệt: sang mức nặng hơn và tệ hơn ít nhất một phần tư ngưỡng."""
     return [k for k in moi if k in cu and muc(k, moi[k]) > muc(k, cu[k]) and moi[k] - cu[k] > .25 * abs(PHEP[k][1])]
+def khac_dang(moi, cu):
+    """Dáng hai bộ khác nhau bao nhiêu phần (bề ngang theo chiều cao, 4 góc). Cùng bộ ảnh mà quá 0.02 là đường gốc bị nhận khác đi:
+    có thể là sửa đúng (001 bỏ được đế đá, 0.048), cũng có thể cắt mất củ rễ mà các phép đo khác lại báo tốt hơn (135). Phải nhìn bằng mắt."""
+    def bong(d):
+        r = []
+        for k in (1, 10, 19, 28):
+            m = cv2.imread(f'{d}/{k:02d}.webp', cv2.IMREAD_UNCHANGED)[..., 3] > 128; y = np.where(m.any(1))[0]; w = m[y[0]:y[-1] + 1].sum(1) / len(y); r.append(np.interp(np.linspace(0, 1, 400), np.linspace(0, 1, len(w)), w))
+        return np.array(r)
+    a, b = bong(moi), bong(cu); return float(np.abs(a - b).mean() / b.mean())
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('so', nargs='*', type=int); ap.add_argument('--ra', default='assets/360'); ap.add_argument('--so', dest='cu', default=''); ap.add_argument('--json', default=''); a = ap.parse_args()
@@ -96,6 +106,6 @@ if __name__ == '__main__':
     print('cây  ' + ' '.join(f'{k:>8}' for k in PHEP) + '   (* xem lại, ! hỏng)')
     for d, (v, l), c in zip(ds, kq, cu):
         print(d, ' ' + ' '.join(f"{v[k]:7.2f}{' *!'[muc(k, v[k])]}" if k in v else '       -' for k in PHEP), ' ', '; '.join(l))
-        if c and c[0]: print('  cũ ' + ' '.join(f"{c[0][k]:7.2f}{' *!'[muc(k, c[0][k])]}" for k in PHEP), '  kém đi: ' + ', '.join(kem_di(v, c[0])) if kem_di(v, c[0]) else '')
+        if c and c[0]: print('  cũ ' + ' '.join(f"{c[0][k]:7.2f}{' *!'[muc(k, c[0][k])]}" for k in PHEP), '  kém đi: ' + ', '.join(kem_di(v, c[0])) if kem_di(v, c[0]) else '', f'  DÁNG KHÁC {k_:.1%}, phải xem bằng mắt' if (k_ := khac_dang(f'{a.ra}/{d}', f'{a.cu}/{d}')) > .02 else '')
     if a.json: json.dump({d: dict(do=v, loi=l) for d, (v, l) in zip(ds, kq)}, open(a.json, 'w'), ensure_ascii=False, indent=1)
     sys.exit(1 if any(muc(k, x) == 2 for v, _ in kq for k, x in v.items()) else 0)

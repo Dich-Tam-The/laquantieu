@@ -170,8 +170,16 @@ def lech_may():   # máy xê dịch lên xuống bao nhiêu so với ảnh đầ
     g = []
     for f in ds:
         i = mo(f).convert('L'); g.append(np.asarray(i.resize((i.width // 4, i.height // 4))).astype(np.float32)[:i.height * 35 // 400])
-    w = cv2.createHanningWindow(g[0].shape[::-1], cv2.CV_32F); return np.array([cv2.phaseCorrelate(g[0], q, w)[0][1] * 4 for q in g])
-def theo_vong(y, d, h):
+    w = cv2.createHanningWindow(g[0].shape[::-1], cv2.CV_32F); y, tin = (np.array(v) for v in zip(*[(p[1] * 4, r) for p, r in (cv2.phaseCorrelate(g[0], q, w) for q in g)]))
+    for i in range(1, N):   # đo kém tin cậy (phông đen, máy dời nhiều): đo so với ảnh liền trước; vẫn kém mà hai ảnh kề đều rõ thì lấy giữa hai ảnh đó
+        if tin[i] > .25: continue
+        (_, v), r = cv2.phaseCorrelate(g[i - 1], g[i], w); j = (i + 1) % N; cu = y[i]
+        if r > max(.3, 1.5 * tin[i]): y[i], tin[i] = y[i - 1] + v * 4, r
+        elif tin[i - 1] > .4 and tin[j] > .4: y[i], tin[i] = (y[i - 1] + y[j]) / 2, .3
+        else: continue
+        print('đo lại độ xê dịch của ảnh', i + 1, f'{cu:.0f} -> {y[i]:.0f}')
+    return y, np.median(tin) > .25
+def theo_vong(y, d, h, bien):
     """Bàn xoay đều nên gốc tiêu đi theo đường tròn: hàng = a + b.cos + c.sin + độ xê dịch của máy. Trả về hàng dự đoán và ảnh nào dò đúng."""
     t = np.arange(N) * 2 * np.pi / N; M = np.stack([np.ones(N), np.cos(t), np.sin(t)], 1); z = np.array(y) - d; tot = (0, 0, None)
     from itertools import combinations
@@ -179,12 +187,12 @@ def theo_vong(y, d, h):
         A_ = M[list(c)]
         if abs(np.linalg.det(A_)) < .5: continue
         q = np.linalg.solve(A_, z[list(c)])
-        if np.hypot(q[1], q[2]) > h / 40: continue
+        if np.hypot(q[1], q[2]) > bien: continue
         r_ = np.abs(M @ q - z); ok = r_ < h / 150
         if (ok.sum(), -r_[ok].sum()) > tot[:2]: tot = (ok.sum(), -r_[ok].sum(), ok)
     if tot[2] is None: return None, np.zeros(N, bool)
     ok = tot[2]; return M @ np.linalg.lstsq(M[ok], z[ok], rcond=None)[0] + d, ok
-def theo_vong_het(uv, d, h):   # như theo_vong, nhưng mỗi ảnh có nhiều hàng ứng viên: chọn đường tròn đi qua đúng một ứng viên ở nhiều ảnh nhất, rồi khít nhất
+def theo_vong_het(uv, d, h, bien):   # như theo_vong, nhưng mỗi ảnh có nhiều hàng ứng viên: chọn đường tròn đi qua đúng một ứng viên ở nhiều ảnh nhất, rồi khít nhất
     from itertools import combinations, product
     t = np.arange(N) * 2 * np.pi / N; M = np.stack([np.ones(N), np.cos(t), np.sin(t)], 1); uv = [np.array(u, float) - e for u, e in zip(uv, d)]; tot = (0, 0, None)
     gan = lambda q: np.array([u[np.abs(u - p).argmin()] if len(u) else 1e9 for u, p in zip(uv, M @ q)])
@@ -193,7 +201,7 @@ def theo_vong_het(uv, d, h):   # như theo_vong, nhưng mỗi ảnh có nhiều 
         if abs(np.linalg.det(A_)) < .5: continue
         for z in product(*(uv[i] for i in c)):
             q = np.linalg.solve(A_, z)
-            if np.hypot(q[1], q[2]) > h / 40: continue
+            if np.hypot(q[1], q[2]) > bien: continue
             g = gan(q); r_ = np.abs(M @ q - g); ok = r_ < h / 400
             if (ok.sum(), -r_[ok].sum()) > tot[:2]: tot = (ok.sum(), -r_[ok].sum(), ok, g)
     if tot[2] is None: return None, None, np.zeros(N, bool)
@@ -227,7 +235,7 @@ def la_de(ims, ks, ro):   # dưới đường bóng có đúng là đế không:
     for im, k in zip(ims, ks):
         n = (np.asarray(im.getchannel('A'))[k[1] + h // 60:k[1] + h // 25] > 128).sum(1)
         if n.min() > k[5]: v.append(np.median(n) / (2 * k[5]))
-    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.15 if ro > .85 else 1.7)
+    print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.15 if ro > .85 else 1.7)   # đừng hạ 1.7: củ rễ cây 135 rộng gấp 1.5 thân, hạ xuống 1.4 là cắt mất cả củ
 KHE = None
 if ANH:
     if not box:   # tự tìm: vật cao và hẹp nhất, tính cả đế. Xem 4 ảnh quanh vòng vì cây nghiêng thì ngọn đảo qua lại
@@ -258,13 +266,15 @@ if ANH:
         print('tách lại hình', i + 1, f'khuyết {cu[i]:.1%} -> {THIEU[i]:.1%}')
         if THIEU[i] < cu[i] * .7: tho, spin = thu, ra_
     if a.bo_de:   # máy hơi xê dịch giữa các lần bấm: đường bóng dưới gốc cho biết phải dời mỗi ảnh lên xuống bao nhiêu
-        ax = [axis(im) for im in spin]; thang = chia(upright, spin, [v[0] for v in ax], [v[2] for v in ax]); h_ = goc_[0].height; lech = lech_may() * k_
+        ax = [axis(im) for im in spin]; thang = chia(upright, spin, [v[0] for v in ax], [v[2] for v in ax]); h_ = goc_[0].height; lech, tin = lech_may(); lech = lech * k_
+        # chân tiêu đi ngang bao nhiêu thì lên xuống chỉ được một phần chừng đó (máy nhìn chếch): vòng nào lên xuống nhiều hơn là lẫn rãnh củ rễ hay viền đế
+        cx = [v[1] for v in ax]; bien = min(h_ / 40, .4 * (max(cx) - min(cx)) + h_ / 300) if tin else h_ / 40
         d2 = None
         for kieu in (0, 1, 2):
-            KHE = chia(khe, thang, [None] * N, [kieu] * N); print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech, h_)
+            KHE = chia(khe, thang, [None] * N, [kieu] * N); print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech, h_, bien)
             if kieu == 0 and ok.sum() < N - 2:   # đường đậm nhất ở các ảnh không cùng một vòng: có thể lẫn rãnh củ rễ với đường gốc, xét mọi đường bóng rồi chọn vòng gần như ảnh nào cũng có
-                d2, g2, ok2 = theo_vong_het(chia(khe, thang, [None] * N, [0] * N, [True] * N), lech, h_)
-                if ok2.sum() >= N - 1 and ok2.sum() > ok.sum(): print('xét mọi đường bóng: vòng qua', int(ok2.sum()), 'ảnh'); doan = d2; ok = np.array([o and abs(v[1] - g) < h_ / 400 for v, o, g in zip(KHE, ok2, g2)])
+                d2, g2, ok2 = theo_vong_het([sorted({*u, v[1]}) for u, v in zip(chia(khe, thang, [None] * N, [0] * N, [True] * N), KHE)], lech, h_, bien)
+                if ok2.sum() >= N // 2 + 1 and ok2.sum() > ok.sum(): print('xét mọi đường bóng: vòng qua', int(ok2.sum()), 'ảnh'); doan = d2; ok = np.array([o and abs(v[1] - g) < h_ / 400 for v, o, g in zip(KHE, ok2, g2)])
             if ok.sum() < max(6, N // 2) + 2 * (kieu > 0) and not (kieu == 0 and d2 is not None and doan is d2): KHE = None; continue
             KHE = [v if o else khe(im, (int(p - h_ / 150), int(p + h_ / 150)), kieu) for v, o, im, p in zip(KHE, ok, thang, doan)]; tv = [np.median([v[c] for v in KHE if v[1]]) for c in (2, 4, 5)]
             KHE = [v if v[1] else (0, int(p), tv[0], 0, *tv[1:]) for v, p in zip(KHE, doan)]; ro_ = np.median([v[0] for v in KHE])

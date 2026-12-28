@@ -64,6 +64,7 @@ def dung(n, ma, ids, lai=False):
         c = cham(); do, sai = c.cham(nguon); print('chấm điểm', do, sai, flush=True)
         if os.path.exists(out + '/01.webp'):
             kem = c.kem_di(do, c.cham(out)[0])
+            if lai and (k_ := c.khac_dang(nguon, out)) > .02: print('GIỮ BỘ CŨ', n, f'vì dáng khác {k_:.1%}: phải xem bằng mắt rồi mới thay', flush=True); return
             if kem and lai: print('GIỮ BỘ CŨ', n, 'vì bản mới kém đi:', ghi_nhan(c, kem), flush=True); return
         shutil.copytree(nguon, out, dirs_exist_ok=True); kq.update(ban=BAN, diem=do)
         gc = [truoc['ghi_chu']] if lai and truoc.get('ghi_chu') else []
