@@ -65,4 +65,11 @@ try:
     chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau))
     d = os.path.join(a.ra, f'{a.so:03d}'); shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')
     chay('mo-hinh.py', str(a.so), '--ra', a.ra, '--mat', a.mat, '--van', f'{tam}/van.npz', *them(mieng=a.mieng, goc=a.goc))
+    # hai mặt cắt nét cho khung xem ở trang hồ sơ; hỏng thì vẫn còn mặt cắt mo-hinh.py vừa dựng
+    dau = {}
+    for t_ in ('mieng', 'goc'):
+        if ',' in getattr(a, t_): f_, X_, Y_, R_, *_, do_ = getattr(a, t_).rsplit(',', 7); dau[t_] = ','.join([f_, X_, Y_, R_, R_, '90' if do_ == '?' else do_])
+    if dau:
+        try: chay('hai-dau.py', str(a.so), '--ra', a.ra, *them(**dau))
+        except subprocess.CalledProcessError: print('không làm được mặt cắt nét, giữ mặt cắt thường')
 finally: shutil.rmtree(tam, ignore_errors=True)

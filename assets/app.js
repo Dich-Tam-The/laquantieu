@@ -257,13 +257,42 @@ function spinView(st,frames,title){
   box.addEventListener('keydown',e=>{const k={ArrowRight:-1,ArrowLeft:1}[e.key];if(!k)return;e.preventDefault();stopAuto();set(cur+k)});
   return()=>{dead=true;stopAuto();pre.forEach(im=>im.onload=im.onerror=null)};
 }
+/* Mô hình của máy dựng (assets/360/<số>/mo-hinh.glb): xoay quanh thân và lật được để xem miệng, đáy (assets/tieu3d.js).
+   Ảnh chính diện hiện ngay trong lúc tải; máy không có WebGL hay tải hỏng thì trở về chuỗi ảnh xoay.
+   Dữ liệu trực tiếp về làm hồ sơ vẽ lại: khung đang xem được dời sang chỗ mới, không tải lại. */
+const laTieu3d=u=>/\/assets\/360\/\d+\/mo-hinh\.glb(\?|$)/i.test(u||'');
+let tieu3d=null;
+function tieu3dStop(){if(tieu3d){tieu3d.stop();tieu3d=null}}
+function tieu3dView(st,d,url,title){
+  if(tieu3d&&tieu3d.url===url){tieu3d.tha();st.replaceChildren(tieu3d.box);return}
+  tieu3dStop();
+  const poster=d.spin[0]||firstImg(d)||'',DAU=[['mieng','Miệng'],['than','Thân'],['goc','Đáy']];
+  st.innerHTML=`<div class="tieu3d"><div class="t3-khung" tabindex="0" role="group" aria-label="${esc(title)}. Phím ← → để xoay, ↑ ↓ để lật xem miệng và đáy">${poster?`<img src="${esc(imgSrc(poster,1200))}" alt="${esc(title)}" draggable="false" decoding="async">`:''}</div>
+    <div class="t3-dau" role="group" aria-label="Chọn phần muốn xem" hidden>${DAU.map(([k,t])=>`<button type="button" data-dau="${k}" aria-pressed="${k==='than'}">${t}</button>`).join('')}</div></div>`;
+  const box=st.firstElementChild,k=box.querySelector('.t3-khung'),nut=box.querySelector('.t3-dau');
+  let v=null;const o=tieu3d={url,box,tha:()=>v&&v.tha(),stop:()=>{if(v)v.stop();v=null},get v(){return v}};
+  // Hỏng ở bước nào cũng về chuỗi ảnh xoay
+  const hong=e=>{if(tieu3d!==o)return;console.warn('Không hiện được mô hình 3D, dùng ảnh xoay',e);tieu3dStop();const s=$('stage');if(!s||!s.contains(box))return;
+    if(d.spin.length)spinStop=spinView(s,d.spin,title);else{s.innerHTML=poster?mediaHTML(poster,'img',title):'';}
+    $('viscap').textContent=d.spin.length?'Góc nhìn 360° · kéo để xoay':''};
+  import('./tieu3d.js?v=20261228a').then(m=>{if(tieu3d!==o)return;
+    v=m.mount(k,{url,so:d.n,reduce:REDUCE,onReady:()=>{box.classList.add('ok');nut.hidden=false},
+      onMove:x=>nut.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dau===x))});
+    return v.ready}).catch(hong);
+  nut.onclick=e=>{const b=e.target.closest('[data-dau]');if(b&&v)v.xem(b.dataset.dau)};
+  k.onkeydown=e=>{const q={ArrowLeft:[-.18,0],ArrowRight:[.18,0],ArrowUp:[0,-.16],ArrowDown:[0,.16]}[e.key];if(!q||!v||!box.classList.contains('ok'))return;e.preventDefault();v.quay(...q)};
+}
 function renderDetail(n){
   const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
-  const items=links(d.anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
   // Ảnh xoay 360° đặt lên đầu: đây là cách xem hiện vật đầy đủ nhất
-  if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
-  const v=links(d.v360)[0]||'';if(v)items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
+  const v=links(d.v360)[0]||'';
+  // Cây đã có mô hình lật xem được miệng, đáy: ảnh chụp hai đầu (link Drive script thêm vào cột J) không hiện riêng nữa
+  const anh=links(d.anh),may=laTieu3d(v)?anh.filter(u=>!driveId(u)):anh;
+  const items=(may.length?may:anh).map((u,j)=>({k:'img',u,t:`Ảnh ${j+1}`}));
+  if(laTieu3d(v))items.unshift({k:'x3d',u:v,t:'Xoay mọi phía'});
+  else if(d.spin.length)items.unshift({k:'spin',u:d.spin[0],t:'Xoay 360°'});
+  if(v&&!laTieu3d(v))items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
   // Có thông tin nào thì hiện phần đó, không ghi "chưa có"
   const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo.join(' · ')]].filter(x=>x[1]);
@@ -280,7 +309,7 @@ function renderDetail(n){
         <div class="vit" id="stage"></div>
         <div class="vis-bar">${items.length>1?`<div class="thumbs" role="group" aria-label="Chọn góc nhìn">${items.map((m,j)=>m.k==='img'
           ?`<button data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><img src="${esc(imgSrc(m.u,200))}" alt="" loading="lazy"></button>`
-          :`<button class="t360${m.k==='spin'?' tspin':''}" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
+          :`<button class="t360${m.k==='spin'||m.k==='x3d'?' tspin':''}" data-m="${j}" aria-pressed="${j===0}" aria-label="${esc(m.t)}"><span>360°</span></button>`).join('')}</div>`:'<span></span>'}
           <span class="vis-cap" id="viscap"></span></div>
       </section>
       ${facts.length||docs.length?`<section class="dossier facts-wrap" aria-label="Hồ sơ">
@@ -301,11 +330,13 @@ function renderDetail(n){
   </nav></div>`;
   const show=j=>{
     const st=$('stage'),cap=$('viscap');
-    if(!items.length){st.innerHTML=`<div class="void"><i></i><span>Tư liệu hình ảnh đang được thực hiện</span></div>`;cap.textContent='';return}
+    if(!items.length){tieu3dStop();st.innerHTML=`<div class="void"><i></i><span>Tư liệu hình ảnh đang được thực hiện</span></div>`;cap.textContent='';return}
     if(spinStop){spinStop();spinStop=null}
     const m=items[j],imgs=items.filter(x=>x.k==='img').length;
-    if(m.k==='spin')spinStop=spinView(st,d.spin,`${name}: ${m.t}`);else st.innerHTML=mediaHTML(m.u,m.k,`${name}: ${m.t}`);
-    cap.textContent=m.k==='v360'||m.k==='spin'?'Góc nhìn 360° · kéo để xoay':(imgs>1?`${m.t} / ${imgs}`:'');
+    if(m.k!=='x3d')tieu3dStop();
+    if(m.k==='x3d')tieu3dView(st,d,m.u,`${name}: ${m.t}`);
+    else if(m.k==='spin')spinStop=spinView(st,d.spin,`${name}: ${m.t}`);else st.innerHTML=mediaHTML(m.u,m.k,`${name}: ${m.t}`);
+    cap.textContent=m.k==='x3d'?'Kéo ngang để xoay · kéo dọc để xem miệng, đáy':m.k==='v360'||m.k==='spin'?'Góc nhìn 360° · kéo để xoay':(imgs>1?`${m.t} / ${imgs}`:'');
     document.querySelectorAll('.thumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===j));
   };
   show(0);
@@ -1011,6 +1042,7 @@ function route(){
   if(view!=='v-ke')document.querySelector('#ke-read iframe')?.remove();   // rời trang thì video thôi phát
   if(view!=='v-phong')roomStop();
   if(view!=='v-tim-hieu')aboutStop();
+  if(view!=='v-detail')tieu3dStop();
   VIEWS.forEach(v=>$(v).hidden=v!==view);
   document.documentElement.dataset.view=view;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav.split(' ').includes(nav))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});

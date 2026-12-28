@@ -646,6 +646,21 @@ main:focus{outline:none}
 .spin-load i{display:block;height:100%;width:0;background:var(--tx);transition:width .2s}
 .spin.ok .spin-load{opacity:0}
 
+/* Mô hình một cây tiêu: xoay quanh thân, lật xem miệng và đáy (tieu3d.js). Kéo dọc cũng là xoay nên khung giữ trọn cử chỉ;
+   trên điện thoại khung thấp hơn màn hình, trang vẫn cuộn được ở phần còn lại */
+.tieu3d,.t3-khung canvas{position:absolute;inset:0;width:100%;height:100%}
+.t3-khung{position:absolute;inset:0 0 52px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline-offset:-3px}
+.t3-khung.grab{cursor:grabbing}
+.t3-khung img{pointer-events:none}
+.t3-khung canvas{display:block;opacity:0;transition:opacity .5s}
+.tieu3d.ok canvas{opacity:1}
+.tieu3d.ok .t3-khung img{opacity:0;transition:opacity .3s .2s}
+.t3-dau{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center}
+.t3-dau[hidden]{display:none}
+.t3-dau button{min-width:64px;min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font:400 13px/1 var(--sans);letter-spacing:.04em;color:var(--tx-2)}
+.t3-dau button:hover{color:var(--tx)}
+.t3-dau button[aria-pressed=true]{color:var(--tx);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:8px}
+
 
 /* ============================================================
    Giai đoạn 2 · Hốc trưng bày (Dark Mineral): ánh sáng từ bên trong, không từ nóc tủ.
