@@ -61,9 +61,10 @@ def doc_glb(f):
     return manh, anh
 TAU = 2 * np.pi
 def muot(v, k): return np.convolve(np.pad(v, k, 'edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid')
+ngh = np.zeros(2)   # hướng cây nghiêng lúc chụp, xem xoay_vong trong sach-bong.py
 if a.van:   # vân sạch và hình học đo từ ảnh gốc (sach-bong.py --van): không ghép lại lần nữa từ 36 góc, khỏi nhòe chữ
     v_ = np.load(a.van); y0, y1, phi, G = int(v_['y0']), int(v_['y1']), v_['phi'], v_['G']; rad = muot(G, 1)
-    M = np.c_[np.cos(phi), -np.sin(phi), np.ones(len(phi))]; bx, bz = (muot(v, 12) for v in np.linalg.lstsq(M, v_['C'][:, y0:y1 + 1], rcond=None)[0][:2])
+    M = np.c_[np.cos(phi), -np.sin(phi), np.ones(len(phi))]; ngh = np.linalg.lstsq(M, v_['K'], rcond=None)[0][:2] if 'K' in v_ else ngh; bx, bz = (muot(v, 12) for v in np.linalg.lstsq(M, v_['C'][:, y0:y1 + 1], rcond=None)[0][:2])
     t_ = v_['T']; n_ = t_.shape[1]; k_ = t_.shape[0] / len(G)
     t_ = np.concatenate([t_[:, -8:], t_, t_[:, :8]], 1)[round(y0 * k_):round((y1 + 1) * k_)]; q_ = TW / n_
     lin = np.asarray(Image.fromarray(t_).resize((round(t_.shape[1] * q_), TH), Image.LANCZOS, box=(0, 0, t_.shape[1], t_.shape[0])))[:, round(8 * q_):round(8 * q_) + TW]; lin = (lin / 255.) ** 2.2
@@ -197,7 +198,9 @@ huong = a.huong if a.huong is not None else ((a.so - 1) % 50) * 7.2 if 1 <= a.so
 rot = np.radians(huong) - a.mat * TAU; bx, bz = bx * np.cos(rot) + bz * np.sin(rot), bz * np.cos(rot) - bx * np.sin(rot)
 cx, cz, r = (bx[yr - y0] - bx.mean()) * sc, (bz[yr - y0] - bz.mean()) * sc, rad[yr] * sc; Y = (y1 - yr) * sc
 sn, cs = np.sin(th + rot), np.cos(th + rot)
-pos = np.stack([cx[:, None] + r[:, None] * sn, np.repeat(Y[:, None], SEG + 1, 1), cz[:, None] + r[:, None] * cs], 2)
+nx, nz = ngh[0] * np.cos(rot) + ngh[1] * np.sin(rot), ngh[1] * np.cos(rot) - ngh[0] * np.sin(rot); e_ = np.clip(np.minimum(Y, 1 - Y) / .06, 0, 1); e_ = e_ * e_ * (3 - 2 * e_)
+ha = lambda i, q: -e_[i] * q * (nx * sn + nz * cs)   # vòng thứ i, bán kính q: hạ bên cao, nâng bên thấp cho vuông góc với trục; hai đầu giữ phẳng
+pos = np.stack([cx[:, None] + r[:, None] * sn, np.stack([Y[i] + ha(i, r[i]) for i in range(ROW)]), cz[:, None] + r[:, None] * cs], 2)
 dr = -np.gradient(r, Y); nor = np.stack([np.tile(sn, (ROW, 1)), np.repeat(dr[:, None], SEG + 1, 1), np.tile(cs, (ROW, 1))], 2)
 nor /= np.linalg.norm(nor, axis=2, keepdims=True)
 uv = np.stack(np.meshgrid(th / TAU, (yr - y0) / (y1 - y0)), 2)
@@ -205,7 +208,7 @@ def luoi(n, m, dao=False):
     i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing='ij'); p = (i * m + j).ravel(); q = p + m
     f = np.stack([p, q, p + 1, p + 1, q, q + 1], 1); return (f[:, ::-1] if dao else f).ravel()
 def vanh(i, ri, ro, y, up, y2=None):   # vành phẳng từ bán kính ri tới ro
-    p = np.concatenate([np.stack([cx[i] + q * sn, np.full(SEG + 1, yy), cz[i] + q * cs], 1) for q, yy in ((ri, y if y2 is None else y2), (ro, y))])
+    p = np.concatenate([np.stack([cx[i] + q * sn, yy + ha(i, q), cz[i] + q * cs], 1) for q, yy in ((ri, y if y2 is None else y2), (ro, y))])
     return p, np.tile([0, up, 0], (len(p), 1)), luoi(2, SEG + 1, dao=up < 0)
 prims = [(pos.reshape(-1, 3), nor.reshape(-1, 3), luoi(ROW, SEG + 1), 0, uv.reshape(-1, 2))]
 # Hai mặt cắt: ảnh thật nếu có, nằm cạnh nhau trong một ảnh vân 1024x512
