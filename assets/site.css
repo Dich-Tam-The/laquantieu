@@ -395,13 +395,16 @@ a.vit{display:block}
 .hall .lede{margin:clamp(24px,3.6svh,34px) auto 0;max-width:44ch;font-size:clamp(18px,1.45vw,22px)}
 .hall .acts{display:flex;justify-content:center;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:clamp(24px,3.6svh,34px)}
 .hall .acts .cta{margin:0}
-/* Vệt sáng dọc: như một cây tiêu bằng ánh sáng, rọi từ trên xuống và dừng ngay trên dòng chữ đầu, không cắt ngang chữ.
-   Neo vào khối chữ nên khổ màn hình nào cũng dừng đúng chỗ. Giọt sáng rơi dọc theo vệt do app.js vẽ (.rings) */
-.hall .wrap::before,.hall .wrap::after{content:"";position:absolute;left:50%;bottom:calc(100% + 20px);height:100vh;translate:-50% 0;pointer-events:none}
-.hall .wrap::before{width:1.5px;border-radius:1px;background:linear-gradient(0deg,#F0DDA6 0,rgba(214,182,98,.9) 28px,rgba(199,164,71,.5) 90px,rgba(220,215,202,.28) 180px)}
-.hall .wrap::after{width:72px;bottom:calc(100% - 8px);background:radial-gradient(36px 28px at 50% calc(100% - 28px),rgba(228,200,130,.26),rgba(199,164,71,.08) 50%,transparent),radial-gradient(22px 150px at 50% calc(100% - 28px),rgba(214,182,98,.2),rgba(199,164,71,.06) 55%,transparent);-webkit-mask-image:linear-gradient(0deg,transparent,#000 34px);mask-image:linear-gradient(0deg,transparent,#000 34px)}
-.motion .hall .wrap::before,.motion .hall .wrap::after{animation:m-beam 1.8s var(--ease) .1s both}
-@keyframes m-beam{from{clip-path:inset(0 0 200px 0);opacity:0}to{clip-path:inset(0);opacity:1}}
+/* Vệt sáng dọc: một sợi sáng mảnh chạy suốt sảnh, lặn đi sau khối chữ rồi hiện lại bên dưới, tới tận chân sảnh.
+   app.js đo chỗ của chữ: --b1 trên dòng chữ đầu, --b2 dưới hai nút, --b3 và --b4 là mép trên và dưới của lời mời cuộn.
+   Giọt sáng trôi dọc theo vệt do app.js vẽ (.rings) */
+.hall .halo::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;translate:0 calc(var(--py,0px) * .4);opacity:var(--po,1); /* không lùi nửa điểm ảnh: màn hình thường sẽ mất nét */
+  --s:rgba(228,208,160,.66);--o:rgba(222,203,158,0);
+  background:linear-gradient(180deg,rgba(228,208,160,.42) 0,var(--s) calc(var(--b1) * .45),var(--o) calc(var(--b1) - 10px),var(--o) calc(var(--b2) + var(--py,0px) + 10px),var(--s) calc(var(--b3) - 14px),var(--o) calc(var(--b3) - 6px),var(--o) calc(var(--b4) + 6px),var(--s) calc(var(--b4) + 14px),var(--o) 100%)}
+/* Chỗ ước chừng theo lề của sảnh khi app.js chưa đo: vệt sáng luôn hiện, không phụ thuộc app.js */
+.hall{--b1:clamp(48px,6.5vw,96px);--b2:calc(100% - 118px);--b3:calc(100% - 79px);--b4:calc(100% - 68px)}
+.motion .hall .halo::before{animation:m-beam 2.6s var(--ease) .1s both}
+@keyframes m-beam{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 /* Quầng sáng sau tiêu đề */
 .hall .halo{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;transform:translate3d(0,calc(var(--py,0px) * -.4),0)}
 .hall .halo::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;width:min(34vw,420px);translate:-50% 0;
@@ -409,11 +412,8 @@ a.vit{display:block}
 .motion .hall .halo::after{display:none} /* khi có chuyển động, quầng sáng do .rings vẽ */
 /* Nhãn dọc ở mép phải: như số sê-ri của hiện vật */
 .side{position:absolute;right:var(--gutter);top:50%;z-index:1;translate:0 -50%;writing-mode:vertical-rl;font:500 10.5px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--tx-3)}
-.cue{position:absolute;left:50%;bottom:clamp(20px,3vw,36px);z-index:1;translate:-50% 0;display:grid;justify-items:center;gap:12px;min-height:44px;padding:4px 10px;font:500 10.5px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--tx-3);transition:color .3s}
+.cue{position:absolute;left:50%;bottom:clamp(28px,4.4vw,52px);z-index:1;translate:-50% 0;display:grid;place-content:center;justify-items:center;gap:12px;min-height:44px;padding:4px 10px;font:500 10.5px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--tx-3);transition:color .3s}
 .cue:hover{color:var(--tx)}
-.cue i{display:block;width:1px;height:40px;background:linear-gradient(180deg,var(--accent),transparent);transform-origin:top}
-.motion .cue i{animation:cue 2.4s var(--ease) 1.6s infinite}
-@keyframes cue{0%{transform:scaleY(0)}45%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 /* Nhãn dọc và lời mời cuộn mờ đi cùng nội dung sảnh khi cuộn */
 .hall .side{color:rgba(149,147,132,var(--po,1))}
 .hall .cue>*{opacity:calc(var(--po,1) * 3 - 2)}
@@ -524,7 +524,7 @@ a.vit{display:block}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
   .hall .wrap,.hall .halo{transform:none!important;opacity:1!important}
 }
-@media print{.mast,.tools,.filterbar,.halls,.pager,.foot,.breath,.halo{display:none}body,.record,.verse-room,#v-bo,#v-ke{background:#fff;color:#000}.hall .wrap::before,.hall .wrap::after{display:none}}
+@media print{.mast,.tools,.filterbar,.halls,.pager,.foot,.breath,.halo{display:none}body,.record,.verse-room,#v-bo,#v-ke{background:#fff;color:#000}}
 
 /* ============================================================
    LỚP HIỆU ỨNG KHI RÊ CHUỘT (theo số đo của Taste Skill)
