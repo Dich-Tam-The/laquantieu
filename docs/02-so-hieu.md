@@ -1,5 +1,7 @@
 # Đối chiếu số hiệu: 0 + 1–150
 
+**Đổi số (29/12/2026, lần 2):** người quản trị bỏ dòng Tố Đà Tiêu (179); Tấu Đà Tiêu chuyển từ 208 về 179. Các cây sau đó tiến lên một số: Thái Tuế 209→208 … Thiên Thư Đồng Quan 226→225; mã QR (cột I) của chúng cũng giảm một. Số hiệu liền mạch 0–225. Các cây đổi số chưa có ảnh 360.
+
 **Đổi số (29/12/2026):** Thiên Thư Điền Vị được thêm vào giữa Sheet1 (dòng 217), đúng thứ tự sổ gốc, và nhận số 215. Các cây đứng sau lùi một số: Dương Thể Tuỳ Đàm 215→216 … Thiên Thư Đồng Quan 225→226; mã QR (cột I) của chúng cũng tăng một. Số hiệu liền mạch 0–226. Các cây đổi số chưa có ảnh 360.
 
 **Đổi số (28/12/2026):** Sheet1 được bổ sung 13 cây còn thiếu vào giữa bảng (Tô Nà … Ta Sa, dòng 178–190) và 18 cây ở cuối, đúng thứ tự sổ gốc. Số hiệu liền mạch 0–225: Như Hạ giữ 190, Lôi Vũ Tuỳ Phong giữ 191, các cây khác nhận số theo thứ tự dòng và chừa hai số đó. Ảnh 360 đã chuyển theo: Gate 174→187, Đa Tạ 176→189, Tâm Tự 179→194, Đô Nạ 180→195, Hoài Xa 192→197, Hạp Mộc 193→204, Tô Đạt 194→205. Mã QR (cột I) của các cây từ dòng 191 cũng đổi. Đoạn dưới đây là cách đánh số trước đó.

@@ -8,6 +8,7 @@
 //   - có đúng một pháp khí số 0 (Shaku Hachi),
 //   - số pháp khí không giảm so với bản lưu hiện có (Sheet chỉ thêm dòng ở cuối).
 // Nếu không đạt, script dừng với mã lỗi và giữ nguyên bản lưu cũ.
+// Người quản trị cố ý bỏ bớt cây thì ghi rõ số cây còn lại, chỉ cho lần chạy đó: CHO_GIAM=226 node tools/update-snapshot.mjs
 
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -46,7 +47,7 @@ function toRows(txt) {
   if (start < 0 || end < 0) fail('phản hồi không phải dữ liệu bảng tính (bảng tính có đang chia sẻ công khai không?)');
   const j = JSON.parse(txt.slice(start, end + 1));
   if (j.status === 'error' || !j.table) fail('Google Sheets báo lỗi: ' + JSON.stringify(j.errors || j.status));
-  const v = c => c == null || c.v == null ? '' : (typeof c.v === 'number' ? c.v : String(c.v));
+  const v = c => c == null || c.v == null || /^#(REF!|N\/A|VALUE!|NAME\?|DIV\/0!|ERROR!)$/.test(c.v) ? '' : (typeof c.v === 'number' ? c.v : String(c.v));   // ô công thức hỏng coi như trống
   return j.table.rows.map((r, i) => [r.c || [], i]).filter(([c]) => v(c[2]) !== '')
     .map(([c, i]) => [v(c[0]) === '' ? i + 1 : v(c[0]), v(c[2]), v(c[3]), v(c[4]), ...[c[5], c[6], c[7]].map(x => boNguoiDang(v(x))),
       v(c[9]), v(c[10]), v(c[11]), v(c[13]), v(c[14]), v(c[15]), v(c[8])]);
@@ -105,7 +106,7 @@ if (!rows.length) fail('không có dòng nào có tên pháp khí');
 const zeros = rows.filter(r => r[12] === 0 || r[12] === '0').length;
 if (zeros !== 1) fail(`cần đúng một pháp khí số 0, nhận được ${zeros}`);
 const old = await previous(), prev = old.rows;
-if (rows.length < prev.length) fail(`số pháp khí giảm từ ${prev.length} xuống ${rows.length}`);
+if (rows.length < prev.length && +process.env.CHO_GIAM !== rows.length) fail(`số pháp khí giảm từ ${prev.length} xuống ${rows.length}`);
 const spin = (await loadSpin()) ?? old.spin;
 const music = (await loadMusic()) ?? old.music;
 
