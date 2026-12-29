@@ -12,7 +12,7 @@ import argparse, glob, json, os
 from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('vao'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
-ap.add_argument('--lo', action='append', default=[], help='hàng,độ,bán kính[,độ dẹt]: chỉ tay một lỗ bị đèn rọi gần kín mà máy không tự nhận chắc được; hàng, độ như dòng "nhận miệng" in ra'); ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
+ap.add_argument('--lo', action='append', default=[], help='hàng,độ,bán kính[,độ dẹt]: chỉ tay một lỗ bị đèn rọi gần kín mà máy không tự nhận chắc được; hàng, độ như dòng "nhận miệng" in ra'); ap.add_argument('--khong-lo', action='append', default=[], help='hàng,độ: chỗ máy nhận nhầm là lỗ (đốm da nâu, vết cháy), bỏ đi'); ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
 ds = sorted(glob.glob(a.vao + '/[0-9]*.png')); N, TAU = len(ds), 2 * np.pi; RA = 36; cv2.setNumThreads(1); pool = ThreadPoolExecutor(os.cpu_count()); moi = lambda f: list(pool.map(f, range(N)))
 try: NG = json.load(open(a.vao + '/nghieng.json')); KN_, CHAN, TAMX = np.array(NG['k']), NG['chan'], NG['x']   # độ nghiêng lúc chụp mà xoay.py đã xê dịch hàng đi (hình cũ không có tệp này: coi như đứng thẳng)
 except OSError: KN_, CHAN, TAMX = np.zeros(N), 0., None
@@ -281,6 +281,9 @@ def do_mieng():
                 ra.append(m); LO.append([m['k'], m['cy'], m['cx'], m['r'] * UP / np.sqrt(min(m['e'], 1)), m['r'] / RONG * np.sqrt(max(m['e'], 1))]); print('thêm lỗ bị rọi sáng', int(m['cy'] / UP), int(m['cx'] / PD), {k: round(float(m[k]), 2) for k in ('t', 'toi', 'diem', 'vien', 'r')})
     print('nhận miệng', len(ra), 'lỗ, bán kính chung', round(RC, 1), 'hàng:', sorted((int(m['cy'] / UP), int(m['cx'] / PD)) for m in ra)); return ra
 ML = do_mieng()
+for lo_ in a.khong_lo:
+    y_, d_ = map(float, lo_.split(',')); gan_ = lambda y, x: abs(y / UP - y_) < 25 and abs((x / PD - d_ + 180) % 360 - 180) < 8; n_ = len(ML)
+    ML = [m for m in ML if not gan_(m['cy'], m['cx'])]; LO = [v for v in LO if not gan_(v[1], v[2])]; print('không phải lỗ', lo_, 'đã bỏ', n_ - len(ML))
 for lo_ in a.lo:   # lỗ chỉ tay: thay lỗ máy tự nhận ở cùng chỗ, lấy trọn từ ảnh nhìn thẳng nhất
     y_, d_, r_, e_ = (*map(float, lo_.split(',')), 1.)[:4]; cy_, cx_ = y_ * UP, d_ * PD % NB; h_, w_ = r_ * UP / np.sqrt(e_), r_ / RONG * np.sqrt(e_)
     lech_ = lambda x: np.abs((x - cx_ + NB / 2) % NB - NB / 2); xa_ = lambda y, x: abs(y - cy_) > 1.5 * h_ or lech_(x) > 1.5 * w_
