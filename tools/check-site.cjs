@@ -516,10 +516,10 @@ async function indexes(browser) {
   ok(t + 'Kệ: tìm một câu không dấu → đúng bài, hiện đúng câu', kq === '#ke-104Ào ào như thác nở', kq);
   await page.fill('#ke-q', 'zzzz'); await page.waitForTimeout(150);
   ok(t + 'Kệ: tìm không có → báo rõ', /Chưa có bài kệ/.test(await page.textContent('.ke-none')), '');
-  await page.fill('#ke-q', ''); await page.selectOption('#ke-sort', 'ngan'); await page.waitForTimeout(150);
-  const ns = await page.$$eval('#ke-list a', a => a.map(x => { const n = +x.hash.slice(4), f = s => s.normalize('NFC').toLowerCase().trim(), r = TIEU_SNAPSHOT.find(r => +r[12] === n), l = String(r[3]).split('\n').map(f).filter(Boolean); return l.length - (l[0] === f(r[1]) ? 1 : 0); }));
+  await page.fill('#ke-q', ''); await page.selectOption('#ke-sort', 'ten'); await page.waitForTimeout(150);
+  const ns = await page.$$eval('#ke-list .nm', a => a.map(x => x.textContent.replace(/\u00a0/g, ' ')));
   ok(t + 'Kệ: không đếm số bài, số câu', !/\d+ (bài|câu)/.test(await page.textContent('#v-ke')), '');
-  ok(t + 'Kệ: xếp bài ngắn trước', ns.length === KE && ns.every((v, i) => !i || v >= ns[i - 1]), ns.join());
+  ok(t + 'Kệ: xếp theo tên; chỉ có hai cách xếp', ns.length === KE && ns.every((v, i) => !i || ns[i - 1].localeCompare(v, 'vi') <= 0) && await page.locator('#ke-sort option').count() === 2, ns.join());
   await page.selectOption('#ke-sort', 'so');
   await page.click('[data-gian="3"]'); await page.waitForTimeout(150);
   const kg = await page.$$eval('#ke-list a', a => a.map(x => +x.hash.slice(4)));
