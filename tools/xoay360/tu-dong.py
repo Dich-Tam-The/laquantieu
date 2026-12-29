@@ -12,7 +12,7 @@ SHEET = '1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I'
 CSV = os.environ.get('HANG_CHO', f'https://docs.google.com/spreadsheets/d/{SHEET}/gviz/tq?tqx=out:csv&headers=1&sheet=HangCho360')
 TAI = os.environ.get('TAI_ANH', 'https://drive.usercontent.google.com/download?id={}&export=download&confirm=t')
 RA, MOI_LAN, SO_ANH = 'assets/360', 2, 12
-BAN = 2   # tăng 1 mỗi khi sửa công cụ làm hình ra khác đi, để biết cây nào còn dựng bằng cách cũ (docs/06-anh-360.md)
+BAN = 3   # tăng 1 mỗi khi sửa công cụ làm hình ra khác đi, để biết cây nào còn dựng bằng cách cũ (docs/06-anh-360.md)
 D = os.path.dirname(os.path.abspath(__file__))
 
 def cham():   # nạp khi cần: lệnh liet-ke chạy trên máy chưa cài thư viện
