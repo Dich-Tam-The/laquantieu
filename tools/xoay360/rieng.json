@@ -2,6 +2,7 @@
  "0": {"giu_mieng": [32, 33, 34, 35, 36, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "cao_mieng": 0.5, "vi_sao": "mặt vát miệng bị đèn hắt loá, đã đổi về màu tre bằng tay"},
  "2": {"giu_mieng": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36], "cao_mieng": 0.35, "vi_sao": "vệt bóng đèn ở miệng đã xoá bằng tay cả 36 góc"},
  "22": {"got_de": true, "got_canh": true, "lo": ["2654,59,21.4,.95", "3267,223.7,21.4,.8", "3430,221.9,21.4,.8"], "vi_sao": "ba lỗ bị đèn rọi, chỉ tay (hàng, độ, bán kính, độ dẹt); củ rễ lồi lõm, hai góc đáy hở ra mặt đá kê; viền đáy chỉ tay khi làm mặt cắt: hai-dau.py --goc ẢNH,1794,3566,890,1040,90"},
+ "25": {"got_canh": true, "lo": ["2733,10.4,23.4,.95"], "vi_sao": "lỗ bấm thứ 6 bị đèn rọi, chỉ tay (hàng, độ, bán kính, độ dẹt); mép đá kê dính cạnh vành đáy"},
  "45": {"giu": "ảnh mới khớp nhau chưa tốt, đang giữ bộ dựng từ video; chờ chụp lại"},
  "52": {"lo": ["3381.8,230.8,24.7,.81"], "vi_sao": "lỗ phụ bị đèn rọi, chỉ tay (hàng, độ, bán kính, độ dẹt)"},
  "107": {"khong_lo": ["3178,358"], "vi_sao": "đốm da nâu sát vòng đốt, máy nhận nhầm là lỗ bấm"},
