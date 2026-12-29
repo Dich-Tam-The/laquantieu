@@ -4,14 +4,15 @@
    ảnh nét của hai mặt cắt nằm trong extras.haiDau (tools/xoay360/hai-dau.py). Chỉ vẽ lại khi có thay đổi. */
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { SANG, gocDung, longOng, vatLieu, khongGian, anhDau } from './long-ong.js?v=20261228l';
+import { SANG, gocDung, longOng, bienLong, LONG_GLSL, khongGian, anhDau } from './long-ong.js?v=20261229h';
 
 const NGANG = Math.PI / 2;
 const kep = (v, a, b) => Math.min(b, Math.max(a, v));
 
-const VERT = `varying vec2 vUv; varying vec3 vN, vP;
-void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
-const FRAG = `uniform sampler2D map, mieng, goc, lo; uniform vec2 vung, co; uniform float suot; varying vec2 vUv; varying vec3 vN, vP;
+const VERT = `varying vec2 vUv; varying vec3 vN, vP, vO, vM;
+void main(){ vUv = uv; vO = position; vM = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
+const FRAG = (coLong) => `uniform sampler2D map, mieng, goc, matNa; uniform vec2 vung, co; uniform float suot; varying vec2 vUv; varying vec3 vN, vP, vO, vM;
+${coLong ? LONG_GLSL : ''}
 void main(){
   vec2 q = vec2(vUv.x * 2., (vUv.y - vung.x) / (vung.y - vung.x)), l = vec2(fract(q.x), q.y);
   vec3 t = texture2D(map, vUv).rgb, c = t / (${SANG.toFixed(1)} - dot(t, vec3(.2126, .7152, .0722)) * ${(SANG - 1).toFixed(1)});
@@ -21,7 +22,8 @@ void main(){
   if (dau && q.x >= 1. && co.y > .5) c = g;
   float f = abs(dot(normalize(vN), normalize(-vP)));
   if (!dau) c *= .5 + .5 * smoothstep(0., .75, f);   // thân tròn: tối dần về hai mép
-  gl_FragColor = vec4(c, dau && suot > .5 ? 1. - (q.x < 1. ? texture2D(lo, l).r : texture2D(lo, l).g) : 1.);
+  ${coLong ? '' : '//'}if (dau && suot > .5) { vec2 k2 = texture2D(matNa, l).rg; float k = q.x < 1. ? k2.r : k2.g; if (k > .004) c = mix(c, longSau(vO, vM, c, q.x < 1. ? 0. : 1.), k); }
+  gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
 
@@ -33,7 +35,7 @@ export function mount(host, o) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(16, 1, .05, 20), truc = new THREE.Group(), than = new THREE.Group(), thang = new THREE.Group();
   than.add(thang); truc.add(than); scene.add(truc);
   const don = [];   // những thứ phải giải phóng khi rời hồ sơ
-  let ho = null, kgXoay = null, ngam = null;   // nhìn suốt ống: hai khoảng hở, chỉ hiện cái ở đầu bên kia
+  let luoi = null, kgXoay = null, ngam = null;   // nhìn suốt ống
   let chet = false, xong = false, raf = 0, bk = .05, tamMieng = null, tamGoc = null;
   let yaw = 0, pitch = 0, gan = 1, vYaw = 0, bay = null, dau = '', quay = 0;
   let tren = NGANG, duoi = -NGANG;   // đầu nào chưa có ảnh chụp thì chỉ nghiêng để thấy, không phóng sát vào mặt trống
@@ -53,7 +55,7 @@ export function mount(host, o) {
     const t = Math.tan(cam.fov * Math.PI / 360), xa = Math.max(h / t, w / t / cam.aspect) / 2 * 1.09 / gan;
     // Mặt cắt gần máy hơn tâm khung: đo khoảng cách từ chỗ gần nhất nên phối cảnh không làm tràn khung
     cam.position.set(cx, cy, z1 + xa); cam.near = Math.max(.01, xa * .5); cam.far = xa + 3; cam.updateProjectionMatrix();
-    if (ho) { ho[0].visible = pitch < 0; ho[1].visible = pitch >= 0; kgXoay.value.setFromMatrix4(ho[0].matrixWorld); }   // cây lật, không gian đứng yên
+    if (luoi) kgXoay.value.setFromMatrix4(luoi.matrixWorld);   // cây lật, không gian đứng yên
     const d = pitch > .5 ? 'mieng' : pitch < -.5 ? 'goc' : 'than'; if (d !== dau) { dau = d; o.onMove && o.onMove(d); }
   }
   const em = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -122,16 +124,11 @@ export function mount(host, o) {
     const [m, k] = await Promise.all([hd.mieng, hd.goc].map(i => i == null ? null : anh(g.parser, i).catch(() => null)));
     if (chet) { don.forEach(x => x.dispose()); return; }
     map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
-      uniforms: { map: { value: map }, mieng: { value: m || map }, goc: { value: k || map }, vung: { value: new THREE.Vector2(...(hd.vung || [2, 3])) }, co: { value: new THREE.Vector2(m ? 1 : 0, k ? 1 : 0) }, lo: { value: null }, suot: { value: 0 } } });
+    const L = m && k && hd.long ? longOng(geo.attributes.position, hd.long, gocDung(o.so)) : null, kg = L && khongGian(); if (L) { kg.gianNho(renderer); don.push(kg, L.lo); }
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(!!L), side: THREE.DoubleSide,
+      uniforms: { map: { value: map }, mieng: { value: m || map }, goc: { value: k || map }, vung: { value: new THREE.Vector2(...(hd.vung || [2, 3])) }, co: { value: new THREE.Vector2(m ? 1 : 0, k ? 1 : 0) }, matNa: { value: null }, suot: { value: 0 }, ...(L ? bienLong(hd.long, L, hd.lo, kg.map) : {}) } });
     don.push(mat); mesh.material = mat; let ngamGoc = null;
-    if (m && k && hd.long) {   // vẽ lòng ống trước, thân sau: chỗ khoét trên mặt cắt để lộ lòng ống
-      const g = longOng(geo.attributes.position, hd.long, gocDung(o.so)), kg = khongGian(), { mo, ms, chung } = vatLieu(hd.long, g, hd.lo, kg.map); kg.gianNho(renderer);
-      const ong = new THREE.Mesh(g.geo, mo); ong.renderOrder = -2; mesh.add(ong); don.push(g.geo, mo, ms, g.lo, kg);
-      ho = g.ho.map(x => { const s = new THREE.Mesh(x, ms); s.renderOrder = -1; mesh.add(s); don.push(x); return s; }); kgXoay = chung.kgXoay;
-      ngamGoc = g.ngam;
-      mat.uniforms.lo.value = g.lo; mat.uniforms.suot.value = 1; mat.transparent = true;
-    }
+    if (L) { luoi = mesh; kgXoay = mat.uniforms.kgXoay; ngamGoc = L.ngam; mat.uniforms.matNa.value = L.lo; mat.uniforms.suot.value = 1; }
     // Hàng lỗ bấm quay về phía người xem: mo-hinh.py đã xoay mô hình theo chỗ đứng của cây trong Phòng 3D
     const xoay = new THREE.Group(); xoay.rotation.y = -gocDung(o.so); mesh.position.y = -.5; xoay.add(mesh); thang.add(xoay); xoay.updateMatrixWorld(true);
     if (ngamGoc) ngam = ngamGoc.map((d, i) => new THREE.Quaternion().setFromUnitVectors(d.applyAxisAngle(new THREE.Vector3(0, 1, 0), xoay.rotation.y), new THREE.Vector3(0, i ? -1 : 1, 0)));

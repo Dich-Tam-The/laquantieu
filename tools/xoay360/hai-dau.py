@@ -128,6 +128,12 @@ def cham(im):
     if sang < .0065 and net < .12: return 'quá tối'
     return 'mờ hoặc tối, ít thấy vân tre' if net < .06 else ''
 
+def den_long(im, v):
+    """Mức đen của ảnh trong lòng ống (tuyến tính): ảnh mất nét phủ một lớp mờ xám xanh, khung xem trừ đi."""
+    a = (np.asarray(im.resize((256, 256), Image.LANCZOS)) / 255.) ** 2.2; y, x = np.mgrid[0:256, 0:256] + .5; x, y = x / 256 - v['tam'][0], y / 256 - v['tam'][1]
+    r = np.r_[v['r'], v['r'][0]]; w = np.hypot(x, y) < .85 * np.interp(np.arctan2(y, x) % TAU, np.linspace(0, TAU, len(r)), r); z = a[w]; Y = z @ LUM
+    return [round(float(q), 5) for q in np.median(z[Y <= np.percentile(Y, 12)], 0)]
+
 def vien_long(im, n=48):
     """Viền phần lòng ống đã tối hẳn trên mặt cắt: tâm, n bán kính (0 = phải, đi theo chiều v tăng), theo phần của cạnh ảnh; kèm màu thành ống sát viền (tuyến tính)."""
     a = (np.asarray(im.resize((256, 256), Image.LANCZOS)) / 255.) ** 2.2; Y = mo(a @ LUM, 1.2); y, x = np.mgrid[0:256, 0:256] + .5; p = np.hypot(x - 128, y - 128) / 128
@@ -157,6 +163,7 @@ def ghi_long(f, tay={}):
         if t in tay and t in ra: u, w, r = tay[t]; ra[t].update(tam=[u, w], r=[r] * len(ra[t]['r']))   # ảnh quá tối: chỉ tay vòng lòng ống
     ex.pop('long', None)
     if len(ra) < 2: print('chưa đủ hai đầu để nhìn suốt', f); return
+    for t in ra: v = js['bufferViews'][ex[t]]; ra[t]['den'] = den_long(Image.open(io.BytesIO(B[v['byteOffset']:][:v['byteLength']])).convert('RGB'), ra[t])
     ex['long'] = ra; j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + B)
     print('nhìn suốt', f, {t: (v['tam'], round(float(np.mean(v['r'])), 3), v['mau']) for t, v in ra.items()})

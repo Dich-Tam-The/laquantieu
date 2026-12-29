@@ -272,7 +272,7 @@ function tieu3dView(st,d,url,title){
   const hong=e=>{if(tieu3d!==o)return;console.warn('Không hiện được mô hình 3D, dùng ảnh xoay',e);tieu3dStop();const s=$('stage');if(!s||!s.contains(box))return;
     if(d.spin.length)spinStop=spinView(s,d.spin,title);else{s.innerHTML=poster?mediaHTML(poster,'img',title):'';}
     $('viscap').textContent=d.spin.length?'Góc nhìn 360° · kéo để xoay':''};
-  import('./tieu3d.js?v=20261228l').then(m=>{if(tieu3d!==o)return;
+  import('./tieu3d.js?v=20261229h').then(m=>{if(tieu3d!==o)return;
     v=m.mount(k,{url,so:d.n,reduce:REDUCE,onReady:()=>{box.classList.add('ok');nut.hidden=false},
       onMove:x=>nut.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dau===x))});
     return v.ready}).catch(hong);
@@ -843,7 +843,7 @@ function renderGallery(){
   if(g3dLoading)return;g3dLoading=true;
   // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
   const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
-  Promise.all([import('./gallery3d.js?v=20261228l'),font]).then(([m])=>{if(current!=='v-3d'){g3dLoading=false;return}   // đã rời phòng trước khi tải xong: khỏi dựng
+  Promise.all([import('./gallery3d.js?v=20261229h'),font]).then(([m])=>{if(current!=='v-3d'){g3dLoading=false;return}   // đã rời phòng trước khi tải xong: khỏi dựng
     g3d=m.mount(el.querySelector('.g3d'),items3d(),{onSpin:spinOpen,rieng:laTieu3d});g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
