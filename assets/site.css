@@ -1087,19 +1087,15 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   background:radial-gradient(70% 260px at 50% 100%,rgba(176,142,58,.09),transparent),radial-gradient(75% 720px at 100% 22%,#17323A,transparent),radial-gradient(70% 760px at 0% 82%,#12292F,transparent),#0A1518}
 .ke-read>*{position:relative}
 .ke-back{display:none;z-index:1}
-/* Vòng trăng lớn, để hở: ôm cả số hiệu và tên bài, tan dần xuống câu mở đầu. Tên dài tự xuống dòng trong lòng vòng. */
-.ke-read header{isolation:isolate;padding-top:clamp(84px,7.6vw,112px)}
-.ke-read header::before{content:"";position:absolute;pointer-events:none;z-index:-1;left:50%;top:-70px;width:680px;height:680px;translate:-50% 0;background:radial-gradient(closest-side,rgba(199,164,71,.15),rgba(199,164,71,.055) 48%,transparent)}
-.ke-trang{position:absolute;pointer-events:none;z-index:-1;left:50%;top:0;width:min(520px,86vw);aspect-ratio:1;translate:-50% 0;color:var(--accent-l);stroke-width:.42;-webkit-mask:linear-gradient(#000 8%,transparent 60%);mask:linear-gradient(#000 8%,transparent 60%)}
-.ke-trang path{stroke-dasharray:1.02 1.02}
-.motion .ke-read:not(.still) .ke-trang path{animation:ke-ve 2.8s cubic-bezier(.45,.05,.25,1) .1s backwards}
-@keyframes ke-ve{from{stroke-dashoffset:1.02}}
-.ke-read .no{margin:0;font:300 clamp(31px,2.6vw,38px)/1 var(--disp);font-variant-numeric:lining-nums;letter-spacing:.02em;color:var(--tx-l)}
-.ke-read h2{max-width:min(460px,76vw);margin:clamp(14px,1.4vw,20px) auto 0;font:400 clamp(35px,4.1vw,58px)/1.2 var(--disp);letter-spacing:-.015em;color:var(--tx-l);text-wrap:balance}
+/* Đầu bài: không vòng, không đường kẻ. Số hiệu nhỏ, tên bài lớn, một quầng sáng rất rộng không thấy mép. */
+.ke-read header{isolation:isolate;padding-top:clamp(72px,8.4vw,130px)}
+.ke-read header::before{content:"";position:absolute;pointer-events:none;z-index:-1;left:50%;top:-60px;width:900px;height:620px;translate:-50% 0;background:radial-gradient(closest-side,rgba(199,164,71,.15),rgba(199,164,71,.05) 50%,transparent)}
+.ke-read .no{margin:0;font:400 17px/1 var(--sans);font-variant-numeric:lining-nums;letter-spacing:.06em;color:var(--accent-l)}
+.ke-read h2{margin:22px 0 0;font:400 clamp(40px,5.6vw,84px)/1.14 var(--disp);letter-spacing:-.015em;color:var(--tx-l);text-wrap:balance}
 .ke-read h2:focus{outline:0}
 .ke-read h2 small{display:block;margin-top:8px;font:400 15px/1.5 var(--sans);letter-spacing:0;color:var(--tx-l3)}
 /* Câu mở đầu đứng riêng, nghiêng, rồi dấu chấm vàng, rồi trọn bài. Khổ cách khổ bằng khoảng trống. */
-.ke-read .verse{max-width:36em;margin:clamp(20px,2vw,28px) 0 0;font-size:clamp(21px,1.7vw,24px);line-height:1.9;text-wrap:balance}
+.ke-read .verse{max-width:36em;margin:clamp(26px,3vw,44px) 0 0;font-size:clamp(21px,1.7vw,24px);line-height:1.9;text-wrap:balance}
 .ke-read .verse p{margin:0}
 .ke-read .verse p+p{margin-top:1.7em}
 .ke-read .verse p:first-child .ln:first-child{font-size:1.2em;font-style:italic;line-height:1.5}
@@ -1163,7 +1159,7 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   #v-ke:not(.reading) .ke-read,#v-ke.reading .ke-toc{display:none}
   body:has(#v-ke.reading:not([hidden])) .lq-head{position:relative}
   .ke-read{border-left:0;padding-top:8px;min-height:100svh}
-  .ke-read header{padding-top:72px}
+  .ke-read header{padding-top:64px}
   .ke-back{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;min-height:48px;padding-right:16px;font:400 15px/1 var(--sans);color:var(--tx-l2)}
   .ke-back span{color:var(--accent-l)}
 }
