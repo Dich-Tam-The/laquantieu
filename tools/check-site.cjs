@@ -506,6 +506,9 @@ async function indexes(browser) {
     if (rec !== h.replace('#ke-', '#phap-khi-') || !got || no !== 1) bad.push(h);
   }
   ok(t + 'Kệ: mỗi bài mở trọn nguyên văn (trừ dòng tựa trùng danh xưng), dẫn tới đúng hồ sơ', !bad.length, bad.join());
+  await go(page, '#ke-104', 400);
+  const kieu = await page.$$eval('#ke-read .verse .ln', a => [...new Set(a.map(x => { const c = getComputedStyle(x); return [c.fontSize, c.fontStyle, c.lineHeight, getComputedStyle(x, '::after').content].join(); }))]);
+  ok(t + 'Kệ: câu đầu cùng kiểu với mọi câu, không dấu chấm ngăn', kieu.length === 1 && kieu[0].endsWith('none'), kieu.join(' | '));
   await go(page, '#ke', 400);
   const leads = await page.$$eval('#ke-list a', a => a.filter(x => x.querySelector('.nm').textContent === x.querySelector('.kl').textContent).length);
   ok(t + 'Kệ: câu mở đầu không lặp lại danh xưng', leads === 0, leads);
