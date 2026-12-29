@@ -962,6 +962,15 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 /* Bộ sưu tập: ánh đèn soi trong tủ, lan nhẹ sang tủ bên cạnh */
 .motion :is(.entry,.zero) .vit .ghost{color:rgba(199,164,71,calc(.36 + .5*var(--n,0)))}
 @media not all and (hover:hover) and (pointer:fine){.motion :is(.entry .vit,.zero .vit)::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px circle at var(--lx,50%) var(--ly,62%),rgba(226,192,112,calc(.26*var(--n,0))),rgba(199,164,71,calc(.09*var(--n,0))) 48%,transparent 75%)}}
+/* Ô đã có ảnh: chính cây tiêu sáng lên như con số trước đây. Quầng vàng ôm dọc thân và nằm SAU ảnh, không phủ mờ cả ô */
+:is(.entry,.zero) .vit img{z-index:1}
+.motion :is(.entry,.zero) .vit img{filter:brightness(calc(1 + .42*var(--n,0)))}
+/* Màn hình chạm: ô chưa tới tầm mắt dịu xuống, ô ở tầm mắt sáng hẳn, viền trên ngả vàng */
+@media not all and (hover:hover) and (pointer:fine){
+  .motion :is(.entry,.zero) .vit img{filter:brightness(calc(.62 + 1*var(--n,0)))}
+  .motion :is(.entry,.zero) .vit:has(img){border-top-color:color-mix(in srgb,#E2C070 calc(100%*var(--n,0)),var(--bronze,#6B5733))}
+  .motion :is(.entry .vit,.zero .vit):has(img)::after{z-index:0;opacity:var(--n,0);background:radial-gradient(42% 56% at 50% 50%,rgba(240,200,108,.6),rgba(218,172,76,.3) 36%,rgba(199,150,60,.1) 68%,transparent)}
+}
 @media(hover:hover) and (pointer:fine){
   .motion .track-vid button img{transition:opacity .4s,scale .9s var(--ease)}
   .motion .track-vid button:hover img{scale:1.05}
