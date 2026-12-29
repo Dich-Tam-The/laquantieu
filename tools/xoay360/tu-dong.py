@@ -7,10 +7,11 @@
 
 Không cần khoá hay mật khẩu: bảng tính và thư mục ảnh đều chia sẻ "bất kỳ ai có đường liên kết".
 """
-import csv, io, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import csv, html, io, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 SHEET = '1Xfsw0LqgUq0vCm39x6cqBqfrjhUxZgziYQbAaBGJQ4I'
 CSV = os.environ.get('HANG_CHO', f'https://docs.google.com/spreadsheets/d/{SHEET}/gviz/tq?tqx=out:csv&headers=1&sheet=HangCho360')
 TAI = os.environ.get('TAI_ANH', 'https://drive.usercontent.google.com/download?id={}&export=download&confirm=t')
+THU_MUC, GOC_ANH = 'https://drive.google.com/embeddedfolderview?id={}', '1STMs-DsxaUyY2n5lQc9NRW2z217cuEGO'   # như ROOT_FOLDER_ID trong anh360-apps-script.gs
 RA, MOI_LAN, SO_ANH = 'assets/360', 2, 12
 BAN = 2   # tăng 1 mỗi khi sửa công cụ làm hình ra khác đi, để biết cây nào còn dựng bằng cách cũ (docs/06-anh-360.md)
 D = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +31,14 @@ def tai(url, lan=4):
             if i == lan - 1: raise
             time.sleep(5 * 2 ** i)
 
+def trong_thu_muc(i): return [(d, html.unescape(t)) for d, t in re.findall(r'id="entry-([\w-]{10,80})".*?flip-entry-title">([^<]*)', tai(THU_MUC.format(i))[0].decode(), re.S)]
+def anh_hai_dau(n):
+    """Bảng tính chỉ gửi ảnh hai đầu khi thư mục có đúng 2 ảnh. Có thêm ảnh nhìn suốt ống thì đọc thẳng thư mục, theo thứ tự chụp; lam-anh.py tự chọn 2 ảnh nét."""
+    try:
+        cay = next(i for i, t in trong_thu_muc(GOC_ANH) if re.match(rf'0*{n}\s*[–-]', t)); con = next((i for i, t in trong_thu_muc(cay) if t == 'Hai đầu'), None)
+        return [i for i, t in sorted(trong_thu_muc(con) if con else [], key=lambda x: [int(s) if s.isdigit() else s for s in re.split(r'(\d+)', x[1])]) if re.search(r'\.(jpe?g|png|heic|webp)$', t, re.I)]
+    except Exception as e: print('không đọc được thư mục Hai đầu của cây', n, repr(e)[:200], flush=True); return []
+
 def cho():
     dong = dong_hang()
     if not dong or dong[0][:3] != ['Số hiệu', 'Tên pháp khí', 'Mã bộ ảnh']: return []   # chưa có trang HangCho360: Google trả về trang khác
@@ -46,13 +55,14 @@ def dung(n, ma, ids, lai=False):
     out = f'{RA}/{n:03d}'; tam = tempfile.mkdtemp(); than = tam + '/than'; os.makedirs(than); kq = dict(ma=ma)
     truoc = doc(n); lan = truoc.get('lan', 0) + 1 if truoc.get('ma') == ma else 1
     try:
-        tep = []
-        for i, d in enumerate(ids):
+        tep = []; them = anh_hai_dau(n) if len(ids) == SO_ANH else []
+        if len(them) < 2: them = []
+        for i, d in enumerate([*ids, *them]):
             b, kieu = tai(TAI.format(d))
             if kieu.startswith('text/html'): raise RuntimeError(f'không tải được ảnh thứ {i + 1}, kiểm tra quyền chia sẻ thư mục')
             duoi = '.heic' if b[4:8] == b'ftyp' else '.png' if b[:4] == b'\x89PNG' else '.jpg'
             tep.append(f'{than if i < SO_ANH else tam}/{i + 1:02d}{duoi}'); open(tep[-1], 'wb').write(b)
-        moi = tam + '/ra'; hai_dau = ['--mieng', tep[SO_ANH], '--goc', tep[SO_ANH + 1]] if len(ids) > SO_ANH else []
+        moi = tam + '/ra'; hai_dau = ['--mieng', tep[SO_ANH], '--goc', tep[SO_ANH + 1]] if len(ids) > SO_ANH else ['--dau', *tep[SO_ANH:]] if them else []
         dau_cu = ['--dau-cu', out + '/mo-hinh.glb'] if lai and os.path.exists(out + '/mo-hinh.glb') else []   # cùng bộ ảnh nên mặt cắt đã chỉnh tay vẫn đúng
         p = subprocess.run([sys.executable, D + '/lam-anh.py', than, str(n), '--ra', moi, *([] if dau_cu else hai_dau), *dau_cu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1500)
         print(p.stdout, flush=True)
@@ -72,6 +82,7 @@ def dung(n, ma, ids, lai=False):
         if xem and not lai: gc.append('Máy chấm thấy: ' + '; '.join(xem))
         if 'CẢNH BÁO' in p.stdout and not lai: gc.append('Nên xem lại: các ảnh khớp nhau chưa tốt, có thể thiếu ảnh hoặc sai thứ tự')
         if '(không rõ, bỏ qua)' in p.stdout: gc.append('Không nhận ra vòng tròn trong ảnh miệng hoặc gốc nên dựng phỏng chừng đầu đó')
+        if '(không chọn được 2 ảnh nét)' in p.stdout: gc.append('Thư mục Hai đầu có nhiều ảnh mà máy không chọn được 2 ảnh nét; hãy chuyển ảnh nhìn suốt sang thư mục Suốt ống')
         xau = re.findall(r'^CHỤP LẠI (miệng|đáy) (.+)$', p.stdout, re.M)   # trang CanChupLai của bảng tính đọc đúng mẫu câu này
         if xau: gc.append(f"Nên chụp lại {' và '.join(x[0] for x in xau)}: {'; '.join(' '.join(x) for x in xau)}")
         if gc: kq['ghi_chu'] = '. '.join(gc)
