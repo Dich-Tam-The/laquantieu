@@ -9,6 +9,7 @@
  "135": {"lo": ["2560,107.4,15.3,.94", "2784,107.6,15,.98"], "vi_sao": "lỗ phụ bị đèn rọi, chỉ tay (hàng, độ, bán kính, độ dẹt)"},
  "170": {"anh_dau": 2, "got_canh": true, "khong_lo": ["3595,90"], "vi_sao": "vết cháy gần gốc bị nhận nhầm là lỗ; hàng lỗ bấm quay thẳng vào máy ở ảnh thứ 2"},
  "173": {"got_de": true, "got_canh": true, "vi_sao": "gốc nghiêng trên đá kê đen, đáy còn dính một vệt đá"},
+ "186": {"vung_goc": "3900,4030", "vi_sao": "gốc trơn đặt trên đá kê đen: đáy viên đá đậm hơn đường gốc nên máy lấy nhầm cả viên đá"},
  "194": {"lo": ["2580.5,280.1,21.9,.8", "2441,351.9,23.3,.9", "2177.5,351,24.4,.9", "2294,351,24,.92", "1806,352.6,25,.9"], "vi_sao": "lỗ phụ bị đèn rọi, chỉ tay (hàng, độ, bán kính, độ dẹt)"},
  "205": {"lo": ["2807.6,296.5,16.6,1.04"], "vi_sao": "lỗ phụ bị đèn rọi, chỉ tay (hàng, độ, bán kính, độ dẹt)"},
  "206": {"got_canh": true, "vi_sao": "đá kê dính cạnh gốc, gọt theo ảnh đối diện; viền đáy chỉ tay khi làm mặt cắt: hai-dau.py --goc ẢNH,1572,2879,873,941,90"}

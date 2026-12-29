@@ -29,6 +29,7 @@ ap.add_argument('--anh', default=''); ap.add_argument('--khunganh', default='');
 ap.add_argument('--nguoc', action='store_true', help='dùng khi nét chữ, lỗ bấm đi từ trái sang phải trong video')
 ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
 ap.add_argument('--got-de', action='store_true', help='củ rễ lồi lõm còn dính đế ở đáy: gọt phần xám lạnh; xem lại hình sau khi gọt')
+ap.add_argument('--vung-goc', help='hàng đầu,hàng cuối: chỉ tìm đường gốc trong khoảng này (hàng như dòng "đường gốc: rõ … hàng" in ra), khi máy bắt nhầm đáy cục đá kê')
 ap.add_argument('--nguong', type=float, default=.38, help='độ ấm (đỏ trừ xanh, chia độ sáng) tối thiểu của tiêu khi bỏ đế')
 ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--lon', default='', help='thư mục lưu thêm 36 hình cỡ gốc, không nén, cho sach-bong.py')
@@ -279,9 +280,10 @@ if ANH:
     if a.bo_de:   # máy hơi xê dịch giữa các lần bấm: đường bóng dưới gốc cho biết phải dời mỗi ảnh lên xuống bao nhiêu
         ax = [axis(im) for im in spin]; thang = chia(upright, spin, [v[0] for v in ax], [v[2] for v in ax]); h_ = goc_[0].height; lech = lech_may() * k_
         d2 = mo_ = long_ = None
+        VUNG = tuple(int(v) for v in a.vung_goc.split(',')) if a.vung_goc else None
         for kieu in (0, 1, 2):
-            KHE = chia(khe, thang, [None] * N, [kieu] * N); print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech, h_)
-            if kieu == 0 and ok.sum() < N - 2:   # đường đậm nhất ở các ảnh không cùng một vòng: có thể lẫn rãnh củ rễ với đường gốc, xét mọi đường bóng rồi chọn vòng gần như ảnh nào cũng có
+            KHE = chia(khe, thang, [VUNG] * N, [kieu] * N); print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech, h_)
+            if kieu == 0 and ok.sum() < N - 2 and not VUNG:   # đường đậm nhất ở các ảnh không cùng một vòng: có thể lẫn rãnh củ rễ với đường gốc, xét mọi đường bóng rồi chọn vòng gần như ảnh nào cũng có
                 d2, g2, ok2 = theo_vong_het(chia(khe, thang, [None] * N, [0] * N, [True] * N), lech, h_)
                 if ok2.sum() >= N - 1 and ok2.sum() > ok.sum(): print('xét mọi đường bóng: vòng qua', int(ok2.sum()), 'ảnh'); doan = d2; ok = np.array([o and abs(v[1] - g) < h_ / 400 for v, o, g in zip(KHE, ok2, g2)])
             if ok.sum() < max(6, N // 2) + 2 * (kieu > 0) and not (kieu == 0 and d2 is not None and doan is d2): KHE = None; continue

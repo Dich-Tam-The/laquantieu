@@ -101,7 +101,7 @@ try:
         for i, f in enumerate(f_[n_:] + f_[:n_]): shutil.copy(f, os.path.join(doi, f'{i + 1:02d}{os.path.splitext(f)[1]}'))
         a.anh = doi; print('bắt đầu vòng từ ảnh thứ', n_ + 1)
     if a.lon: shutil.copytree(a.lon, tam, dirs_exist_ok=True)
-    else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []))
+    else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []), *([f"--vung-goc={RIENG['vung_goc']}"] if RIENG.get('vung_goc') else []))
     chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau), *[f'--lo={v}' for v in a.lo or RIENG.get('lo', [])], *[f'--khong-lo={v}' for v in RIENG.get('khong_lo', [])], *(['--got-canh'] if RIENG.get('got_canh') else []))
     d = os.path.join(a.ra, f'{a.so:03d}')
     if a.dau_cu and 'giu_mieng' in RIENG: giu_mieng(os.path.dirname(a.dau_cu), d, RIENG['giu_mieng'], RIENG.get('cao_mieng', .5))
