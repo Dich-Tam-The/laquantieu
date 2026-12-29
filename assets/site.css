@@ -967,9 +967,10 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .motion :is(.entry,.zero) .vit img{filter:brightness(calc(1 + .42*var(--n,0)))}
 /* Màn hình chạm: ô chưa tới tầm mắt dịu xuống, ô ở tầm mắt sáng hẳn, viền trên ngả vàng */
 @media not all and (hover:hover) and (pointer:fine){
-  .motion :is(.entry,.zero) .vit img{filter:brightness(calc(.62 + 1*var(--n,0)))}
+  .motion :is(.entry,.zero) .vit img{filter:brightness(calc(.94 + .6*var(--n,0)))}
   .motion :is(.entry,.zero) .vit:has(img){border-top-color:color-mix(in srgb,#E2C070 calc(100%*var(--n,0)),var(--bronze,#6B5733))}
-  .motion :is(.entry .vit,.zero .vit):has(img)::after{z-index:0;opacity:var(--n,0);background:radial-gradient(42% 56% at 50% 50%,rgba(240,200,108,.6),rgba(218,172,76,.3) 36%,rgba(199,150,60,.1) 68%,transparent)}
+  /* Nhiều nấc theo đường cong chuông, toả hết ô: không thấy mép vòng sáng */
+  .motion :is(.entry .vit,.zero .vit):has(img)::after{z-index:0;opacity:var(--n,0);background:radial-gradient(64% 88% at 50% 52%,rgba(222,180,92,0.300) 0%,rgba(222,180,92,0.288) 10%,rgba(222,180,92,0.255) 20%,rgba(222,180,92,0.208) 30%,rgba(222,180,92,0.156) 40%,rgba(222,180,92,0.107) 50%,rgba(222,180,92,0.067) 60%,rgba(222,180,92,0.037) 70%,rgba(222,180,92,0.018) 80%,rgba(222,180,92,0.006) 90%,rgba(222,180,92,0.000) 100%)}
 }
 @media(hover:hover) and (pointer:fine){
   .motion .track-vid button img{transition:opacity .4s,scale .9s var(--ease)}
