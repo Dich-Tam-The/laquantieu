@@ -1094,12 +1094,10 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .ke-read h2{margin:0;font:400 clamp(36px,4.1vw,60px)/1.2 var(--disp);letter-spacing:-.015em;color:var(--tx-l);text-wrap:balance}
 .ke-read h2:focus{outline:0}
 .ke-read h2 small{display:block;margin-top:8px;font:400 15px/1.5 var(--sans);letter-spacing:0;color:var(--tx-l3)}
-/* Câu mở đầu đứng riêng, nghiêng, rồi dấu chấm vàng, rồi trọn bài. Khổ cách khổ bằng khoảng trống. */
-.ke-read .verse{max-width:36em;margin:clamp(20px,2vw,28px) 0 0;font-size:clamp(21px,1.7vw,24px);line-height:1.9;text-wrap:balance}
+/* Trọn bài, mọi câu như nhau: câu đầu cũng là câu kệ, không phải tựa. Chỉ ngắt khổ ở dòng trống trong Sheet. */
+.ke-read .verse{max-width:36em;margin:clamp(32px,3.2vw,48px) 0 0;font-size:clamp(21px,1.7vw,24px);line-height:1.9;text-wrap:balance}
 .ke-read .verse p{margin:0}
 .ke-read .verse p+p{margin-top:1.7em}
-.ke-read .verse p:first-child .ln:first-child{font-size:1.2em;font-style:italic;line-height:1.5}
-.ke-read .verse p:first-child .ln:first-child::after{content:"";display:block;width:6px;height:6px;margin:clamp(30px,2.8vw,40px) auto clamp(26px,2.4vw,34px);border-radius:50%;background:var(--accent-l)}
 
 /* Nghe cây tiêu này */
 .ke-nghe,.ke-hoso{width:100%;max-width:var(--ke-do)}
