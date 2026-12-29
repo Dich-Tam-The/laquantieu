@@ -21,8 +21,8 @@ export function chuanBi(so, g, wrap) {
   const u = { hdA: { value: mat.map }, hdB: { value: mat.map }, hdLo: { value: L ? L.lo : null }, hdVung: { value: new THREE.Vector2(...(hd.vung || [2, 3])) }, hdNet: { value: new THREE.Vector2() }, hdMo: { value: 0 }, hdSang: { value: 0 }, ...(L ? bienLong(hd.long, L, hd.lo) : {}) };
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 hdO, hdM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhdO = position; hdM = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D hdA, hdB, hdLo; uniform vec2 hdVung, hdNet; uniform float hdMo, hdSang; varying vec3 hdO, hdM;\n${L ? LONG_GLSL : ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 hdO, hdM, hdT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhdO = position; hdT = inverse(mat3(modelViewMatrix)) * vec3(0., 1., 0.); hdM = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D hdA, hdB, hdLo; uniform vec2 hdVung, hdNet; uniform float hdMo, hdSang; varying vec3 hdO, hdM, hdT;\n${L ? LONG_GLSL : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   vec3 hdAnh = diffuseColor.rgb; bool hdDau = vMapUv.y > hdVung.x && vMapUv.y < hdVung.y;
   hdAnh = hdAnh / (${SANG.toFixed(1)} - dot(hdAnh, vec3(.2126, .7152, .0722)) * ${(SANG - 1).toFixed(1)});
@@ -30,7 +30,7 @@ export function chuanBi(so, g, wrap) {
     vec3 a = texture2D(hdA, l).rgb, b = texture2D(hdB, l).rgb; vec2 lo = texture2D(hdLo, l).rg;
     if (hdDau) {
       if ((q.x < 1. ? hdNet.x : hdNet.y) > .5) hdAnh = q.x < 1. ? a : b;
-      ${L ? 'float k = hdMo * (q.x < 1. ? lo.r : lo.g); if (k > .004) hdAnh = mix(hdAnh, longSau(hdO, hdM, hdAnh, q.x < 1. ? 0. : 1.), k);' : ''}
+      ${L ? 'float k = hdMo * (q.x < 1. ? lo.r : lo.g); if (k > .004) hdAnh = mix(hdAnh, longSau(hdO, hdM, hdAnh, q.x < 1. ? 0. : 1., hdT), k);' : ''}
     } }`)
       .replace('#include <opaque_fragment>', `if (!hdDau) hdAnh *= .5 + .5 * smoothstep(0., .75, abs(dot(normal, normalize(vViewPosition))));
   outgoingLight = mix(outgoingLight, hdAnh, hdSang);

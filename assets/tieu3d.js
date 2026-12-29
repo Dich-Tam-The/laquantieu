@@ -9,9 +9,9 @@ import { SANG, gocDung, longOng, bienLong, LONG_GLSL, khongGian, anhDau } from '
 const NGANG = Math.PI / 2;
 const kep = (v, a, b) => Math.min(b, Math.max(a, v));
 
-const VERT = `varying vec2 vUv; varying vec3 vN, vP, vO, vM;
-void main(){ vUv = uv; vO = position; vM = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
-const FRAG = (coLong) => `uniform sampler2D map, mieng, goc, matNa; uniform vec2 vung, co; uniform float suot; varying vec2 vUv; varying vec3 vN, vP, vO, vM;
+const VERT = `varying vec2 vUv; varying vec3 vN, vP, vO, vM, vT;
+void main(){ vT = inverse(mat3(modelViewMatrix)) * vec3(0., 1., 0.); vUv = uv; vO = position; vM = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
+const FRAG = (coLong) => `uniform sampler2D map, mieng, goc, matNa; uniform vec2 vung, co; uniform float suot; varying vec2 vUv; varying vec3 vN, vP, vO, vM, vT;
 ${coLong ? LONG_GLSL : ''}
 void main(){
   vec2 q = vec2(vUv.x * 2., (vUv.y - vung.x) / (vung.y - vung.x)), l = vec2(fract(q.x), q.y);
@@ -22,7 +22,7 @@ void main(){
   if (dau && q.x >= 1. && co.y > .5) c = g;
   float f = abs(dot(normalize(vN), normalize(-vP)));
   if (!dau) c *= .5 + .5 * smoothstep(0., .75, f);   // thân tròn: tối dần về hai mép
-  ${coLong ? '' : '//'}if (dau && suot > .5) { vec2 k2 = texture2D(matNa, l).rg; float k = q.x < 1. ? k2.r : k2.g; if (k > .004) c = mix(c, longSau(vO, vM, c, q.x < 1. ? 0. : 1.), k); }
+  ${coLong ? '' : '//'}if (dau && suot > .5) { vec2 k2 = texture2D(matNa, l).rg; float k = q.x < 1. ? k2.r : k2.g; if (k > .004) c = mix(c, longSau(vO, vM, c, q.x < 1. ? 0. : 1., vT), k); }
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
