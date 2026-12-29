@@ -13,7 +13,7 @@ CSV = os.environ.get('HANG_CHO', f'https://docs.google.com/spreadsheets/d/{SHEET
 TAI = os.environ.get('TAI_ANH', 'https://drive.usercontent.google.com/download?id={}&export=download&confirm=t')
 THU_MUC, GOC_ANH = 'https://drive.google.com/embeddedfolderview?id={}', '1STMs-DsxaUyY2n5lQc9NRW2z217cuEGO'   # như ROOT_FOLDER_ID trong anh360-apps-script.gs
 RA, MOI_LAN, SO_ANH = 'assets/360', 2, 12
-BAN = 2   # tăng 1 mỗi khi sửa công cụ làm hình ra khác đi, để biết cây nào còn dựng bằng cách cũ (docs/06-anh-360.md)
+BAN = 3   # tăng 1 mỗi khi sửa công cụ làm hình ra khác đi, để biết cây nào còn dựng bằng cách cũ (docs/06-anh-360.md)
 D = os.path.dirname(os.path.abspath(__file__))
 
 def cham():   # nạp khi cần: lệnh liet-ke chạy trên máy chưa cài thư viện
