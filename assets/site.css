@@ -1087,15 +1087,15 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   background:radial-gradient(70% 260px at 50% 100%,rgba(176,142,58,.09),transparent),radial-gradient(75% 720px at 100% 22%,#17323A,transparent),radial-gradient(70% 760px at 0% 82%,#12292F,transparent),#0A1518}
 .ke-read>*{position:relative}
 .ke-back{display:none;z-index:1}
-/* Đầu bài: không vòng, không đường kẻ. Số hiệu nhỏ, tên bài lớn, một quầng sáng rất rộng không thấy mép. */
-.ke-read header{isolation:isolate;padding-top:clamp(72px,8.4vw,130px)}
-.ke-read header::before{content:"";position:absolute;pointer-events:none;z-index:-1;left:50%;top:-60px;width:900px;height:620px;translate:-50% 0;background:radial-gradient(closest-side,rgba(199,164,71,.15),rgba(199,164,71,.05) 50%,transparent)}
-.ke-read .no{margin:0;font:400 17px/1 var(--sans);font-variant-numeric:lining-nums;letter-spacing:.06em;color:var(--accent-l)}
-.ke-read h2{margin:22px 0 0;font:400 clamp(40px,5.6vw,84px)/1.14 var(--disp);letter-spacing:-.015em;color:var(--tx-l);text-wrap:balance}
+/* Đầu bài: số hiệu rất lớn như in chìm trên vách đá, tan dần xuống chân; tên bài đứng phía trước. Không vòng, không đường kẻ. */
+.ke-read header{isolation:isolate;padding-top:clamp(98px,8.5vw,130px)}
+.ke-read header::before{content:"";position:absolute;pointer-events:none;z-index:-2;left:50%;top:-180px;width:680px;height:680px;translate:-50% 0;background:radial-gradient(closest-side,rgba(199,164,71,.15),rgba(199,164,71,.055) 48%,transparent)}
+.ke-read .no{position:absolute;z-index:-1;left:50%;top:-8px;translate:-50% 0;margin:0;font:300 clamp(136px,13.6vw,204px)/1 var(--disp);font-variant-numeric:lining-nums;letter-spacing:-.03em;white-space:nowrap;user-select:none;color:transparent;background:linear-gradient(rgba(199,164,71,.34),rgba(199,164,71,.03) 82%);-webkit-background-clip:text;background-clip:text}
+.ke-read h2{margin:0;font:400 clamp(36px,4.1vw,60px)/1.2 var(--disp);letter-spacing:-.015em;color:var(--tx-l);text-wrap:balance}
 .ke-read h2:focus{outline:0}
 .ke-read h2 small{display:block;margin-top:8px;font:400 15px/1.5 var(--sans);letter-spacing:0;color:var(--tx-l3)}
 /* Câu mở đầu đứng riêng, nghiêng, rồi dấu chấm vàng, rồi trọn bài. Khổ cách khổ bằng khoảng trống. */
-.ke-read .verse{max-width:36em;margin:clamp(26px,3vw,44px) 0 0;font-size:clamp(21px,1.7vw,24px);line-height:1.9;text-wrap:balance}
+.ke-read .verse{max-width:36em;margin:clamp(20px,2vw,28px) 0 0;font-size:clamp(21px,1.7vw,24px);line-height:1.9;text-wrap:balance}
 .ke-read .verse p{margin:0}
 .ke-read .verse p+p{margin-top:1.7em}
 .ke-read .verse p:first-child .ln:first-child{font-size:1.2em;font-style:italic;line-height:1.5}
@@ -1159,7 +1159,9 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   #v-ke:not(.reading) .ke-read,#v-ke.reading .ke-toc{display:none}
   body:has(#v-ke.reading:not([hidden])) .lq-head{position:relative}
   .ke-read{border-left:0;padding-top:8px;min-height:100svh}
-  .ke-read header{padding-top:64px}
+  .ke-read header{padding-top:clamp(84px,15.5vw,120px)}
+  .ke-read h2{font-size:clamp(36px,6.6vw,54px)}
+  .ke-read .no{top:-4px;font-size:clamp(116px,24.5vw,184px);background-image:linear-gradient(rgba(199,164,71,.36) 12%,rgba(199,164,71,.02) 70%)}
   .ke-back{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;min-height:48px;padding-right:16px;font:400 15px/1 var(--sans);color:var(--tx-l2)}
   .ke-back span{color:var(--accent-l)}
 }
@@ -1173,5 +1175,5 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   .ke-hoso dl>div{grid-template-columns:92px minmax(0,1fr);column-gap:16px}
   .ke-nav b{font-size:19px}
 }
-@media print{.ke-toc,.ke-nav,.ke-back,.ke-nghe,.ke-mo{display:none!important}.ke-room{display:block}.ke-read{background:none;border:0}.ke-read header::before{display:none}.ke-read :is(.verse,.verse .ln,h2,dt,dd,.no){color:#000}}
+@media print{.ke-toc,.ke-nav,.ke-back,.ke-nghe,.ke-mo{display:none!important}.ke-room{display:block}.ke-read{background:none;border:0}.ke-read header::before{display:none}.ke-read .no{background:none}.ke-read :is(.verse,.verse .ln,h2,dt,dd,.no){color:#000}}
 @media(max-width:400px){.ke-tools{column-gap:6px}.ke-tools h1{font-size:26px;white-space:nowrap}.ke-tools select{font-size:14px;padding-right:15px}}

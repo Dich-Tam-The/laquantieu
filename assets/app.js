@@ -419,7 +419,7 @@ function boNow(){
    Mỗi bài có đường dẫn riêng (#ke-003). Máy tính: hai cột. Điện thoại: mục lục trước, chọn bài thì sang trang đọc. */
 const KE={q:'',sort:'so',gian:'',n:null,y:0};   // gian: khoảng số hiệu đang lọc, '' là tất cả
 const KE_RE=/^#ke(?:-(\d+))?$/,KE_WIDE=matchMedia('(min-width:900px)');
-const KE_SORT=[['so','Theo số hiệu'],['ten','Theo tên'],['ngan','Bài ngắn trước']];
+const KE_SORT=[['so','Theo số hiệu'],['ten','Theo tên']];
 const keLines=d=>d.ke.split('\n').map(l=>l.trim()).filter(Boolean);
 // Vài bài ghi tên cây ở dòng đầu như tựa đề: câu mở đầu và trang đọc bỏ dòng ấy, vì danh xưng đã ở ngay trên
 const keText=d=>{const ls=keLines(d),k=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();return ls.length>1&&k(ls[0])===k(dname(d))?d.ke.trim().split('\n').slice(1).join('\n').trim():d.ke.trim()};
@@ -432,7 +432,6 @@ const keGianTen=g=>g?`${g*50+1}–${g*50+50}`:'0–50';
 function keList(){
   const words=fold(KE.q).split(/\s+/).filter(Boolean),xs=DATA.filter(d=>d.ke&&(KE.gian===''||keGian(d)===KE.gian)&&words.every(w=>fold([d.n,pad(d.n),dname(d),d.the,d.ke].join(' ')).includes(w)));
   if(KE.sort==='ten')xs.sort((a,b)=>dname(a).localeCompare(dname(b),'vi'));
-  if(KE.sort==='ngan')xs.sort((a,b)=>keVerses(a).length-keVerses(b).length||a.n-b.n);
   return xs;
 }
 // Dòng dẫn: câu mở đầu; khi đang tìm thì là câu có chữ cần tìm
