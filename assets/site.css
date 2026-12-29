@@ -1088,9 +1088,9 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
 .ke-read>*{position:relative}
 .ke-back{display:none;z-index:1}
 /* Đầu bài: số hiệu rất lớn như in chìm trên vách đá, tan dần xuống chân; tên bài đứng phía trước. Không vòng, không đường kẻ. */
-.ke-read header{isolation:isolate;padding-top:clamp(150px,14vw,214px)}
-.ke-read header::before{content:"";position:absolute;pointer-events:none;z-index:-2;left:50%;top:-150px;width:680px;height:680px;translate:-50% 0;background:radial-gradient(closest-side,rgba(199,164,71,.15),rgba(199,164,71,.055) 48%,transparent)}
-.ke-read .no{position:absolute;z-index:-1;left:50%;top:-14px;translate:-50% 0;margin:0;font:300 clamp(210px,23vw,340px)/1 var(--disp);font-variant-numeric:lining-nums;letter-spacing:-.03em;white-space:nowrap;user-select:none;color:transparent;background:linear-gradient(rgba(199,164,71,.34),rgba(199,164,71,.03) 82%);-webkit-background-clip:text;background-clip:text}
+.ke-read header{isolation:isolate;padding-top:clamp(98px,8.5vw,130px)}
+.ke-read header::before{content:"";position:absolute;pointer-events:none;z-index:-2;left:50%;top:-180px;width:680px;height:680px;translate:-50% 0;background:radial-gradient(closest-side,rgba(199,164,71,.15),rgba(199,164,71,.055) 48%,transparent)}
+.ke-read .no{position:absolute;z-index:-1;left:50%;top:-8px;translate:-50% 0;margin:0;font:300 clamp(136px,13.6vw,204px)/1 var(--disp);font-variant-numeric:lining-nums;letter-spacing:-.03em;white-space:nowrap;user-select:none;color:transparent;background:linear-gradient(rgba(199,164,71,.34),rgba(199,164,71,.03) 82%);-webkit-background-clip:text;background-clip:text}
 .ke-read h2{margin:0;font:400 clamp(36px,4.1vw,60px)/1.2 var(--disp);letter-spacing:-.015em;color:var(--tx-l);text-wrap:balance}
 .ke-read h2:focus{outline:0}
 .ke-read h2 small{display:block;margin-top:8px;font:400 15px/1.5 var(--sans);letter-spacing:0;color:var(--tx-l3)}
@@ -1159,8 +1159,9 @@ html[data-view=v-phong] .lq-head,html[data-view=v-phong] .lq-foot{display:none}
   #v-ke:not(.reading) .ke-read,#v-ke.reading .ke-toc{display:none}
   body:has(#v-ke.reading:not([hidden])) .lq-head{position:relative}
   .ke-read{border-left:0;padding-top:8px;min-height:100svh}
-  .ke-read header{padding-top:clamp(132px,24vw,176px)}
-  .ke-read .no{top:-6px;font-size:clamp(196px,54vw,280px);background-image:linear-gradient(rgba(199,164,71,.36) 12%,rgba(199,164,71,.02) 70%)}
+  .ke-read header{padding-top:clamp(84px,15.5vw,120px)}
+  .ke-read h2{font-size:clamp(36px,6.6vw,54px)}
+  .ke-read .no{top:-4px;font-size:clamp(116px,24.5vw,184px);background-image:linear-gradient(rgba(199,164,71,.36) 12%,rgba(199,164,71,.02) 70%)}
   .ke-back{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;min-height:48px;padding-right:16px;font:400 15px/1 var(--sans);color:var(--tx-l2)}
   .ke-back span{color:var(--accent-l)}
 }
