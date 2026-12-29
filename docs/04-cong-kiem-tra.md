@@ -65,6 +65,7 @@ Lệnh này kiểm tra theo hành vi và dữ liệu, không theo tên lớp CSS
 | `nav` | Bỏ qua điều hướng. Giữ vị trí cuộn sảnh. Không cuộn ngang ở 1440 / 820 / 390 |
 | `motion` | Giảm chuyển động |
 | `print` | Kiểu in |
+| `dongbo` | Dữ liệu trực tiếp về khi đang xem: cây mới chưa có trong bản lưu vẫn mở được, video đang phát không bị ngắt, ô `#REF!` coi như trống |
 | `live` | Đọc Google Sheets thật, có rơi về bản lưu |
 
 Các phần khác chặn Google Sheets để dữ liệu cố định.

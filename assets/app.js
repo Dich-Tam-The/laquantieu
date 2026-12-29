@@ -280,7 +280,10 @@ function tieu3dView(st,d,url,title){
   k.onkeydown=e=>{const q={ArrowLeft:[-.18,0],ArrowRight:[.18,0],ArrowUp:[0,-.16],ArrowDown:[0,.16]}[e.key];if(!q||!v||!box.classList.contains('ok'))return;e.preventDefault();v.quay(...q)};
 }
 function renderDetail(n){
-  const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
+  const i=DATA.findIndex(d=>d.n===n);if(i<0){
+    // Cây mới có thể chưa kịp vào bản lưu: đợi Sheet rồi mới báo không tìm thấy
+    if(!synced){tieu3dStop();$('v-detail').innerHTML='<div class="wrap"><p class="lede" role="status">Đang mở hồ sơ…</p></div>';setMeta(`Pháp khí số ${pad(n)} — ${CONFIG.site}`);return}
+    notFound('số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
   // Ảnh xoay 360° đặt lên đầu: đây là cách xem hiện vật đầy đủ nhất
   const v=links(d.v360)[0]||'';
@@ -472,12 +475,12 @@ function keNav(){
 function keNghe(d){
   const nhac=MUSIC.filter(r=>r[2]&&fluteOf(r[5])===d),xs=nhac.map(r=>[r[2],trackName(r)]),vid=links(d.video)[0];
   if(vid)xs.push([vid,'Video bài kệ']);
-  return xs.length?`<h3>${nhac.length?'Nghe cây tiêu này':'Xem và nghe'}</h3><ul>${xs.map(([u,t])=>`<li><button type="button" data-ke-play="${esc(u)}" aria-expanded="false" aria-label="Phát: ${esc(t)}"><i>${PI.play}</i><span>${esc(t)}</span><small>Phát</small></button><div class="khung${/\/shorts\//.test(u)?' doc':''}"></div></li>`).join('')}</ul>`:'';
+  return xs.length?`<h3>${nhac.length?'Nghe cây tiêu này':'Xem và nghe'}</h3><ul>${xs.map(([u,t])=>`<li><button type="button" data-ke-play="${esc(u)}" aria-expanded="false"><i>${PI.play}</i><span>${esc(t)}</span><small>Phát</small></button><div class="khung${/\/shorts\//.test(u)?' doc':''}"></div></li>`).join('')}</ul>`:'';
 }
 function kePlay(b){
   const mine=playing&&playing.b===b;musicStop();if(mine)return;
   const u=b.dataset.kePlay,t=b.querySelector('span').textContent,box=b.nextElementSibling;
-  const set=on=>{b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',(on?'Dừng: ':'Phát: ')+t);b.querySelector('i').innerHTML=on?PI.stop:PI.play;b.querySelector('small').textContent=on?'Dừng':'Phát'};
+  const set=on=>{b.setAttribute('aria-expanded',on);b.querySelector('i').innerHTML=on?PI.stop:PI.play;b.querySelector('small').textContent=on?'Dừng':'Phát'};
   playing={b,box,html:'',off:()=>set(false)};set(true);
   box.innerHTML=mediaHTML(u,'video',t+' · '+$('ke-name').textContent).replace('?rel=0','?rel=0&autoplay=1&playsinline=1');
 }
@@ -1235,20 +1238,34 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=t.closest&&t.clo
   if((e.key==='/'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();lookOpen()}});
 
 /* ---------- Đồng bộ Google Sheets ---------- */
+let synced=false;   // đã đọc xong Sheet (hoặc chắc chắn không đọc được)
+// Nhận dữ liệu mới. Chỉ vẽ lại khi trang đang xem có gì đổi, để không ngắt video người xem vừa bấm.
+function nhan(next){
+  const js=JSON.stringify,cho=!synced&&current==='v-detail'&&!byN(+location.hash.replace(/\D/g,''));synced=true;
+  if(js(next)===js(DATA)){if(cho)route();return}
+  const m=location.hash.match(/^#phap-khi-(\d+)$/),quanh=xs=>{const i=xs.findIndex(d=>m&&d.n===+m[1]);return i<0?'':js(xs.slice(Math.max(0,i-1),i+2))};
+  const giu=playing||quanh(DATA)&&quanh(DATA)===quanh(next);
+  DATA=next;renderFilters();
+  if(!giu){const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y)}
+  if(g3d)g3d.update(items3d());
+}
+// Mạng treo: không để người xem đợi mãi
+setTimeout(()=>{if(!synced)nhan(DATA)},8000);
 async function live(){
   const sp=liveSpin();   // đọc trang Anh360 song song với Sheet1
   try{
     const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.sheetName)}&range=${CONFIG.range}`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const j=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
-    const v=c=>c==null||c.v==null?'':(typeof c.v==='number'?c.v:String(c.v));
+    // Ô công thức hỏng coi như trống, giống tools/update-snapshot.mjs
+    const v=c=>c==null||c.v==null||/^#(REF!|N\/A|VALUE!|NAME\?|DIV\/0!|ERROR!)$/.test(c.v)?'':(typeof c.v==='number'?c.v:String(c.v));
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
       .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
     await sp;
-    if(rows.length){DATA=attachSpin(number(rows.map(toItem)));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
+    if(rows.length){nhan(attachSpin(number(rows.map(toItem))));document.documentElement.dataset.source='sheet'}
   }catch(e){document.documentElement.dataset.source='snapshot';
-    if(await sp){attachSpin(DATA);renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);if(g3d)g3d.update(items3d())}}
+    await sp;nhan(attachSpin(DATA.map(d=>({...d}))))}
   resolvePending();
 }
 

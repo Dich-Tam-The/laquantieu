@@ -21,7 +21,7 @@ const BASE = `http://127.0.0.1:${port}/`;
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const ONLY = arg('--only') ? arg('--only').split(',') : null;
 const SHOTS = arg('--shots');
-const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'music', 'room', 'meta', 'nav', 'motion', 'print', 'live', 'shots'];
+const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'music', 'room', 'meta', 'nav', 'motion', 'print', 'dongbo', 'live', 'shots'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const want = s => s === 'shots' ? !!SHOTS && (!ONLY || ONLY.includes(s)) : !ONLY || ONLY.includes(s);
@@ -571,6 +571,43 @@ async function indexes(browser) {
   await page.ctx.close();
 }
 
+/* ---------- Dữ liệu trực tiếp về khi đang xem: phản hồi gviz giả lập, đến chậm ---------- */
+async function dongbo(browser) {
+  const t = 'dongbo: ', COT = [0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 8];
+  const gviz = rows => 'x(' + JSON.stringify({ status: 'ok', table: { rows: rows.map(r => { const c = Array(16).fill(null); COT.forEach((k, i) => { if (r[i] !== '') c[k] = { v: r[i] }; }); return { c }; }) } }) + ');';
+  const moi = [999, 'Cây Thử Mới', '', '', 'Mô tả', '', '', '', '', '', '', '', N, 999];
+  // Sheet chỉ trả lời khi gọi page.tha(): không phụ thuộc máy nhanh hay chậm
+  const mo = async (url, rows) => {
+    const page = await open(browser), cho = new Promise(f => { page.tha = f; });
+    if (rows) await page.ctx.route(/docs\.google\.com.*sheet=Sheet1/, async r => { await cho; await r.fulfill({ contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: gviz(rows) }).catch(() => {}); });
+    await page.goto(BASE + url); return page;
+  };
+  const xong = async page => { page.tha(); await page.waitForFunction(() => document.documentElement.dataset.source); await page.waitForTimeout(400); };
+  const lan = async (ten, f) => { let page; try { page = await f(p => page = p); } catch (e) { ok(t + ten, false, e.message.split('\n')[0]); } finally { await page?.ctx.close(); } };
+  const kv = ROWS.find(r => String(r[3]).trim() && /youtu/.test(r[8])), so = pad(+kv[12]);
+  await Promise.all([
+    ...['#phap-khi-' + N, '?p=' + N, '?c=999'].map(u => lan('cây mới ' + u, async () => {
+      const page = await mo(u, [...ROWS, moi]); await xong(page);
+      ok(t + `cây mới chưa có trong bản lưu, mở ${u}: đợi Sheet rồi hiện hồ sơ`, await hash(page) === '#phap-khi-' + N && /Cây Thử Mới/.test(await page.textContent('#v-detail')) && !page.errs.length, await hash(page) + page.errs.join()); return page; })),
+    ...[[ROWS, 'Sheet đọc được'], [null, 'mất mạng']].map(([rows, ten]) => lan(ten, async () => {
+      const page = await mo('#phap-khi-900', rows); await xong(page);
+      ok(t + `số không tồn tại, ${ten}: về trang đầu và báo`, /số 900/.test(await page.textContent('#notice')) && (await visibleView(page)).join() === '#v-home', await hash(page)); return page; })),
+    lan('ô hỏng', async () => {
+      const page = await mo('#phap-khi-003', ROWS.map(r => +r[12] === 3 ? r.map((x, i) => i === 11 ? '#REF!' : x) : r)); await xong(page);
+      ok(t + 'ô công thức hỏng (#REF!) coi như trống', !/#REF/i.test(await page.textContent('#v-detail')), await page.textContent('#v-detail .facts')); return page; }),
+    ...[[ROWS, 'Sheet không đổi'], [[...ROWS, moi], 'Sheet có cây mới']].flatMap(([rows, ten]) => [
+      lan('video kệ', async () => {
+        const page = await mo('#ke-' + so, rows); await page.click('[data-ke-play]'); const truoc = await page.locator('.ke-nghe iframe').count(); await xong(page);
+        ok(t + `đang phát ở trang Kệ, ${ten}: không ngắt`, truoc === 1 && await page.locator('.ke-nghe iframe').count() === 1, 'mất khung phát'); return page; }),
+      lan('video hồ sơ', async () => {
+        const page = await mo('#phap-khi-' + so, rows); await page.evaluate(() => { document.querySelector('.recital iframe').dataset.cu = 1; }); await xong(page);
+        ok(t + `video ở hồ sơ, ${ten}: không tải lại`, await page.locator('.recital iframe[data-cu]').count() === 1, 'khung bị vẽ lại'); return page; })]),
+    lan('hồ sơ đổi', async () => {
+      const page = await mo('#phap-khi-003', ROWS.map(r => +r[12] === 3 ? r.map((x, i) => i === 4 ? 'Lời vừa sửa' : x) : r)); await xong(page);
+      ok(t + 'hồ sơ đang xem có sửa trong Sheet: cập nhật ngay', /Lời vừa sửa/.test(await page.textContent('#v-detail')), ''); return page; })
+  ]);
+}
+
 /* ---------- Nghe tiêu: trang “NgheTieu” giả lập qua phản hồi gviz ---------- */
 async function music(browser) {
   const t = 'music: ';
@@ -923,7 +960,7 @@ async function shots(browser) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, music, room, meta, nav, motion, print, live, shots };
+  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, music, room, meta, nav, motion, print, dongbo, live, shots };
   for (const s of SECTIONS) {
     if (!want(s)) continue;
     try { await run[s](browser); } catch (e) { ok(s + ': chạy xong', false, e.message.split('\n')[0]); }
