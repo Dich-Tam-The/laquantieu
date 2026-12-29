@@ -428,7 +428,7 @@ const keVerses=d=>keStanzas(d).flat();
 // Lọc theo số hiệu: mỗi khoảng 50 số như các gian; chỉ hiện khoảng có bài kệ
 const keGian=d=>Math.max(0,Math.ceil(d.n/50)-1);
 const keGians=()=>[...new Set(DATA.filter(d=>d.ke).map(keGian))].sort((a,b)=>a-b);
-const keGianTen=g=>g?`${g*50+1}–${g*50+50}`:'0–50';
+const keGianTen=g=>`${g?pad(g*50+1):'0'}–${pad(g*50+50)}`;
 function keList(){
   const words=fold(KE.q).split(/\s+/).filter(Boolean),xs=DATA.filter(d=>d.ke&&(KE.gian===''||keGian(d)===KE.gian)&&words.every(w=>fold([d.n,pad(d.n),dname(d),d.the,d.ke].join(' ')).includes(w)));
   if(KE.sort==='ten')xs.sort((a,b)=>dname(a).localeCompare(dname(b),'vi'));
@@ -440,12 +440,12 @@ function renderKe(){
   const old=document.activeElement,typing=old&&old.id==='ke-q'?old.selectionStart:-1;
   $('v-ke').innerHTML=`<div class="ke-room">
       <nav class="ke-toc" aria-label="Mục lục các bài kệ">
-        <div class="ke-tools"><h1>Những bài kệ</h1>
+        <div class="ke-tools"><h1 class="title-l">Những bài kệ</h1>
           <select id="ke-sort" aria-label="Sắp xếp">${KE_SORT.map(([k,t])=>`<option value="${k}"${k===KE.sort?' selected':''}>${t}</option>`).join('')}</select>
           <label class="search"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
           <input id="ke-q" type="search" placeholder="Tìm tên hoặc một câu kệ" aria-label="Tìm bài kệ" autocomplete="off" spellcheck="false" value="${esc(KE.q)}"></label>
           <div class="ke-gian" role="group" aria-label="Lọc theo số hiệu">${['',...keGians()].map(g=>`<button type="button" data-gian="${g}" aria-pressed="${g===KE.gian}">${g===''?'Tất cả':keGianTen(g)}</button>`).join('')}</div></div>
-        <ol class="ke-list" id="ke-list"></ol><div class="ke-none"><p role="status"></p><button type="button" data-ke-xoa>Xem tất cả bài kệ</button></div>
+        <ol class="ke-list" id="ke-list"></ol><div class="ke-none"><p role="status"></p><button type="button" class="go" data-ke-xoa>Xem tất cả bài kệ</button></div>
       </nav>
       <article class="ke-read" id="ke-read" aria-labelledby="ke-name"></article>
   </div>`;
@@ -464,8 +464,8 @@ function keDraw(){
 function keNav(){
   const el=$('ke-read').querySelector('.ke-nav');if(!el)return;
   let xs=keList();if(!xs.some(d=>d.n===KE.n)){const {q,gian}=KE;KE.q=KE.gian='';xs=keList();Object.assign(KE,{q,gian})}
-  const i=xs.findIndex(d=>d.n===KE.n),a=(d,c,t)=>d?`<a class="${c}" href="#ke-${pad(d.n)}"><span>${t}</span><b>${esc(dname(d))}</b></a>`:'<i></i>';
-  el.innerHTML=a(xs[i-1],'prev','← Bài trước')+a(xs[i+1],'next','Bài sau →');
+  const i=xs.findIndex(d=>d.n===KE.n),a=(d,c,t)=>d?`<a class="${c}" href="#ke-${pad(d.n)}"><span>${t(NO(d))}</span><b>${esc(dname(d))}</b></a>`:'<i></i>';
+  el.innerHTML=a(xs[i-1],'prev',n=>`← Số ${n}`)+'<a class="home" href="#ke">Mục lục</a>'+a(xs[i+1],'next',n=>`Số ${n} →`);
 }
 /* Nghe cây tiêu này: các bản trong trang NgheTieu thổi bằng chính cây tiêu ấy, rồi tới video của bài kệ (cột K).
    Khung phát chỉ tải khi bấm; mỗi lúc một bản. Bấm lần nữa, sang bài khác hoặc rời trang thì dừng. */
@@ -498,9 +498,9 @@ function kePick(first){
       <header><p class="no">${NO(d)}</p><h2 id="ke-name" tabindex="-1">${ten}</h2></header>
       <div class="verse">${verseHTML(keText(d))}</div>
       <section class="ke-nghe" aria-label="Nghe và xem">${keNghe(d)}</section>
-      <section class="ke-hoso" aria-label="Pháp khí">${facts.length?`<dl>${facts.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:''}
-        <a class="ke-mo" href="#${hid(d.n)}">Mở hồ sơ pháp khí</a></section>
-      <nav class="ke-nav" aria-label="Bài kệ liền kề"></nav>`;
+      <section class="ke-hoso" aria-label="Pháp khí">${facts.length?`<dl class="facts">${facts.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:''}
+        <a class="go" href="#${hid(d.n)}">Mở hồ sơ pháp khí</a></section>
+      <nav class="pager ke-nav" aria-label="Bài kệ liền kề"></nav>`;
     $('ke-read').classList.toggle('still',quiet);
     keNav();if(!quiet)revealVerse($('ke-read').querySelector('.verse'));
   }
