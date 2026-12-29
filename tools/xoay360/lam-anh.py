@@ -79,9 +79,9 @@ if a.dau and not a.mieng and not a.goc:
 for t_ in ('mieng', 'goc'):
     v_ = getattr(a, t_)
     if v_ and not re.search(r',[\d.]+,(\?|-?[\d.]+)$', v_): v_ = tim_vong(v_); print('vòng tìm được ở', t_, v_.split(',')[1:] or '(không rõ, bỏ qua)'); setattr(a, t_, v_)
-if a.mieng and a.goc and ',' in a.mieng and ',' in a.goc:   # gốc tiêu dày thành hơn miệng: đưa nhầm thứ tự thì đổi lại
+if a.mieng and a.goc and ',' in a.mieng and ',' in a.goc:   # gốc tiêu dày thành hơn miệng: đưa nhầm thứ tự thì đổi lại; hai đầu dày gần bằng nhau (cây 25) thì tin thứ tự chụp
     day = lambda v: float(v.split(',')[-2]) / float(v.split(',')[-5])
-    if day(a.mieng) < day(a.goc): a.mieng, a.goc = a.goc, a.mieng; print('đổi lại miệng và gốc')
+    if day(a.mieng) < day(a.goc) - .04: a.mieng, a.goc = a.goc, a.mieng; print('đổi lại miệng và gốc')
 def giu_mieng(cu, moi, ds, cao):
     """Miệng đã sửa tay ở vài góc: lấy lại phần đó từ bộ ảnh cũ. Chỉ làm khi hai bộ trùng khít (cùng cỡ, cùng viền)."""
     import cv2, numpy as np; xong = []

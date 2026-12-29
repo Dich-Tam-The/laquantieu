@@ -394,6 +394,7 @@ async function media(browser) {
   row(1)[7] = 'https://drive.google.com/file/d/FAKEID123/view, http://127.0.0.1:' + port + '/fake-img-2.png';
   row(2)[7] = 'javascript:alert(1)';
   row(2)[8] = 'javascript:alert(2)';
+  for (const n of [5, 6, 7, 8]) row(n)[7] = '';   // Sheet thật thêm ảnh dần: ảnh thật sẽ đứng trước tư liệu cần thử
   row(5)[9] = 'https://sketchfab.com/3d-models/tieu-0123456789abcdef0123456789abcdef';
   row(6)[9] = 'https://vimeo.com/123456';
   row(7)[9] = 'https://example.org/tieu.glb';
