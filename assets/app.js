@@ -272,7 +272,7 @@ function tieu3dView(st,d,url,title){
   const hong=e=>{if(tieu3d!==o)return;console.warn('Không hiện được mô hình 3D, dùng ảnh xoay',e);tieu3dStop();const s=$('stage');if(!s||!s.contains(box))return;
     if(d.spin.length)spinStop=spinView(s,d.spin,title);else{s.innerHTML=poster?mediaHTML(poster,'img',title):'';}
     $('viscap').textContent=d.spin.length?'Góc nhìn 360° · kéo để xoay':''};
-  import('./tieu3d.js?v=20261229h').then(m=>{if(tieu3d!==o)return;
+  import('./tieu3d.js?v=20261230h').then(m=>{if(tieu3d!==o)return;
     v=m.mount(k,{url,so:d.n,reduce:REDUCE,onReady:()=>{box.classList.add('ok');nut.hidden=false},
       onMove:x=>nut.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dau===x))});
     return v.ready}).catch(hong);
@@ -280,7 +280,10 @@ function tieu3dView(st,d,url,title){
   k.onkeydown=e=>{const q={ArrowLeft:[-.18,0],ArrowRight:[.18,0],ArrowUp:[0,-.16],ArrowDown:[0,.16]}[e.key];if(!q||!v||!box.classList.contains('ok'))return;e.preventDefault();v.quay(...q)};
 }
 function renderDetail(n){
-  const i=DATA.findIndex(d=>d.n===n);if(i<0){notFound('Pháp khí số '+n);location.replace('#');return}
+  const i=DATA.findIndex(d=>d.n===n);if(i<0){
+    // Cây mới có thể chưa kịp vào bản lưu: đợi Sheet rồi mới báo không tìm thấy
+    if(!synced){tieu3dStop();$('v-detail').innerHTML='<div class="wrap"><p class="lede" role="status">Đang mở hồ sơ…</p></div>';setMeta(`Pháp khí số ${pad(n)} — ${CONFIG.site}`);return}
+    notFound('số '+n);location.replace('#');return}
   const d=DATA[i],prev=DATA[i-1],next=DATA[i+1],name=dname(d);
   // Ảnh xoay 360° đặt lên đầu: đây là cách xem hiện vật đầy đủ nhất
   const v=links(d.v360)[0]||'';
@@ -419,22 +422,19 @@ function boNow(){
    Mỗi bài có đường dẫn riêng (#ke-003). Máy tính: hai cột. Điện thoại: mục lục trước, chọn bài thì sang trang đọc. */
 const KE={q:'',sort:'so',gian:'',n:null,y:0};   // gian: khoảng số hiệu đang lọc, '' là tất cả
 const KE_RE=/^#ke(?:-(\d+))?$/,KE_WIDE=matchMedia('(min-width:900px)');
-const KE_SORT=[['so','Theo số hiệu'],['ten','Theo tên'],['ngan','Bài ngắn trước']];
+const KE_SORT=[['so','Theo số hiệu'],['ten','Theo tên']];
 const keLines=d=>d.ke.split('\n').map(l=>l.trim()).filter(Boolean);
 // Vài bài ghi tên cây ở dòng đầu như tựa đề: câu mở đầu và trang đọc bỏ dòng ấy, vì danh xưng đã ở ngay trên
 const keText=d=>{const ls=keLines(d),k=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();return ls.length>1&&k(ls[0])===k(dname(d))?d.ke.trim().split('\n').slice(1).join('\n').trim():d.ke.trim()};
 const keStanzas=d=>keText(d).split(/\n\s*\n/).map(st=>st.split('\n').map(l=>l.trim()).filter(Boolean)).filter(x=>x.length);
 const keVerses=d=>keStanzas(d).flat();
-// Vòng trăng ở trang đọc: một đường mảnh vẽ từ đỉnh tỏa đều hai bên, tan dần xuống dưới (site.css), ôm số hiệu và tên bài
-const KE_TRANG='<svg class="ke-trang" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true"><path d="M100 1A99 99 0 0 1 100 199" pathLength="1"/><path d="M100 1A99 99 0 0 0 100 199" pathLength="1"/></svg>';
 // Lọc theo số hiệu: mỗi khoảng 50 số như các gian; chỉ hiện khoảng có bài kệ
 const keGian=d=>Math.max(0,Math.ceil(d.n/50)-1);
 const keGians=()=>[...new Set(DATA.filter(d=>d.ke).map(keGian))].sort((a,b)=>a-b);
-const keGianTen=g=>g?`${g*50+1}–${g*50+50}`:'0–50';
+const keGianTen=g=>`${g?pad(g*50+1):'0'}–${pad(g*50+50)}`;
 function keList(){
   const words=fold(KE.q).split(/\s+/).filter(Boolean),xs=DATA.filter(d=>d.ke&&(KE.gian===''||keGian(d)===KE.gian)&&words.every(w=>fold([d.n,pad(d.n),dname(d),d.the,d.ke].join(' ')).includes(w)));
   if(KE.sort==='ten')xs.sort((a,b)=>dname(a).localeCompare(dname(b),'vi'));
-  if(KE.sort==='ngan')xs.sort((a,b)=>keVerses(a).length-keVerses(b).length||a.n-b.n);
   return xs;
 }
 // Dòng dẫn: câu mở đầu; khi đang tìm thì là câu có chữ cần tìm
@@ -443,12 +443,12 @@ function renderKe(){
   const old=document.activeElement,typing=old&&old.id==='ke-q'?old.selectionStart:-1;
   $('v-ke').innerHTML=`<div class="ke-room">
       <nav class="ke-toc" aria-label="Mục lục các bài kệ">
-        <div class="ke-tools"><h1>Những bài kệ</h1>
+        <div class="ke-tools"><h1 class="title-l">Những bài kệ</h1>
           <select id="ke-sort" aria-label="Sắp xếp">${KE_SORT.map(([k,t])=>`<option value="${k}"${k===KE.sort?' selected':''}>${t}</option>`).join('')}</select>
           <label class="search"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
           <input id="ke-q" type="search" placeholder="Tìm tên hoặc một câu kệ" aria-label="Tìm bài kệ" autocomplete="off" spellcheck="false" value="${esc(KE.q)}"></label>
           <div class="ke-gian" role="group" aria-label="Lọc theo số hiệu">${['',...keGians()].map(g=>`<button type="button" data-gian="${g}" aria-pressed="${g===KE.gian}">${g===''?'Tất cả':keGianTen(g)}</button>`).join('')}</div></div>
-        <ol class="ke-list" id="ke-list"></ol><div class="ke-none"><p role="status"></p><button type="button" data-ke-xoa>Xem tất cả bài kệ</button></div>
+        <ol class="ke-list" id="ke-list"></ol><div class="ke-none"><p role="status"></p><button type="button" class="go" data-ke-xoa>Xem tất cả bài kệ</button></div>
       </nav>
       <article class="ke-read" id="ke-read" aria-labelledby="ke-name"></article>
   </div>`;
@@ -467,20 +467,20 @@ function keDraw(){
 function keNav(){
   const el=$('ke-read').querySelector('.ke-nav');if(!el)return;
   let xs=keList();if(!xs.some(d=>d.n===KE.n)){const {q,gian}=KE;KE.q=KE.gian='';xs=keList();Object.assign(KE,{q,gian})}
-  const i=xs.findIndex(d=>d.n===KE.n),a=(d,c,t)=>d?`<a class="${c}" href="#ke-${pad(d.n)}"><span>${t}</span><b>${esc(dname(d))}</b></a>`:'<i></i>';
-  el.innerHTML=a(xs[i-1],'prev','← Bài trước')+a(xs[i+1],'next','Bài sau →');
+  const i=xs.findIndex(d=>d.n===KE.n),a=(d,c,t)=>d?`<a class="${c}" href="#ke-${pad(d.n)}"><span>${t(NO(d))}</span><b>${esc(dname(d))}</b></a>`:'<i></i>';
+  el.innerHTML=a(xs[i-1],'prev',n=>`← Số ${n}`)+'<a class="home" href="#ke">Mục lục</a>'+a(xs[i+1],'next',n=>`Số ${n} →`);
 }
 /* Nghe cây tiêu này: các bản trong trang NgheTieu thổi bằng chính cây tiêu ấy, rồi tới video của bài kệ (cột K).
    Khung phát chỉ tải khi bấm; mỗi lúc một bản. Bấm lần nữa, sang bài khác hoặc rời trang thì dừng. */
 function keNghe(d){
   const nhac=MUSIC.filter(r=>r[2]&&fluteOf(r[5])===d),xs=nhac.map(r=>[r[2],trackName(r)]),vid=links(d.video)[0];
   if(vid)xs.push([vid,'Video bài kệ']);
-  return xs.length?`<h3>${nhac.length?'Nghe cây tiêu này':'Xem và nghe'}</h3><ul>${xs.map(([u,t])=>`<li><button type="button" data-ke-play="${esc(u)}" aria-expanded="false" aria-label="Phát: ${esc(t)}"><i>${PI.play}</i><span>${esc(t)}</span><small>Phát</small></button><div class="khung${/\/shorts\//.test(u)?' doc':''}"></div></li>`).join('')}</ul>`:'';
+  return xs.length?`<h3>${nhac.length?'Nghe cây tiêu này':'Xem và nghe'}</h3><ul>${xs.map(([u,t])=>`<li><button type="button" data-ke-play="${esc(u)}" aria-expanded="false"><i>${PI.play}</i><span>${esc(t)}</span><small>Phát</small></button><div class="khung${/\/shorts\//.test(u)?' doc':''}"></div></li>`).join('')}</ul>`:'';
 }
 function kePlay(b){
   const mine=playing&&playing.b===b;musicStop();if(mine)return;
   const u=b.dataset.kePlay,t=b.querySelector('span').textContent,box=b.nextElementSibling;
-  const set=on=>{b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',(on?'Dừng: ':'Phát: ')+t);b.querySelector('i').innerHTML=on?PI.stop:PI.play;b.querySelector('small').textContent=on?'Dừng':'Phát'};
+  const set=on=>{b.setAttribute('aria-expanded',on);b.querySelector('i').innerHTML=on?PI.stop:PI.play;b.querySelector('small').textContent=on?'Dừng':'Phát'};
   playing={b,box,html:'',off:()=>set(false)};set(true);
   box.innerHTML=mediaHTML(u,'video',t+' · '+$('ke-name').textContent).replace('?rel=0','?rel=0&autoplay=1&playsinline=1');
 }
@@ -498,12 +498,12 @@ function kePick(first){
     // Tên có phần trong ngoặc, như “(Shaku Hachi)”: phần ấy xuống dòng, chữ nhỏ
     const ten=esc(dname(d)).replace(/\s*(\([^()]*\))$/,' <small>$1</small>');
     $('ke-read').innerHTML=`<a class="ke-back" href="#ke"><span aria-hidden="true">←</span> Mục lục</a>
-      <header>${KE_TRANG}<p class="no">${NO(d)}</p><h2 id="ke-name" tabindex="-1">${ten}</h2></header>
+      <header><p class="no">${NO(d)}</p><h2 id="ke-name" tabindex="-1">${ten}</h2></header>
       <div class="verse">${verseHTML(keText(d))}</div>
       <section class="ke-nghe" aria-label="Nghe và xem">${keNghe(d)}</section>
-      <section class="ke-hoso" aria-label="Pháp khí">${facts.length?`<dl>${facts.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:''}
-        <a class="ke-mo" href="#${hid(d.n)}">Mở hồ sơ pháp khí</a></section>
-      <nav class="ke-nav" aria-label="Bài kệ liền kề"></nav>`;
+      <section class="ke-hoso" aria-label="Pháp khí">${facts.length?`<dl class="facts">${facts.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:''}
+        <a class="go" href="#${hid(d.n)}">Mở hồ sơ pháp khí</a></section>
+      <nav class="pager ke-nav" aria-label="Bài kệ liền kề"></nav>`;
     $('ke-read').classList.toggle('still',quiet);
     keNav();if(!quiet)revealVerse($('ke-read').querySelector('.verse'));
   }
@@ -876,7 +876,7 @@ function renderGallery(){
   if(g3dLoading)return;g3dLoading=true;
   // Số trên sàn vẽ bằng phông của web nên chờ phông (tối đa 1,5 giây) rồi mới dựng phòng
   const font=Promise.race([document.fonts.load('400 104px Newsreader','001 – 150').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
-  Promise.all([import('./gallery3d.js?v=20261229h'),font]).then(([m])=>{if(current!=='v-3d'){g3dLoading=false;return}   // đã rời phòng trước khi tải xong: khỏi dựng
+  Promise.all([import('./gallery3d.js?v=20261230h'),font]).then(([m])=>{if(current!=='v-3d'){g3dLoading=false;return}   // đã rời phòng trước khi tải xong: khỏi dựng
     g3d=m.mount(el.querySelector('.g3d'),items3d(),{onSpin:spinOpen,rieng:laTieu3d});g3d.show()})
     .catch(e=>{console.error(e);el.querySelector('.g3d-fail').hidden=false;el.querySelector('canvas').hidden=true});
 }
@@ -1238,20 +1238,34 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=t.closest&&t.clo
   if((e.key==='/'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();lookOpen()}});
 
 /* ---------- Đồng bộ Google Sheets ---------- */
+let synced=false;   // đã đọc xong Sheet (hoặc chắc chắn không đọc được)
+// Nhận dữ liệu mới. Chỉ vẽ lại khi trang đang xem có gì đổi, để không ngắt video người xem vừa bấm.
+function nhan(next){
+  const js=JSON.stringify,cho=!synced&&current==='v-detail'&&!byN(+location.hash.replace(/\D/g,''));synced=true;
+  if(js(next)===js(DATA)){if(cho)route();return}
+  const m=location.hash.match(/^#phap-khi-(\d+)$/),quanh=xs=>{const i=xs.findIndex(d=>m&&d.n===+m[1]);return i<0?'':js(xs.slice(Math.max(0,i-1),i+2))};
+  const giu=playing||quanh(DATA)&&quanh(DATA)===quanh(next);
+  DATA=next;renderFilters();
+  if(!giu){const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y)}
+  if(g3d)g3d.update(items3d());
+}
+// Mạng treo: không để người xem đợi mãi
+setTimeout(()=>{if(!synced)nhan(DATA)},8000);
 async function live(){
   const sp=liveSpin();   // đọc trang Anh360 song song với Sheet1
   try{
     const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(CONFIG.sheetName)}&range=${CONFIG.range}`;
     const txt=await (await fetch(url,{cache:'no-store'})).text();
     const j=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
-    const v=c=>c==null||c.v==null?'':(typeof c.v==='number'?c.v:String(c.v));
+    // Ô công thức hỏng coi như trống, giống tools/update-snapshot.mjs
+    const v=c=>c==null||c.v==null||/^#(REF!|N\/A|VALUE!|NAME\?|DIV\/0!|ERROR!)$/.test(c.v)?'':(typeof c.v==='number'?c.v:String(c.v));
     // Mọi dòng có tên (cột C) đều được hiển thị; nếu cột A còn trống thì dùng thứ tự dòng.
     const rows=j.table.rows.map((r,i)=>[r.c||[],i]).filter(([c])=>v(c[2])!=='')
       .map(([c,i])=>[v(c[0])===''?i+1:v(c[0]),v(c[2]),v(c[3]),v(c[4]),v(c[5]),v(c[6]),v(c[7]),v(c[9]),v(c[10]),v(c[11]),v(c[13]),v(c[14]),v(c[15]),v(c[8])]);
     await sp;
-    if(rows.length){DATA=attachSpin(number(rows.map(toItem)));renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);document.documentElement.dataset.source='sheet';if(g3d)g3d.update(items3d())}
+    if(rows.length){nhan(attachSpin(number(rows.map(toItem))));document.documentElement.dataset.source='sheet'}
   }catch(e){document.documentElement.dataset.source='snapshot';
-    if(await sp){attachSpin(DATA);renderFilters();const y=window.scrollY;current='';quiet=true;route();quiet=false;window.scrollTo(0,y);if(g3d)g3d.update(items3d())}}
+    await sp;nhan(attachSpin(DATA.map(d=>({...d}))))}
   resolvePending();
 }
 

@@ -20,12 +20,14 @@ ap.add_argument('--giu-de', action='store_true', help='không xoá đế'); ap.a
 ap.add_argument('--mat', default='0', help='xem mo-hinh.py; 0 khi ảnh số 1 chụp chính diện hàng lỗ bấm')
 ap.add_argument('--got-de', action='store_true', help='xem xoay.py')
 ap.add_argument('--cao', default='2400'); ap.add_argument('--mieng', default=''); ap.add_argument('--goc', default='')
+ap.add_argument('--dau', nargs='+', default=[], help='mọi ảnh trong thư mục "Hai đầu" theo thứ tự chụp, kể cả ảnh nhìn suốt ống: tự chọn 2 ảnh nét làm miệng và gốc')
 ap.add_argument('--lon', default='', help='thư mục 12 hình đã tách nền sẵn (xoay.py --lon): bỏ qua bước tách nền')
 ap.add_argument('--dau-cu', default='', help='mô hình .glb cũ của cây: giữ nguyên hai mặt cắt đã chỉnh, chỉ dựng lại thân'); a = ap.parse_args()
 # Cây cần tuỳ chọn riêng thì ghi ở rieng.json, để lần dựng lại nào cũng như nhau
 try: RIENG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rieng.json'))).get(str(a.so), {})
 except OSError: RIENG = {}
 a.got_de = a.got_de or RIENG.get('got_de', False)
+RO = {}   # độ rõ của viền ngoài tìm được ở mỗi ảnh
 def tim_vong(f):
     """Ảnh chụp thẳng một đầu tiêu -> 'ảnh,tâm và bán kính ngoài,tâm và bán kính lòng ống,90'; không chắc thì trả về rỗng."""
     import cv2, numpy as np
@@ -54,13 +56,32 @@ def tim_vong(f):
                     if v > best[0]: best = (v, (x + ox, y + oy, R))
         return best
     x, y, r = tot[1]; _, (x, y, r) = tinh(x, y, r, r * .9, r * 1.12, max(1, r * .02), True); v, (X, Y, R) = tinh(x, y, r, r * 1.4, r * 3.7, max(1, r * .03), False)
+    RO[f] = float(v)
     return ','.join([f, *(f'{q / k:.0f}' for q in (X, Y, R, x, y, r)), '90']) if v > 25 and X - R > 0 and Y - R > 0 and X + R < W and Y + R < H else ''
+def chon_dau(fs):
+    """Ảnh trong "Hai đầu" lẫn cả ảnh nhìn suốt ống -> 2 ảnh lấy nét vào mặt cắt, giữ thứ tự chụp; không chắc thì trả về rỗng."""
+    import cv2, numpy as np
+    from PIL import Image, ImageOps
+    try: import pillow_heif; pillow_heif.register_heif_opener()
+    except ImportError: pass
+    if len(fs) <= 2: return fs if len(fs) == 2 else []
+    def phong(f):   # nét vào mặt cắt thì phông phía sau nhoè hẳn; nét vào đầu kia của ống thì phông rõ
+        im = ImageOps.exif_transpose(Image.open(f)).convert('L'); k = 1400 / max(im.size); g = np.asarray(im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)).astype(np.float32)
+        return np.percentile(np.abs(cv2.GaussianBlur(g, (0, 0), 2) - cv2.GaussianBlur(g, (0, 0), 5))[:len(g) // 4], 90)
+    xs = [f for f in fs if phong(f) < 2]
+    if len(xs) > 2:   # ảnh lấy nét vào giữa lòng ống: phông cũng nhoè, nhưng viền ngoài của mặt cắt không rõ
+        for f in xs: tim_vong(f)
+        r = sorted(xs, key=lambda f: -RO.get(f, 0)); xs = [f for f in xs if f in r[:2]] if RO.get(r[2], 0) < RO.get(r[1], 0) / 2 else []
+    return xs if len(xs) == 2 else []
+if a.dau and not a.mieng and not a.goc:
+    d_ = chon_dau(a.dau); print('ảnh hai đầu:', *(os.path.basename(x) for x in d_ or ['(không chọn được 2 ảnh nét)']))
+    if d_: a.mieng, a.goc = d_
 for t_ in ('mieng', 'goc'):
     v_ = getattr(a, t_)
     if v_ and not re.search(r',[\d.]+,(\?|-?[\d.]+)$', v_): v_ = tim_vong(v_); print('vòng tìm được ở', t_, v_.split(',')[1:] or '(không rõ, bỏ qua)'); setattr(a, t_, v_)
-if a.mieng and a.goc and ',' in a.mieng and ',' in a.goc:   # gốc tiêu dày thành hơn miệng: đưa nhầm thứ tự thì đổi lại
+if a.mieng and a.goc and ',' in a.mieng and ',' in a.goc:   # gốc tiêu dày thành hơn miệng: đưa nhầm thứ tự thì đổi lại; hai đầu dày gần bằng nhau (cây 25) thì tin thứ tự chụp
     day = lambda v: float(v.split(',')[-2]) / float(v.split(',')[-5])
-    if day(a.mieng) < day(a.goc): a.mieng, a.goc = a.goc, a.mieng; print('đổi lại miệng và gốc')
+    if day(a.mieng) < day(a.goc) - .04: a.mieng, a.goc = a.goc, a.mieng; print('đổi lại miệng và gốc')
 def giu_mieng(cu, moi, ds, cao):
     """Miệng đã sửa tay ở vài góc: lấy lại phần đó từ bộ ảnh cũ. Chỉ làm khi hai bộ trùng khít (cùng cỡ, cùng viền)."""
     import cv2, numpy as np; xong = []
@@ -75,9 +96,13 @@ D = os.path.dirname(os.path.abspath(__file__)); tam = tempfile.mkdtemp(prefix='t
 def chay(ten, *v): print('==', ten, flush=True); subprocess.run([sys.executable, '-W', 'ignore', os.path.join(D, ten), *v], check=True)
 them = lambda **k: [x for n, v in k.items() if v for x in ('--' + n, v)]
 try:
+    if RIENG.get('anh_dau', 1) > 1 and not a.lon:   # ảnh số 1 không chính diện: bắt đầu vòng từ ảnh khác, vẫn giữ chiều xoay
+        import glob; f_ = sorted(f for f in glob.glob(os.path.join(a.anh, '*')) if os.path.isfile(f)); n_ = RIENG['anh_dau'] - 1; doi = os.path.join(tam, 'xep'); os.mkdir(doi)
+        for i, f in enumerate(f_[n_:] + f_[:n_]): shutil.copy(f, os.path.join(doi, f'{i + 1:02d}{os.path.splitext(f)[1]}'))
+        a.anh = doi; print('bắt đầu vòng từ ảnh thứ', n_ + 1)
     if a.lon: shutil.copytree(a.lon, tam, dirs_exist_ok=True)
-    else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []))
-    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau), *[f'--lo={v}' for v in a.lo or RIENG.get('lo', [])])
+    else: chay('xoay.py', a.anh, str(a.so), '--lon', tam, '--ra', a.ra, *them(khung=a.khung), *([] if a.giu_de else ['--bo-de']), *(['--got-de'] if a.got_de else []), *([f"--vung-goc={RIENG['vung_goc']}"] if RIENG.get('vung_goc') else []))
+    chay('sach-bong.py', tam, str(a.so), '--ra', a.ra, '--cao', a.cao, '--van', f'{tam}/van.npz', *them(mau=a.mau), *[f'--lo={v}' for v in a.lo or RIENG.get('lo', [])], *[f'--khong-lo={v}' for v in RIENG.get('khong_lo', [])], *(['--got-canh'] if RIENG.get('got_canh') else []))
     d = os.path.join(a.ra, f'{a.so:03d}')
     if a.dau_cu and 'giu_mieng' in RIENG: giu_mieng(os.path.dirname(a.dau_cu), d, RIENG['giu_mieng'], RIENG.get('cao_mieng', .5))
     shutil.copy(f'{d}/01.webp', f'{d}/anh-1.webp')

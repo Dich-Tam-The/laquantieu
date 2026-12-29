@@ -103,7 +103,7 @@ jobs:
           - data,routes,qr
           - search,shell,filters,view,halls
           - record,media,indexes,meta
-          - music,room,nav,motion,print,live
+          - music,room,nav,motion,print,dongbo,live
     steps:
       - uses: actions/checkout@v4
         with:

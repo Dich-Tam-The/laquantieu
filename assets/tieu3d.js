@@ -4,7 +4,7 @@
    ảnh nét của hai mặt cắt nằm trong extras.haiDau (tools/xoay360/hai-dau.py). Chỉ vẽ lại khi có thay đổi. */
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { SANG, gocDung, longOng, bienLong, LONG_GLSL, khongGian, anhDau } from './long-ong.js?v=20261229h';
+import { SANG, gocDung, longOng, bienLong, LONG_GLSL, khongGian, anhDau } from './long-ong.js?v=20261230h';
 
 const NGANG = Math.PI / 2;
 const kep = (v, a, b) => Math.min(b, Math.max(a, v));

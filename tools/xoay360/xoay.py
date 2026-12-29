@@ -29,6 +29,7 @@ ap.add_argument('--anh', default=''); ap.add_argument('--khunganh', default='');
 ap.add_argument('--nguoc', action='store_true', help='dùng khi nét chữ, lỗ bấm đi từ trái sang phải trong video')
 ap.add_argument('--bo-de', action='store_true', help='xoá đế, chỉ giữ cây tiêu (đế phải xám hơn tiêu)')
 ap.add_argument('--got-de', action='store_true', help='củ rễ lồi lõm còn dính đế ở đáy: gọt phần xám lạnh; xem lại hình sau khi gọt')
+ap.add_argument('--vung-goc', help='hàng đầu,hàng cuối: chỉ tìm đường gốc trong khoảng này (hàng như dòng "đường gốc: rõ … hàng" in ra), khi máy bắt nhầm đáy cục đá kê')
 ap.add_argument('--nguong', type=float, default=.38, help='độ ấm (đỏ trừ xanh, chia độ sáng) tối thiểu của tiêu khi bỏ đế')
 ap.add_argument('--ra', default='assets/360')
 ap.add_argument('--lon', default='', help='thư mục lưu thêm 36 hình cỡ gốc, không nén, cho sach-bong.py')
@@ -147,10 +148,11 @@ def upright(im, k, foot, dx=0):
 from multiprocessing import get_context
 def chia(f, *v):   # chia việc cho các nhân máy
     with ProcessPoolExecutor(min(4, os.cpu_count()), mp_context=get_context('fork')) as p: return list(p.map(f, *v))
-def khe(im, vung=None, kieu=0, het=False):
+def khe(im, vung=None, kieu=0, het=False, nghs=None):
     """Đường bóng tối ở chỗ gốc tiêu đặt lên đế: cung hơi võng xuống, có thể nghiêng, tối hơn cả phía trên lẫn phía dưới. im đã dựng thẳng.
     vung: chỉ tìm giữa hai hàng này. kieu 1: củ rễ dài, gốc nằm sâu hơn thường lệ. kieu 2: tiêu đen trên đế sáng hơn, tìm chỗ tối chuyển sang sáng. Trả về độ rõ, hàng ở giữa, độ võng, độ nghiêng, tâm, nửa bề ngang.
-    het: trả về mọi hàng có đường bóng rõ, từ gốc xuống sâu, vì rãnh giữa củ rễ có khi đậm hơn cả đường bóng dưới gốc."""
+    het: trả về mọi hàng có đường bóng rõ, từ gốc xuống sâu, vì rãnh giữa củ rễ có khi đậm hơn cả đường bóng dưới gốc.
+    nghs: chỉ thử các độ nghiêng này."""
     z = np.asarray(im).astype(np.float32); h = len(z); al = z[..., 3] > 128; n = al.sum(1); L = cv2.GaussianBlur(z[..., :3].mean(2), (0, 0), h / 1500)
     r = np.where(n)[0]; y0 = int(r[0] + len(r) * .4); w = np.where(n[y0:] > 1.6 * np.median(n[r[0]:y0]))[0]
     if not (w.size or vung): return [] if het else (0, 0, 0, 0, 0, 0)
@@ -159,7 +161,7 @@ def khe(im, vung=None, kieu=0, het=False):
     if c.size < 20: return [] if het else (0, 0, 0, 0, 0, 0)
     mid, half = (c[0] + c[-1]) / 2, (c[-1] - c[0]) / 2; e = h // 160; D = np.log(L + 8); v = np.full_like(L, -99); v[e:-e] = D[2 * e:] - D[:-2 * e] if kieu == 2 else np.minimum(D[:-2 * e], D[2 * e:]) - D[e:-e]
     xs = np.arange(int(mid - half * .85), int(mid + half * .85), 2); t = (xs - mid) / half; best = (-9, 0, 0, 0); ys = np.arange(*(vung or ((foot + h // 30, min(h, foot + h // 10)) if kieu == 1 else (foot - h // 80, min(h, foot + h // (10 if het else 16))))))[:, None]; B_ = np.full(len(ys), -9.)
-    for ngh in np.linspace(-.24, .24, 9):
+    for ngh in np.linspace(-.24, .24, 9) if nghs is None else nghs:
         for vong in np.linspace(.05, .5, 7):
             o = vong * half * (1 - np.sqrt(1 - t ** 2)) - ngh * half * t
             q = np.percentile(v[np.clip((ys - o[None]).round().astype(int), 0, h - 1), xs[None]], 25, axis=1); b_ = int(q.argmax()); B_ = np.maximum(B_, q)
@@ -246,7 +248,7 @@ def la_de(ims, ks, ro):   # dưới đường bóng có đúng là đế không:
         n = (np.asarray(im.getchannel('A'))[k[1] + h // 60:k[1] + h // 25] > 128).sum(1)
         if n.min() > k[5]: v.append(np.median(n) / (2 * k[5]))
     print('bề ngang dưới đường gốc so với gốc', np.round(v, 2).tolist()); return len(v) >= N // 2 and np.median(v) > (1.15 if ro > .85 else 1.7)
-KHE = None
+KHE, MO_NHAT = None, False
 if ANH:
     if not box:   # tự tìm: vật cao và hẹp nhất, tính cả đế. Xem 4 ảnh quanh vòng vì cây nghiêng thì ngọn đảo qua lại
         v4 = []
@@ -278,9 +280,10 @@ if ANH:
     if a.bo_de:   # máy hơi xê dịch giữa các lần bấm: đường bóng dưới gốc cho biết phải dời mỗi ảnh lên xuống bao nhiêu
         ax = [axis(im) for im in spin]; thang = chia(upright, spin, [v[0] for v in ax], [v[2] for v in ax]); h_ = goc_[0].height; lech = lech_may() * k_
         d2 = mo_ = long_ = None
+        VUNG = tuple(int(v) for v in a.vung_goc.split(',')) if a.vung_goc else None
         for kieu in (0, 1, 2):
-            KHE = chia(khe, thang, [None] * N, [kieu] * N); print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech, h_)
-            if kieu == 0 and ok.sum() < N - 2:   # đường đậm nhất ở các ảnh không cùng một vòng: có thể lẫn rãnh củ rễ với đường gốc, xét mọi đường bóng rồi chọn vòng gần như ảnh nào cũng có
+            KHE = chia(khe, thang, [VUNG] * N, [kieu] * N); print('đường gốc: rõ', [round(v[0], 2) for v in KHE], 'hàng', [v[1] for v in KHE]); doan, ok = theo_vong([v[1] for v in KHE], lech, h_)
+            if kieu == 0 and ok.sum() < N - 2 and not VUNG:   # đường đậm nhất ở các ảnh không cùng một vòng: có thể lẫn rãnh củ rễ với đường gốc, xét mọi đường bóng rồi chọn vòng gần như ảnh nào cũng có
                 d2, g2, ok2 = theo_vong_het(chia(khe, thang, [None] * N, [0] * N, [True] * N), lech, h_)
                 if ok2.sum() >= N - 1 and ok2.sum() > ok.sum(): print('xét mọi đường bóng: vòng qua', int(ok2.sum()), 'ảnh'); doan = d2; ok = np.array([o and abs(v[1] - g) < h_ / 400 for v, o, g in zip(KHE, ok2, g2)])
             if ok.sum() < max(6, N // 2) + 2 * (kieu > 0) and not (kieu == 0 and d2 is not None and doan is d2): KHE = None; continue
@@ -296,6 +299,7 @@ if ANH:
         if mo_ and (not KHE or np.median([v[1] for v in KHE]) > np.median([v[1] for v in mo_]) + h_ / 60):   # cách dò khác ra một đường nằm sâu hơn hẳn: đó là đáy cục đế đen chứ không phải gốc tiêu (cây 001)
             KHE = mo_; print('lấy đường gốc mờ ở phía trên, bỏ cục đế đen', [v[1] for v in KHE])
         if KHE:
+            MO_NHAT = KHE is mo_
             if KHE is mo_: LOE[0] = 1.04   # đế đen ôm sát gốc, không có khe rõ: không cho mép ăn sang đế
             Y_ = int(np.median([v[1] for v in KHE]))
             def doi(im, d):
@@ -388,6 +392,9 @@ def no_base(im, foot=0):
 if a.bo_de:
     ks = chia(khe, spin, [KHE] * N, [kieu] * N) if KHE else []
     if KHE:
+        if MO_NHAT:   # đế đen, đường bóng mờ: độ nghiêng đo riêng từng ảnh bị góc tối kéo xiên mãi về một bên, đáy lẹm một góc và lọt một mẩu đế (cây 006, 022). Đáy cưa vuông góc với thân nên lấy theo độ nghiêng của thân, vốn đo rất chắc
+            gn = -np.array(K); print('đường gốc mờ, đáy lấy vuông góc với thân: độ nghiêng', [round(float(v[3]), 2) for v in ks], '->', gn.round(2).tolist())
+            ks = chia(khe, spin, [KHE] * N, [kieu] * N, [False] * N, [[g] for g in gn])
         print('đường gốc sau khi căn', [v[1] for v in ks]); vg = float(np.median([v[2] for v in ks]))
         spin = [cat_khe(im, v[1], vg, *v[3:]) for im, v in zip(spin, ks)]
         if a.got_de: spin = got_de(spin)

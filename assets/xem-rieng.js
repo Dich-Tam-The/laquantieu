@@ -6,7 +6,7 @@
    Phòng vẽ trước (không có cây này), rồi tới lớp tối, rồi tới cây bằng máy quay riêng: góc nhìn hẹp hơn để nhìn sâu được vào lòng ống,
    và tới gần được miệng ống. kp là mức chuyển từ máy quay của phòng (0: trùng khít) sang máy quay riêng (1). */
 import * as THREE from './vendor/three/three.module.min.js';
-import { SANG, gocDung, longOng, bienLong, LONG_GLSL, khongGian, anhDau } from './long-ong.js?v=20261229h';
+import { SANG, gocDung, longOng, bienLong, LONG_GLSL, khongGian, anhDau } from './long-ong.js?v=20261230h';
 
 const FOV = 16, NGANG = Math.PI / 2, LOP = 1, Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const kep = (v, a, b) => Math.min(b, Math.max(a, v)), em = t => (1 - Math.cos(Math.PI * t)) / 2;

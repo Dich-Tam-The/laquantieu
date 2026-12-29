@@ -21,7 +21,7 @@ const BASE = `http://127.0.0.1:${port}/`;
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const ONLY = arg('--only') ? arg('--only').split(',') : null;
 const SHOTS = arg('--shots');
-const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'music', 'room', 'meta', 'nav', 'motion', 'print', 'live', 'shots'];
+const SECTIONS = ['data', 'routes', 'qr', 'search', 'shell', 'filters', 'view', 'halls', 'record', 'media', 'indexes', 'music', 'room', 'meta', 'nav', 'motion', 'print', 'dongbo', 'live', 'shots'];
 const unknown = (ONLY || []).filter(s => !SECTIONS.includes(s));
 if (unknown.length) { console.error('Không có phần kiểm tra: ' + unknown.join(', ') + ' (có: ' + SECTIONS.join(', ') + ')'); process.exit(2); }
 const want = s => s === 'shots' ? !!SHOTS && (!ONLY || ONLY.includes(s)) : !ONLY || ONLY.includes(s);
@@ -394,6 +394,7 @@ async function media(browser) {
   row(1)[7] = 'https://drive.google.com/file/d/FAKEID123/view, http://127.0.0.1:' + port + '/fake-img-2.png';
   row(2)[7] = 'javascript:alert(1)';
   row(2)[8] = 'javascript:alert(2)';
+  for (const n of [5, 6, 7, 8]) row(n)[7] = '';   // Sheet thật thêm ảnh dần: ảnh thật sẽ đứng trước tư liệu cần thử
   row(5)[9] = 'https://sketchfab.com/3d-models/tieu-0123456789abcdef0123456789abcdef';
   row(6)[9] = 'https://vimeo.com/123456';
   row(7)[9] = 'https://example.org/tieu.glb';
@@ -506,20 +507,23 @@ async function indexes(browser) {
     if (rec !== h.replace('#ke-', '#phap-khi-') || !got || no !== 1) bad.push(h);
   }
   ok(t + 'Kệ: mỗi bài mở trọn nguyên văn (trừ dòng tựa trùng danh xưng), dẫn tới đúng hồ sơ', !bad.length, bad.join());
+  await go(page, '#ke-104', 400);
+  const kieu = await page.$$eval('#ke-read .verse .ln', a => [...new Set(a.map(x => { const c = getComputedStyle(x); return [c.fontSize, c.fontStyle, c.lineHeight, getComputedStyle(x, '::after').content].join(); }))]);
+  ok(t + 'Kệ: câu đầu cùng kiểu với mọi câu, không dấu chấm ngăn', kieu.length === 1 && kieu[0].endsWith('none'), kieu.join(' | '));
   await go(page, '#ke', 400);
   const leads = await page.$$eval('#ke-list a', a => a.filter(x => x.querySelector('.nm').textContent === x.querySelector('.kl').textContent).length);
   ok(t + 'Kệ: câu mở đầu không lặp lại danh xưng', leads === 0, leads);
   const nos = await page.$$eval('#ke-list a', a => a.filter(x => !x.querySelector('svg') && +x.querySelector('.no').textContent === +x.hash.slice(4)).length);
-  ok(t + 'Kệ: mục lục chỉ để số hiệu, không hình; trang đọc có một vòng số hiệu', nos === KE && await page.locator('#ke-read .ke-trang').count() === 1, nos);
+  ok(t + 'Kệ: mục lục chỉ để số hiệu, không hình; đầu trang đọc cũng chỉ có chữ', nos === KE && await page.locator('#ke-read header svg').count() === 0 && /^\d+$/.test(await page.textContent('#ke-read .no')), nos);
   await page.fill('#ke-q', 'thac no'); await page.waitForTimeout(150);
   const kq = await page.$$eval('#ke-list a', a => a.map(x => x.hash + x.querySelector('.kl').textContent).join());
   ok(t + 'Kệ: tìm một câu không dấu → đúng bài, hiện đúng câu', kq === '#ke-104Ào ào như thác nở', kq);
   await page.fill('#ke-q', 'zzzz'); await page.waitForTimeout(150);
   ok(t + 'Kệ: tìm không có → báo rõ', /Chưa có bài kệ/.test(await page.textContent('.ke-none')), '');
-  await page.fill('#ke-q', ''); await page.selectOption('#ke-sort', 'ngan'); await page.waitForTimeout(150);
-  const ns = await page.$$eval('#ke-list a', a => a.map(x => { const n = +x.hash.slice(4), f = s => s.normalize('NFC').toLowerCase().trim(), r = TIEU_SNAPSHOT.find(r => +r[12] === n), l = String(r[3]).split('\n').map(f).filter(Boolean); return l.length - (l[0] === f(r[1]) ? 1 : 0); }));
+  await page.fill('#ke-q', ''); await page.selectOption('#ke-sort', 'ten'); await page.waitForTimeout(150);
+  const ns = await page.$$eval('#ke-list .nm', a => a.map(x => x.textContent.replace(/\u00a0/g, ' ')));
   ok(t + 'Kệ: không đếm số bài, số câu', !/\d+ (bài|câu)/.test(await page.textContent('#v-ke')), '');
-  ok(t + 'Kệ: xếp bài ngắn trước', ns.length === KE && ns.every((v, i) => !i || v >= ns[i - 1]), ns.join());
+  ok(t + 'Kệ: xếp theo tên; chỉ có hai cách xếp', ns.length === KE && ns.every((v, i) => !i || ns[i - 1].localeCompare(v, 'vi') <= 0) && await page.locator('#ke-sort option').count() === 2, ns.join());
   await page.selectOption('#ke-sort', 'so');
   await page.click('[data-gian="3"]'); await page.waitForTimeout(150);
   const kg = await page.$$eval('#ke-list a', a => a.map(x => +x.hash.slice(4)));
@@ -565,6 +569,43 @@ async function indexes(browser) {
   ok(t + 'Lưu trữ: mỗi dòng dẫn tới hồ sơ', (await page.$$('#v-luu-tru tbody a[href^="#phap-khi-"]')).length === N, '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
+}
+
+/* ---------- Dữ liệu trực tiếp về khi đang xem: phản hồi gviz giả lập, đến chậm ---------- */
+async function dongbo(browser) {
+  const t = 'dongbo: ', COT = [0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 8];
+  const gviz = rows => 'x(' + JSON.stringify({ status: 'ok', table: { rows: rows.map(r => { const c = Array(16).fill(null); COT.forEach((k, i) => { if (r[i] !== '') c[k] = { v: r[i] }; }); return { c }; }) } }) + ');';
+  const moi = [999, 'Cây Thử Mới', '', '', 'Mô tả', '', '', '', '', '', '', '', N, 999];
+  // Sheet chỉ trả lời khi gọi page.tha(): không phụ thuộc máy nhanh hay chậm
+  const mo = async (url, rows) => {
+    const page = await open(browser), cho = new Promise(f => { page.tha = f; });
+    if (rows) await page.ctx.route(/docs\.google\.com.*sheet=Sheet1/, async r => { await cho; await r.fulfill({ contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: gviz(rows) }).catch(() => {}); });
+    await page.goto(BASE + url); return page;
+  };
+  const xong = async page => { page.tha(); await page.waitForFunction(() => document.documentElement.dataset.source); await page.waitForTimeout(400); };
+  const lan = async (ten, f) => { let page; try { page = await f(p => page = p); } catch (e) { ok(t + ten, false, e.message.split('\n')[0]); } finally { await page?.ctx.close(); } };
+  const kv = ROWS.find(r => String(r[3]).trim() && /youtu/.test(r[8])), so = pad(+kv[12]);
+  await Promise.all([
+    ...['#phap-khi-' + N, '?p=' + N, '?c=999'].map(u => lan('cây mới ' + u, async () => {
+      const page = await mo(u, [...ROWS, moi]); await xong(page);
+      ok(t + `cây mới chưa có trong bản lưu, mở ${u}: đợi Sheet rồi hiện hồ sơ`, await hash(page) === '#phap-khi-' + N && /Cây Thử Mới/.test(await page.textContent('#v-detail')) && !page.errs.length, await hash(page) + page.errs.join()); return page; })),
+    ...[[ROWS, 'Sheet đọc được'], [null, 'mất mạng']].map(([rows, ten]) => lan(ten, async () => {
+      const page = await mo('#phap-khi-900', rows); await xong(page);
+      ok(t + `số không tồn tại, ${ten}: về trang đầu và báo`, /số 900/.test(await page.textContent('#notice')) && (await visibleView(page)).join() === '#v-home', await hash(page)); return page; })),
+    lan('ô hỏng', async () => {
+      const page = await mo('#phap-khi-003', ROWS.map(r => +r[12] === 3 ? r.map((x, i) => i === 11 ? '#REF!' : x) : r)); await xong(page);
+      ok(t + 'ô công thức hỏng (#REF!) coi như trống', !/#REF/i.test(await page.textContent('#v-detail')), await page.textContent('#v-detail .facts')); return page; }),
+    ...[[ROWS, 'Sheet không đổi'], [[...ROWS, moi], 'Sheet có cây mới']].flatMap(([rows, ten]) => [
+      lan('video kệ', async () => {
+        const page = await mo('#ke-' + so, rows); await page.click('[data-ke-play]'); const truoc = await page.locator('.ke-nghe iframe').count(); await xong(page);
+        ok(t + `đang phát ở trang Kệ, ${ten}: không ngắt`, truoc === 1 && await page.locator('.ke-nghe iframe').count() === 1, 'mất khung phát'); return page; }),
+      lan('video hồ sơ', async () => {
+        const page = await mo('#phap-khi-' + so, rows); await page.evaluate(() => { document.querySelector('.recital iframe').dataset.cu = 1; }); await xong(page);
+        ok(t + `video ở hồ sơ, ${ten}: không tải lại`, await page.locator('.recital iframe[data-cu]').count() === 1, 'khung bị vẽ lại'); return page; })]),
+    lan('hồ sơ đổi', async () => {
+      const page = await mo('#phap-khi-003', ROWS.map(r => +r[12] === 3 ? r.map((x, i) => i === 4 ? 'Lời vừa sửa' : x) : r)); await xong(page);
+      ok(t + 'hồ sơ đang xem có sửa trong Sheet: cập nhật ngay', /Lời vừa sửa/.test(await page.textContent('#v-detail')), ''); return page; })
+  ]);
 }
 
 /* ---------- Nghe tiêu: trang “NgheTieu” giả lập qua phản hồi gviz ---------- */
@@ -919,7 +960,7 @@ async function shots(browser) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, music, room, meta, nav, motion, print, live, shots };
+  const run = { data, routes, qr, search, shell, filters, view, halls, record, media, indexes, music, room, meta, nav, motion, print, dongbo, live, shots };
   for (const s of SECTIONS) {
     if (!want(s)) continue;
     try { await run[s](browser); } catch (e) { ok(s + ': chạy xong', false, e.message.split('\n')[0]); }
