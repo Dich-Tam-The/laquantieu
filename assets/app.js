@@ -425,8 +425,8 @@ const keLines=d=>d.ke.split('\n').map(l=>l.trim()).filter(Boolean);
 const keText=d=>{const ls=keLines(d),k=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();return ls.length>1&&k(ls[0])===k(dname(d))?d.ke.trim().split('\n').slice(1).join('\n').trim():d.ke.trim()};
 const keStanzas=d=>keText(d).split(/\n\s*\n/).map(st=>st.split('\n').map(l=>l.trim()).filter(Boolean)).filter(x=>x.length);
 const keVerses=d=>keStanzas(d).flat();
-// Vòng số hiệu ở trang đọc: hai đường tròn mảnh lồng nhau như vành gương đồng, tự khép một lượt khi mở bài rồi đứng yên
-const KE_TRANG='<svg class="ke-trang" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true"><g transform="rotate(-90 100 100)"><circle cx="100" cy="100" r="99" pathLength="1"/><circle class="trong" cx="100" cy="100" r="92" pathLength="1"/></g></svg>';
+// Vòng trăng ở trang đọc: một đường mảnh vẽ từ đỉnh tỏa đều hai bên, tan dần xuống dưới (site.css), ôm số hiệu và tên bài
+const KE_TRANG='<svg class="ke-trang" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true"><path d="M100 1A99 99 0 0 1 100 199" pathLength="1"/><path d="M100 1A99 99 0 0 0 100 199" pathLength="1"/></svg>';
 // Lọc theo số hiệu: mỗi khoảng 50 số như các gian; chỉ hiện khoảng có bài kệ
 const keGian=d=>Math.max(0,Math.ceil(d.n/50)-1);
 const keGians=()=>[...new Set(DATA.filter(d=>d.ke).map(keGian))].sort((a,b)=>a-b);
@@ -498,7 +498,7 @@ function kePick(first){
     // Tên có phần trong ngoặc, như “(Shaku Hachi)”: phần ấy xuống dòng, chữ nhỏ
     const ten=esc(dname(d)).replace(/\s*(\([^()]*\))$/,' <small>$1</small>');
     $('ke-read').innerHTML=`<a class="ke-back" href="#ke"><span aria-hidden="true">←</span> Mục lục</a>
-      <header><div class="ke-an">${KE_TRANG}<p class="no">${NO(d)}</p></div><h2 id="ke-name" tabindex="-1">${ten}</h2></header>
+      <header>${KE_TRANG}<p class="no">${NO(d)}</p><h2 id="ke-name" tabindex="-1">${ten}</h2></header>
       <div class="verse">${verseHTML(keText(d))}</div>
       <section class="ke-nghe" aria-label="Nghe và xem">${keNghe(d)}</section>
       <section class="ke-hoso" aria-label="Pháp khí">${facts.length?`<dl>${facts.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:''}
