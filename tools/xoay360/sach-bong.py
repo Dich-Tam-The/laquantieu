@@ -12,12 +12,23 @@ import argparse, glob, json, os
 from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('vao'); ap.add_argument('so', type=int); ap.add_argument('--ra', default='assets/360')
-ap.add_argument('--lo', action='append', default=[], help='hàng,độ,bán kính[,độ dẹt]: chỉ tay một lỗ bị đèn rọi gần kín mà máy không tự nhận chắc được; hàng, độ như dòng "nhận miệng" in ra'); ap.add_argument('--khong-lo', action='append', default=[], help='hàng,độ: chỗ máy nhận nhầm là lỗ (đốm da nâu, vết cháy), bỏ đi'); ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
+ap.add_argument('--lo', action='append', default=[], help='hàng,độ,bán kính[,độ dẹt]: chỉ tay một lỗ bị đèn rọi gần kín mà máy không tự nhận chắc được; hàng, độ như dòng "nhận miệng" in ra'); ap.add_argument('--khong-lo', action='append', default=[], help='hàng,độ: chỗ máy nhận nhầm là lỗ (đốm da nâu, vết cháy), bỏ đi'); ap.add_argument('--got-canh', action='store_true', help='mảnh đá kê còn dính nhô ra một bên gốc: cắt theo mép bên kia của ảnh chụp đối diện'); ap.add_argument('--cao', type=int, default=2400); ap.add_argument('--net', type=float, default=1.0); ap.add_argument('--ne', type=float, default=3, help='né chỗ dính bóng mạnh cỡ nào'); ap.add_argument('--thu', default=''); ap.add_argument('--mau', default='', help='ảnh tách nền không bóng (anh-1.webp) để lấy màu'); ap.add_argument('--van', default='', help='ghi vân sạch và hình học ra tệp .npz cho mo-hinh.py'); a = ap.parse_args()
 ds = sorted(glob.glob(a.vao + '/[0-9]*.png')); N, TAU = len(ds), 2 * np.pi; RA = 36; cv2.setNumThreads(1); pool = ThreadPoolExecutor(os.cpu_count()); moi = lambda f: list(pool.map(f, range(N)))
 try: NG = json.load(open(a.vao + '/nghieng.json')); KN_, CHAN, TAMX = np.array(NG['k']), NG['chan'], NG['x']   # độ nghiêng lúc chụp mà xoay.py đã xê dịch hàng đi (hình cũ không có tệp này: coi như đứng thẳng)
 except OSError: KN_, CHAN, TAMX = np.zeros(N), 0., None
 raw = [cv2.imread(f, cv2.IMREAD_UNCHANGED) for f in ds]; assert N >= 8, 'cần ít nhất 8 hình'
 Z = np.stack(raw).astype(np.float32) / 255; AL = Z[..., 3]; I = Z[..., :3] ** 2.2; H, W = AL.shape[1:]
+def got_canh():
+    """Hai ảnh chụp đối diện (cách nhau nửa vòng) thấy cùng một mép thân, lật trái phải. Ở sát gốc, mép nào nhô hơn mép ấy của ảnh đối diện là đá kê còn sót: cắt đi."""
+    b = AL > .5; day = np.array([np.where(x.any(1))[0][-1] for x in b]); cao = int(.05 * H); e = np.zeros((N, 2, cao)); tr = np.zeros((N, cao)); x_ = np.arange(W); tong = 0
+    for k in range(N):
+        y = np.arange(day[k] - 4 * cao, day[k] + 1); l, r = b[k][y].argmax(1), W - 1 - b[k][y][:, ::-1].argmax(1); d = slice(0, len(y) - cao - 1); q = np.polyfit(y[d], (l + r)[d] / 2, 1); g = day[k] - np.arange(cao)
+        tr[k] = np.polyval(q, g); e[k] = tr[k] - l[::-1][:cao], r[::-1][:cao] - tr[k]
+    for k in range(N):
+        doi = np.stack([cv2.dilate(v[:, None].astype(np.float32), np.ones((9, 1)))[:, 0] for v in e[(k + N // 2) % N][::-1]]) * 1.03 + 1; g = day[k] - np.arange(cao)
+        ngoai = (x_[None] < (tr[k] - doi[0])[:, None]) | (x_[None] > (tr[k] + doi[1])[:, None]); cu = b[k][g] & ngoai; tong += cu.sum(); Z[k][g] = np.where(ngoai[..., None], 0, Z[k][g])
+    print('gọt cạnh gốc theo ảnh đối diện:', int(tong), 'điểm ảnh')
+if a.got_canh and N % 2 == 0: got_canh()
 B = AL > .5; UP = 2 if H < 3000 else 1; q_ = 2 // UP                                       # vân trải gấp đôi độ mịn theo chiều dọc
 
 # Hình học: tâm và bán kính từng hàng, làm mượt theo hàng
@@ -59,7 +70,7 @@ def do_buoc(thu):   # độ khớp và bước góc giữa các hình liền nha
     return np.array(ra), np.mean(diem)
 xuoi, nguoc = list(range(N)), [0] + list(range(N - 1, 0, -1)); (step, d1), (s2, d2) = do_buoc(xuoi), do_buoc(nguoc)
 print('độ khớp theo thứ tự ảnh', d1.round(2), ', theo thứ tự ngược', d2.round(2))
-if d2 > d1:   # bàn xoay chiều ngược lại: đảo thứ tự hình
+if d2 > d1 + .03:   # bàn xoay chiều ngược lại: đảo thứ tự hình. Hơn nhau chút ít chỉ là nhiễu (thân sẫm, ít vân): giữ thứ tự chụp
     print('-> đảo thứ tự hình'); step = s2; P, V, AL, I, C, L, R, hp, KN_ = (x[nguoc] for x in (P, V, AL, I, C, L, R, hp, KN_))
 
 # Thân cong hoặc hơi nghiêng thì mỗi góc xoay một lúc gần, một lúc xa máy: cùng một mắt tre nằm cao thấp khác nhau giữa các ảnh, ghép thẳng
