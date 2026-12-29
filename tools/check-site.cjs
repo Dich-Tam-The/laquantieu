@@ -449,10 +449,10 @@ async function media(browser) {
   ok(t + 'kéo xuống thấy miệng, kéo lên về thân rồi tới đáy', l1 === 'mieng' && l2 === 'than' && l3 === 'goc', [l1, l2, l3].join(' → '));
   await page.click('.t3-dau [data-dau=mieng]'); await page.waitForTimeout(1600);
   ok(t + 'nút Miệng lật tới miệng', (await dau()) === 'mieng', '');
-  // Nhìn suốt ống: giữa lòng ống là khoảng hở đầu kia, sáng theo ánh sáng của không gian, quanh nó tối
+  // Nhìn suốt ống, theo ảnh chụp thật: đầu kia chỉ là khoảng nền mờ, sáng hơn thành ống tối quanh nó nhưng không rực lên
   const kc = await (await page.$('.t3-khung canvas')).boundingBox(), hinh = (await page.screenshot({ clip: { x: kc.x + kc.width / 2 - 60, y: kc.y + kc.height / 2 - 60, width: 120, height: 120 } })).toString('base64');
-  const sangToi = await page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 120, 120); const d = x.getImageData(0, 0, 120, 120).data; let s = 0, t = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 150) s++; if (d[i] < 90) t++; } return [s, t]; }, hinh);
-  ok(t + 'nhìn suốt ống: thấy khoảng sáng ở đầu kia', sangToi[0] > 15 && sangToi[0] < 4000 && sangToi[1] > 2000, sangToi.join(' sáng / ') + ' tối');
+  const sangToi = await page.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 120, 120); const d = x.getImageData(0, 0, 120, 120).data; let s = 0, t = 0, r = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 50) s++; if (d[i] < 35) t++; if (d[i] > 170) r++; } return [s, t, r]; }, hinh);
+  ok(t + 'nhìn suốt ống: thấy khoảng hở ở đầu kia, không rực sáng', sangToi[0] > 15 && sangToi[0] < 4000 && sangToi[1] > 2000 && sangToi[2] < 100, `${sangToi[0]} mờ sáng / ${sangToi[1]} tối / ${sangToi[2]} rực`);
   await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange'))); await page.waitForTimeout(300);
   ok(t + 'hồ sơ vẽ lại: khung xem giữ nguyên, không tải lại', !!(await page.$('.tieu3d.ok')) && (await dau()) === 'mieng' && (await page.$$('#stage canvas')).length === 1, '');
   await go(page, '#danh-muc', 300);

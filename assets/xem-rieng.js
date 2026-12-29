@@ -19,6 +19,7 @@ export function chuanBi(so, g, wrap) {
   const P = mesh.geometry.attributes.position, N = P.count, goc = gocDung(so), mat = mesh.material; if (N <= 392) return null;
   const suot = !!(hd.long && hd.mieng != null && hd.goc != null), L = suot ? longOng(P, hd.long, goc) : null;
   const u = { hdA: { value: mat.map }, hdB: { value: mat.map }, hdLo: { value: L ? L.lo : null }, hdVung: { value: new THREE.Vector2(...(hd.vung || [2, 3])) }, hdNet: { value: new THREE.Vector2() }, hdMo: { value: 0 }, hdSang: { value: 0 }, ...(L ? bienLong(hd.long, L, hd.lo) : {}) };
+  mat.customProgramCacheKey = () => 'xem-rieng' + (L ? 1 : 0);   // cây chưa đủ hai đầu có mã vẽ khác, không được dùng chung
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 hdO, hdM, hdT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhdO = position; hdT = inverse(mat3(modelViewMatrix)) * vec3(0., 1., 0.); hdM = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz;');

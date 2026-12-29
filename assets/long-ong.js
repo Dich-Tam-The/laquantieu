@@ -49,24 +49,25 @@ vec3 sangKg(vec3 d, float mo, vec3 quen){   // mắt quen dần với chỗ tố
   c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, .72) * vec3(1.05, 1., .88); float m = max(c.r, max(c.g, c.b)); return c * (m > .35 ? (.35 + .4 * (1. - exp(-(m - .35) / .4))) / m : 1.); }
 float nhanKg(float D){ float x = D * .5; return max(0., (x * x + .5) / sqrt(x * x + 1.) - x); }   // phần trời của miệng ống mà một điểm trên thành nhìn thấy, cách miệng D lần bán kính
 vec3 longTia(vec3 vao, vec3 d, vec2 lech, float dau, vec3 S, vec3 gan, vec3 xa, vec2 tren){   // một tia đi vào ống; lech: độ lệch ở đầu kia, so với bán kính
-  float ho = 9., hit = -1., sT = 1., s0 = 1., zT = 0.; vec2 q = vec2(0.);
+  float ho = 9., hit = -1., sT = 1., s0 = 1., zT = 0.; vec2 q = vec2(0.), qe = q;
   for (int i = 0; i < ${KHUC}; i++) {
     vec4 t = dau < .5 ? truc[i] : truc[${KHUC - 1} - i]; float f = float(i) / ${KHUC - 1}., z = f * dai; vec2 p = vao.xz + d.xz * ((t.y - vao.y) / d.y) + lech * t.w * f - t.xz; float s = 1. - length(p) / t.w;
     if (i == 0) { s0 = max(s, 0.); continue; }
     if (hit < 0. && s < 0.) { hit = mix(zT, z, clamp(sT / (sT - s + 1e-5), 0., 1.)); q = p; }
-    ho = min(ho, s); sT = s; zT = z; }
-  vec3 kgian = sangKg(normalize(vec3(d.x * 14., d.y, d.z * 14.)), 3., vec3(0., sign(d.y), 0.)) * .3, c = vec3(0.); float mep = smoothstep(-.03, .04, ho);   // đầu kia chỉ là khoảng nền mờ, không tự sáng (theo ảnh chụp suốt ống 097, 186)
+    ho = min(ho, s); sT = s; zT = z; qe = p; }
+  vec3 kgian = sangKg(normalize(vec3(d.x * 14., d.y, d.z * 14.)), 3., vec3(0., sign(d.y), 0.)) * .08, c = vec3(0.); float mep = smoothstep(-.07, .07, ho);   // đầu kia chỉ là khoảng nền mờ, không tự sáng (theo ảnh chụp suốt ống)
+  float liem = max(0., dot(normalize(qe + 1e-5), -tren)); kgian += mix(xa * 1.5, vec3(1.), .6) * S * 1.7 * pow(liem, 1.6) * (1. - smoothstep(.04, .2, sT));   // mép đầu kia bắt đèn thành vành lưỡi liềm mảnh
   if (hit > 0.) {
     float D = dai - hit, zM = dau < .5 ? hit : dai - hit, g = atan(q.x, q.y), doc = max(.02, s0) / max(hit, 1.), mu = doc / sqrt(1. + doc * doc); vec3 tre = mix(gan, xa, smoothstep(.15, .85, hit / dai));
     float duoi = smoothstep(-.35, .95, dot(normalize(q + 1e-5), -tren));   // ánh sáng từ trên xuống nên phía dưới của lòng ống bắt sáng
-    c = tre * S * (.05 + .3 * duoi) * nhanKg(D) + mix(tre * 1.6, vec3(1.), .55) * S * 1.5 * duoi * duoi * exp(-D * 1.6);   // mép đầu kia bắt đèn thành một vành lưỡi liềm mảnh
+    c = tre * S * (.05 + .3 * duoi) * nhanKg(D);
     // Bóng của đầu kia trên thành ống: thành không nhẵn như gương nên mờ; đoạn sát mắt đã có trong ảnh chụp
     c += S * mix(vec3(1.), tre * 1.8, .6) * pow((.03 + .97 * pow(1. - min(mu, .99), 5.)) * .13, 1. + D * doc * .9) * smoothstep(1., 7., hit) * smoothstep(1., 9., D) * (.08 + .5 * duoi);
     vec3 p = vec3(sin(g), zM, cos(g)), L = sangKg(vec3(p.x, 0., p.z), 5., vec3(p.x, 0., p.z)); float nh = .15 + hit * .04;
     for (int i = 0; i < ${LO}; i++) { if (float(i) >= soLo) break;   // lỗ bấm: vành lỗ hắt sáng, rọi nhạt sang thành đối diện
       vec3 l = lo[i], h = vec3(sin(l.y), l.x * dai, cos(l.y)), v = h - p; float r = l.z, d2 = dot(v, v) + nh * nh, kc = sqrt(d2);
-      c += tre * L * r * r * .12 * max(0., dot(-vec3(p.x, 0., p.z), v) / kc) * max(0., dot(vec3(h.x, 0., h.z), v) / kc) / d2;
-      c += (tre * .6 + .03) * L * .3 * (1. - smoothstep(r - r * .5, r + nh, length(v))) * r / (r + nh); }
+      d2 += .6; c += tre * L * r * r * .1 * pow(max(0., dot(-vec3(p.x, 0., p.z), vec3(h.x, 0., h.z))), 3.) * max(0., dot(-vec3(p.x, 0., p.z), v) / kc) * max(0., dot(vec3(h.x, 0., h.z), v) / kc) / d2;
+      c += (tre * .6 + .03) * L * .035 * (1. - smoothstep(r - r * .5, r + nh, length(v))) * r / (r + nh); }
   }
   return mix(c, kgian, mep);
 }
@@ -76,7 +77,7 @@ vec3 longSau(vec3 vao, vec3 mat, vec3 anh, float dau, vec3 len){   // dau: 0 nh�
   vec3 a = max(anh - den, 0.); float la = dot(a, vec3(.2126, .7152, .0722)); a = mix(a, gan / dot(gan, vec3(.2126, .7152, .0722)) * la, smoothstep(-.05, .25, (a.b - a.r) / (la + .002)));
   // Ống kính lấy nét ở mặt cắt: nhiều tia qua cùng một điểm, càng xuống sâu càng toả ra
   vec3 c = vec3(0.); vec2 tren = normalize(len.xz + 1e-5); float x = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
-  for (int i = 0; i < 8; i++) { float k = float(i), g = k * 2.39996 + x; c += longTia(vao, d, vec2(cos(g), sin(g)) * sqrt((k + .5) / 8.) * .13, dau, S, gan, xa, tren); }
+  for (int i = 0; i < 8; i++) { float k = float(i), g = k * 2.39996 + x; c += longTia(vao, d, vec2(cos(g), sin(g)) * sqrt((k + .5) / 8.) * .09, dau, S, gan, xa, tren); }
   return a + c / 8.;
 }`;
 
