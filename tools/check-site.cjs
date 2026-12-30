@@ -306,7 +306,7 @@ async function filters(browser) {
   const co = await page.evaluate(() => ({ anh: window.TIEU_SNAPSHOT.some(r => /https?:/.test(r[7] || '')),
     x360: window.TIEU_SNAPSHOT.some(r => /https?:/.test(r[9] || '')) || Object.values(window.TIEU_SPIN || {}).some(s => s.f.length >= 8) }));
   ok(t + 'chip Ảnh, 360° chỉ hiện khi có dữ liệu', (await exists('anh')) === co.anh && (await exists('x360')) === co.x360, JSON.stringify(co));
-  const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[11] || '').trim()));   // cột O của bảng tính
+  const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[10] || '').trim() || String(r[11] || '').trim()));   // cột N, cột O của bảng tính
   ok(t + 'ô chọn Bộ chỉ hiện khi có dữ liệu', (await page.evaluate(a => document.querySelector(a).hidden, SEL.selBo)) === !hasBo, 'có dữ liệu: ' + hasBo);
   const n = async () => (await page.$$(SEL.results)).length;
   await page.click(SEL.chip('ke')); await page.waitForTimeout(300);
@@ -403,8 +403,8 @@ async function media(browser) {
   Object.assign(row(9), { 1: 'BẢN nguyệt tiêu', 2: 'linh vọng HỘI NGUỒN', 3: 'này ai ở Ta Bà\ntiếng trăng', 4: '(cung thỉnh các bậc Thánh Tôn)' });
   Object.assign(row(50), { 2: '', 3: '', 4: '', 5: 'Dâng hiến về nguồn\ncô Thử Nghiệm dâng', 6: 'Người dâng: Ai Đó', 8: '' });
   Object.assign(row(51), { 2: '', 3: '', 4: '', 5: '', 6: '', 8: '' });
-  // Bộ giả ở cột O, số 11–20 thuộc cả hai bộ; cột N (cũ) phải bị bỏ qua
-  rows.forEach(r => { const n = +r[12]; if (n < 50) r[10] = 'Bộ Cũ'; r[11] = n >= 1 && n <= 10 ? 'BỘ PHONG' : n >= 11 && n <= 20 ? 'Bộ phong; Bộ Thuỷ;' : n >= 21 && n <= 40 ? 'Bộ Thuỷ' : ''; });
+  // Nhóm chức năng giả ở cột O, số 11–20 thuộc cả hai nhóm; bộ tiêu giả ở cột N, số 1–5 ghi trùng tên bộ ở cả cột O
+  rows.forEach(r => { const n = +r[12]; r[10] = n >= 1 && n <= 5 ? 'BỘ trăng' : ''; r[11] = n >= 1 && n <= 5 ? 'Bộ Trăng; Bộ Phong' : n >= 1 && n <= 10 ? 'BỘ PHONG' : n >= 11 && n <= 20 ? 'Bộ phong; Bộ Thuỷ;' : n >= 21 && n <= 40 ? 'Bộ Thuỷ' : ''; });
   const spin = { 1: { f: Array.from({ length: 8 }, (_, i) => `http://127.0.0.1:${port}/fake-img-s${i}.png`), l: false }, 3: { f: ['http://127.0.0.1:' + port + '/fake-img-x.png'], l: false } };
   await page.ctx.route(/data\/snapshot\.js/, r => r.fulfill({ contentType: 'application/javascript', body: `window.TIEU_SNAPSHOT=${JSON.stringify(rows)};window.TIEU_SPIN=${JSON.stringify(spin)};` }));
   // Mô hình của máy dựng: tệp thật trong repo; số 12 trỏ tới tệp hỏng
@@ -473,21 +473,20 @@ async function media(browser) {
   await page.selectOption(SEL.selBo, 'Bộ Thuỷ'); await page.waitForTimeout(300);
   ok(t + 'chọn Bộ Thuỷ → 30 pháp khí', (await page.$$(SEL.results)).length === 30, (await page.$$(SEL.results)).length);
   await go(page, '#bo', 600);
-  const boTxt = await page.textContent('#v-bo');
-  const boN = await page.$$eval('#v-bo section', s => s.map(x => x.querySelector('h2').textContent + ':' + x.querySelectorAll('li a').length).join('|'));
-  ok(t + 'trang Bộ: cây thuộc hai bộ có mặt ở cả hai, hoa thường gộp một, bỏ cột N', boN === 'Bộ Phong:20|Bộ Thuỷ:30' && !/Bộ Cũ/.test(boTxt), boN);
+  const boN = await page.$$eval('#v-bo .bo-group', s => s.map(x => x.closest('.bo-phan').querySelector('h2').textContent + '/' + x.querySelector('h3').textContent + ':' + x.querySelectorAll('li a').length).join('|'));
+  ok(t + 'trang Bộ: bộ tiêu và nhóm chức năng tách riêng, tên trùng chỉ tính là bộ, cây thuộc hai nhóm có mặt ở cả hai', boN === 'Bộ tiêu/Bộ Trăng:5|Nhóm chức năng/Bộ Phong:20|Nhóm chức năng/Bộ Thuỷ:30', boN);
   await page.hover('.bo-btn'); await page.waitForTimeout(300);
-  ok(t + 'trỏ vào “Chọn bộ” → thấy đủ các bộ', (await page.$$('.bo-panel li:not([hidden])')).length === 2 && await page.isVisible('.bo-panel'), '');
+  ok(t + 'trỏ vào “Chọn bộ” → thấy đủ bộ và nhóm', (await page.$$('.bo-panel li:not([hidden])')).length === 3 && await page.isVisible('.bo-panel'), '');
   await page.fill('.bo-panel input', 'thuy'); 
   const bq = await page.$$eval('.bo-panel li:not([hidden]) a', a => a.map(x => x.textContent).join(' | '));
-  ok(t + 'tìm bộ không dấu: “thuy” → Bộ Thuỷ lên đầu, bộ kia ghi tên cây trùng', bq === 'Bộ Thuỷ | Bộ PhongThuỷ Liên Tiêu', bq);
+  ok(t + 'tìm bộ không dấu: “thuy” → Bộ Thuỷ lên đầu, bộ kia ghi tên cây trùng', bq === 'Bộ Thuỷ | Bộ PhongThuỷ Liên Tiêu | Bộ TrăngThuỷ Liên Tiêu', bq);
   await page.press('.bo-panel input', 'Enter'); await page.waitForTimeout(1300);
-  const bg = await page.evaluate(() => ({ open: !document.querySelector('.bo-panel').hidden, now: document.querySelector('.bo-btn .now').textContent, top: Math.round(document.querySelectorAll('.bo-group')[1].querySelector('h2').getBoundingClientRect().top - document.querySelector('.bo-pick').getBoundingClientRect().bottom) }));
+  const bg = await page.evaluate(() => ({ open: !document.querySelector('.bo-panel').hidden, now: document.querySelector('.bo-btn .now').textContent, top: Math.round(document.querySelectorAll('.bo-group')[2].querySelector('h3').getBoundingClientRect().top - document.querySelector('.bo-pick').getBoundingClientRect().bottom) }));
   ok(t + 'Enter → tới đúng bộ, tên bộ không bị che', !bg.open && bg.now === 'Bộ Thuỷ' && bg.top >= 0 && bg.top < 200, JSON.stringify(bg));
   await page.click('.bo-btn'); await page.keyboard.press('Escape');
   ok(t + 'Esc đóng danh sách bộ', !(await page.isVisible('.bo-panel')), '');
   await go(page, '#phap-khi-015', 600);
-  ok(t + 'hồ sơ ghi cả hai bộ', /Bộ Phong · Bộ Thuỷ/.test(await page.textContent('#v-detail')), '');
+  ok(t + 'hồ sơ ghi cả hai nhóm', /Bộ Phong · Bộ Thuỷ/.test(await page.textContent('#v-detail')), '');
   ok(t + 'không lỗi console', !page.errs.length, page.errs.join(' | '));
   await page.ctx.close();
 }
@@ -557,7 +556,7 @@ async function indexes(browser) {
   ok(t + 'Kệ, điện thoại: không lỗi console', !kp.errs.length, kp.errs.join(' | '));
   await kp.ctx.close();
   await go(page, '#bo', 600);
-  const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[11] || '').trim()));
+  const hasBo = await page.evaluate(() => window.TIEU_SNAPSHOT.some(r => String(r[10] || '').trim() || String(r[11] || '').trim()));
   const boOk = hasBo ? await page.locator('#v-bo a[href^="#phap-khi-"]').count() > 0 : /cột O/.test(await page.textContent('#v-bo'));
   ok(t + 'Bộ: có dữ liệu → có pháp khí, chưa có → lời giải thích', boOk, 'có dữ liệu: ' + hasBo);
   await go(page, '#luu-tru', 600);

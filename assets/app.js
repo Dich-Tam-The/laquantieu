@@ -38,14 +38,16 @@ const hoaCau=s=>String(s||'').normalize('NFC').replace(/^([^\p{L}\p{N}\n]*)(\p{L
 /* ---------- Mô hình dữ liệu ---------- */
 // Dòng: [A số cũ, C tên, D thể tánh, E kệ, F giải nghĩa, G chức năng, H ghi chú, J ảnh, K video, L 360°, N bộ, O nhóm, P số hiệu, I mã web]
 // Mã web (cột I) là mã in trên QR: …/c/<mã web>. Nếu thiếu, dùng số ở cột A.
+const tachTen=s=>[...new Set(String(s||'').split(/[;\n]/).map(x=>hoaTen(x.replace(/\s+/g,' ').trim())).filter(Boolean))];
 function toItem(r){const src=+r[0];return{
   src, so:String(r[12]??'').trim(), n:NaN, ma:+(String(r[13]??'').trim()||src),
   raw:String(r[1]||'').trim(), name:hoaTen(clean(r[1])),
   the:hoaTen(clean(r[2])), ke:hoaCau(String(r[3]||'').replace(/\r/g,'').trim()),
   giai:hoaCau(clean(boNguoiDang(r[4]))), ung:hoaCau(clean(boNguoiDang(r[5]))), note:hoaCau(clean(boNguoiDang(r[6]))),
   anh:String(r[7]||'').trim(), video:String(r[8]||'').trim(), v360:String(r[9]||'').trim(),
-  // Các bộ của pháp khí: chỉ lấy từ cột O, một cây có thể thuộc nhiều bộ, cách nhau bằng dấu “;”. Cột N không dùng nữa.
-  bo:[...new Set(String(r[11]||'').split(/[;\n]/).map(s=>hoaTen(s.replace(/\s+/g,' ').trim())).filter(Boolean))],
+  // Bộ tiêu (Thiên Thư, La Bình…) lấy từ cột N, nhóm chức năng (Cầu An, Chữa Lành…) từ cột O; mỗi ô có thể ghi nhiều tên, cách nhau bằng dấu “;”.
+  // Tên đã là bộ của cây thì không lặp lại ở nhóm chức năng.
+  bo:tachTen(r[10]), nhom:tachTen(r[11]).filter(x=>!tachTen(r[10]).includes(x)),
   spin:[], x360:!!String(r[9]||'').trim()
 }}
 const isShaku=d=>/shaku\s*hachi/i.test(d.raw);
@@ -161,9 +163,9 @@ function renderHall(){
 /* ---------- Không gian trưng bày ---------- */
 const state={filter:'all',query:'',bo:'',hall:0,view:(()=>{try{return localStorage.getItem('tieu-view')||'grid'}catch(e){return 'grid'}})()};
 const FILTERS=[['all','Tất cả'],['ke','Kệ'],['the','Thể tánh'],['anh','Ảnh'],['x360','360°'],['video','Video']];
-function fillSelect(el,lbl,vals,cur){
-  vals=[...new Set(vals)].sort((a,b)=>a.localeCompare(b,'vi'));el.hidden=!vals.length;
-  el.innerHTML=`<option value="">${lbl}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
+function fillSelect(el,lbl,parts,cur){
+  parts=parts.map(([t,vs])=>[t,[...new Set(vs)].sort((a,b)=>a.localeCompare(b,'vi'))]).filter(p=>p[1].length);el.hidden=!parts.length;
+  el.innerHTML=`<option value="">${lbl}</option>`+parts.map(([t,vs])=>`<optgroup label="${t}">${vs.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}</optgroup>`).join('');
 }
 function renderFilters(){
   if(typeof renderShell==='function')queueMicrotask(renderShell);
@@ -172,7 +174,7 @@ function renderFilters(){
   $('chips').innerHTML=FILTERS.map(([k,l])=>{const n=k==='all'?f.length:f.filter(d=>d[k]).length;if(!n)return '';
     return `<button class="chip" data-f="${k}" aria-pressed="${state.filter===k}">${l}<small>${n}</small></button>`}).join('');
   if(!f.some(d=>d[state.filter])&&state.filter!=='all')state.filter='all';
-  fillSelect($('fBo'),'Tất cả các bộ',f.flatMap(d=>d.bo),state.bo);
+  fillSelect($('fBo'),'Tất cả bộ và nhóm',[['Bộ tiêu',f.flatMap(d=>d.bo)],['Nhóm chức năng',f.flatMap(d=>d.nhom)]],state.bo);
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===state.view));
 }
 // Mỗi pháp khí: tủ trưng bày + nhãn giấy (số hiệu, loại, danh xưng, thể tánh)
@@ -200,8 +202,8 @@ function renderList(still){
 }
 function listHTML(){
   const q=fold(state.query.trim()),filtered=q||state.filter!=='all'||state.bo;
-  const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo.includes(state.bo))
-    &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo.join(' ')].join(' ')).includes(q));
+  const match=d=>(state.filter==='all'||d[state.filter])&&(!state.bo||d.bo.includes(state.bo)||d.nhom.includes(state.bo))
+    &&(!q||fold([pad(d.n),String(d.n),d.name,kind(d),d.the,d.giai,d.ung,d.bo.join(' '),d.nhom.join(' ')].join(' ')).includes(q));
   const list=state.view==='list',wrap=ds=>`<div class="${list?'list':'grid'}">${ds.map(list?rowHTML:entryHTML).join('')}</div>`;
   const halls=hallsOf(),tabs=$('halls');
   if(!filtered&&halls.length>1){
@@ -295,7 +297,7 @@ function renderDetail(n){
   if(v&&!laTieu3d(v))items.push({k:'v360',u:v,t:'Góc nhìn 360°'});
   const vid=links(d.video)[0]||'';
   // Có thông tin nào thì hiện phần đó, không ghi "chưa có"
-  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ',d.bo.join(' · ')]].filter(x=>x[1]);
+  const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Ghi chú',d.note],['Bộ tiêu',d.bo.join(' · ')],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
   const docs=[['Ảnh',d.anh],['360°',d.x360],['Kệ',d.ke],['Video',vid]].filter(x=>x[1]);
   $('v-detail').innerHTML=`
   <div class="wrap">
@@ -355,27 +357,29 @@ function revealVerse(el){
 }
 
 /* ---------- Thư mục Bộ ---------- */
-// Các bộ theo chức năng (Cầu An, Sáng Tác…) lấy từ cột O của bảng tính; pháp khí thuộc nhiều bộ có mặt ở từng bộ.
+// Hai phần: bộ tiêu (cột N) rồi nhóm chức năng (cột O). Pháp khí thuộc nhiều bộ, nhóm có mặt ở từng nơi. Phần chưa có dữ liệu thì không hiện.
 // Thể tánh của từng pháp khí nằm trong phần thông tin của hồ sơ, nên ở đây chỉ dẫn tới hồ sơ.
 function renderBo(){
-  const m=new Map();
-  DATA.forEach(d=>d.bo.forEach(b=>{if(!m.has(b))m.set(b,[]);m.get(b).push(d)}));
-  const groups=[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi'));
+  let k=0;
+  const parts=[['Bộ tiêu','bo'],['Nhóm chức năng','nhom']].map(([ten,cot])=>{const m=new Map();
+    DATA.forEach(d=>d[cot].forEach(b=>{if(!m.has(b))m.set(b,[]);m.get(b).push(d)}));
+    return {ten,cot,gs:[...m].sort((a,b)=>a[0].localeCompare(b[0],'vi')).map(([t,ds])=>({t,ds,i:k++}))}}).filter(p=>p.gs.length);
   $('v-bo').innerHTML=`<div class="wrap">
-    <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Các bộ pháp khí</h1>
-    ${groups.length?'':'<p class="lede">Các bộ theo chức năng (Cầu An, Chữa Lành, Sáng Tác…) sẽ hiện ở đây khi cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}</header>
-    ${groups.length>1?`<div class="bo-pick"><button type="button" class="bo-btn" aria-expanded="false" aria-controls="bo-panel"><span class="lb">Chọn bộ</span><span class="now"></span></button>
-      <div class="bo-panel" id="bo-panel" hidden><input type="search" aria-label="Tìm bộ theo tên bộ hoặc tên cây tiêu" placeholder="Tìm tên bộ, tên cây tiêu" autocomplete="off" spellcheck="false">
-      <ul>${groups.map(([t,ds],i)=>`<li data-i="${i}" data-c="${esc(ds.map(d=>pad(d.n)+' '+dname(d)).join('|'))}"><a href="#bo" data-bo-go="${i}">${esc(t)}<small></small></a></li>`).join('')}</ul>
+    <header class="index-head"><p class="eyebrow">Bộ</p><h1 class="title-l" style="margin-top:16px">Bộ tiêu và nhóm chức năng</h1>
+    ${k?'':'<p class="lede">Các bộ tiêu và nhóm chức năng sẽ hiện ở đây khi cột N “Bộ” hoặc cột O “Nhóm chức năng” trong bảng tính được điền.</p>'}</header>
+    ${k>1?`<div class="bo-pick"><button type="button" class="bo-btn" aria-expanded="false" aria-controls="bo-panel"><span class="lb">Chọn bộ, nhóm</span><span class="now"></span></button>
+      <div class="bo-panel" id="bo-panel" hidden><input type="search" aria-label="Tìm theo tên bộ, tên nhóm hoặc tên cây tiêu" placeholder="Tìm tên bộ, nhóm, cây tiêu" autocomplete="off" spellcheck="false">
+      ${parts.map(p=>`<div class="bo-list"><p id="bo-l-${p.cot}">${p.ten}</p><ul aria-labelledby="bo-l-${p.cot}">${p.gs.map(({t,ds,i})=>`<li data-i="${i}" data-c="${esc(ds.map(d=>pad(d.n)+' '+dname(d)).join('|'))}"><a href="#bo" data-bo-go="${i}">${esc(t)}<small></small></a></li>`).join('')}</ul></div>`).join('')}
       <p class="none" role="status"></p></div></div>`:''}
-    ${groups.map(([t,ds],i)=>`<section class="bo-group" aria-labelledby="bo-${i}">
-      <h2 id="bo-${i}" tabindex="-1">${t.split(/,\s*/).map(esc).join(', <br>')}</h2>
+    ${parts.map(p=>`<section class="bo-phan" data-phan="${p.cot}" aria-labelledby="bo-p-${p.cot}"><h2 id="bo-p-${p.cot}">${p.ten}</h2>
+    ${p.gs.map(({t,ds,i})=>`<section class="bo-group" aria-labelledby="bo-${i}">
+      <h3 id="bo-${i}" tabindex="-1">${t.split(/,\s*/).map(esc).join(', <br>')}</h3>
       <ul>${ds.map(d=>`<li><a href="#${hid(d.n)}"><span class="num">${NO(d)}</span><span class="k">${esc(dname(d))}</span>${d.the?`<span class="w">${esc(d.the)}</span>`:''}</a></li>`).join('')}</ul>
-    </section>`).join('')}
+    </section>`).join('')}</section>`).join('')}
   </div>`;
   boPick();
-  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-group h2,#v-bo .bo-group li'));
-  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ theo chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
+  rv(document.querySelectorAll('#v-bo .index-head>*,#v-bo .bo-phan>h2,#v-bo .bo-group h3,#v-bo .bo-group li'));
+  setMeta(`Bộ — ${CONFIG.site}`,'Các bộ tiêu và nhóm chức năng của pháp khí trong bộ sưu tập La Quán Tiêu.');
 }
 
 // Ô "Chọn bộ": trỏ vào hoặc bấm thì mở danh sách các bộ, gõ để tìm; đi theo trang và ghi tên bộ đang xem.
@@ -385,10 +389,14 @@ function boPick(open=PICK.open){
   PICK.open=open;if(!open){PICK.pin=false;PICK.q=''}
   pn.hidden=!open;w.querySelector('.bo-btn').setAttribute('aria-expanded',open);if(q.value!==PICK.q)q.value=PICK.q;
   // Bộ trùng tên lên đầu; bộ chỉ có cây trùng tên thì ghi thêm tên cây đó
-  const words=fold(PICK.q).split(/\s+/).filter(Boolean),has=x=>words.every(k=>fold(x).includes(k)),ul=pn.querySelector('ul');let n=0;
-  [...ul.children].map(l=>{const a=l.querySelector('a'),name=has(a.firstChild.data),c=name?'':l.dataset.c.split('|').find(has)||'';
-    l.hidden=!name&&!c;n+=!l.hidden;a.querySelector('small').textContent=c.replace(/^\d+ /,'');return[name?0:1,+l.dataset.i,l]}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>ul.append(x[2]));
-  pn.querySelector('.none').textContent=n?'':'Chưa có bộ nào khớp.';boNow();
+  const words=fold(PICK.q).split(/\s+/).filter(Boolean),has=x=>words.every(k=>fold(x).includes(k));let n=0;
+  pn.querySelectorAll('.bo-list').forEach(box=>{const ul=box.querySelector('ul');[...ul.children].map(l=>{const a=l.querySelector('a'),name=has(a.firstChild.data),c=name?'':l.dataset.c.split('|').find(has)||'';
+    l.hidden=!name&&!c;l.toggleAttribute('data-ten',name);n+=!l.hidden;a.querySelector('small').textContent=c.replace(/^\d+ /,'');return[name?0:1,+l.dataset.i,l]}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>ul.append(x[2]));
+    box.hidden=!ul.querySelector('li:not([hidden])')});
+  // Phần có tên trùng đứng trước; chưa gõ gì thì Bộ tiêu rồi Nhóm chức năng
+  const hop=[...pn.querySelectorAll('.bo-list')],muc=b=>(b.querySelector('[data-ten]')?0:2)+(b.querySelector('#bo-l-bo')?0:1);
+  hop.sort((x,y)=>muc(x)-muc(y)).forEach(b=>pn.insertBefore(b,pn.querySelector('.none')));
+  pn.querySelector('.none').textContent=n?'':'Chưa có bộ hay nhóm nào khớp.';boNow();
 }
 function boNow(){
   const w=$('v-bo').querySelector('.bo-pick');if(!w||$('v-bo').hidden)return;const b=w.getBoundingClientRect(),gs=[...$('v-bo').querySelectorAll('.bo-group')];let on=-1;
@@ -405,7 +413,7 @@ function boNow(){
   box.addEventListener('input',e=>{if(e.target.closest('.bo-panel')){PICK.q=e.target.value;PICK.pin=true;boPick(true)}});
   box.addEventListener('keydown',e=>{const w=pick();if(!w||!w.contains(e.target)||!PICK.open)return;
     if(e.key==='Escape'){e.stopPropagation();mute=true;boPick(false);w.querySelector('.bo-btn').focus()}
-    if(e.key==='Enter'&&e.target.matches('input'))w.querySelector('li:not([hidden]) a')?.click();
+    if(e.key==='Enter'&&e.target.matches('input'))(w.querySelector('li[data-ten] a')||w.querySelector('li:not([hidden]) a'))?.click();
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){const x=[w.querySelector('input'),...w.querySelectorAll('li:not([hidden]) a')],i=x.indexOf(e.target);e.preventDefault();x[Math.min(x.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))].focus()}});
   if(matchMedia('(hover:hover) and (pointer:fine)').matches){
     box.addEventListener('pointerover',e=>{const w=pick();if(!w)return;if(e.target.closest('.bo-btn,.bo-panel')){clearTimeout(t);t=0;if(!PICK.open&&!mute)boPick(true)}
@@ -494,7 +502,7 @@ function kePick(first){
   if(playing&&(d.n!==KE.n||!asked&&!KE_WIDE.matches))musicStop();
   if(first||d.n!==KE.n){
     KE.n=d.n;
-    const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Bộ',d.bo.join(' · ')]].filter(x=>x[1]);
+    const facts=[['Thể tánh',d.the],['Giải nghĩa',d.giai],['Ứng dụng',d.ung],['Bộ tiêu',d.bo.join(' · ')],['Nhóm chức năng',d.nhom.join(' · ')]].filter(x=>x[1]);
     // Tên có phần trong ngoặc, như “(Shaku Hachi)”: phần ấy xuống dòng, chữ nhỏ
     const ten=esc(dname(d)).replace(/\s*(\([^()]*\))$/,' <small>$1</small>');
     $('ke-read').innerHTML=`<a class="ke-back" href="#ke"><span aria-hidden="true">←</span> Mục lục</a>
@@ -1144,7 +1152,7 @@ function shellHalls(){
     return {k,t:k<3?'Gian '+ROMAN[k]:'Quanh phòng',s:r}});
 }
 function renderShell(){
-  const z=ZERO(),bo=DATA.filter(d=>d.bo.length).length;
+  const z=ZERO(),bo=DATA.filter(d=>d.bo.length||d.nhom.length).length;
   const main=`<li><a href="#danh-muc" data-nav="catalogue"><span>Tất cả pháp khí</span><small>${DATA.length}</small></a></li>`+
     (z?`<li><a href="#${hid(0)}"><span>Pháp khí số 0</span><small>Shaku Hachi</small></a></li>`:'')+
     `<li><a href="#bo" data-nav="bo"><span>Theo bộ</span><small>${bo?bo+' pháp khí':'chưa có dữ liệu'}</small></a></li>`;
